@@ -1071,6 +1071,7 @@ document.querySelectorAll("[data-tchar]").forEach(im=>{ const s=PORTRAITS[im.dat
 /* ---------------- dialogue ---------------- */
 let dlgOpen=false;
 async function say(lines){
+  lines=dlgFilterV34(lines);
   const box=$("dlg"), who=box.querySelector(".who"), txt=box.querySelector(".txt");
   const port=$("dlgPortrait"), pimg=$("dlgPortraitImg");
   box.style.display="block"; dlgOpen=true;
@@ -5321,7 +5322,7 @@ async function evAbelV13(){ mode="event";
   } finally { if(mode==="event") mode="field"; render(); } }
 async function evShionV13(){ mode="event";
   try{
-    if(G.stage>=6&&!G.flags.shionEvent){
+    if(G.stage>=6&&!G.flags.shionEvent&&G.party.includes("sera")){
       await say([
         ["老修道女セシル","シオン。……よく来たね。あんたの母さんの、若い頃の楽譜が見つかったんだよ。"],
         ["シオン","母の……楽譜？"],
@@ -5332,7 +5333,8 @@ async function evShionV13(){ mode="event";
         ["","シオンは『封印の歌』の後半を覚えた！ セシルから母の形見の竪琴（月光の竪琴）を託された！（そうびで装備しよう）"],
       ]);
       G.flags.shionEvent=true; G.equipBag["w_rod3"]=(G.equipBag["w_rod3"]||0)+1; AU.se("level");
-    } else if(G.stage<6){ await say([["老修道女セシル","祠の修行を手伝って、もう40年。……シオンの歌には、聞き覚えがあるねえ。"]]); }
+    } else if(G.stage>=6&&!G.flags.shionEvent){ await say([["老修道女セシル","あんたかい。……シオンに用があるんだよ。あの子を連れてきておくれ。"]]); }
+    else if(G.stage<6){ await say([["老修道女セシル","祠の修行を手伝って、もう40年。……シオンの歌には、聞き覚えがあるねえ。"]]); }
     else { await say([["老修道女セシル","シオンの歌が、最後まで届くようになったね。母さんも、きっと聞いてるよ。"]]); }
   } finally { if(mode==="event") mode="field"; render(); } }
 async function evGardV13(){ mode="event";
@@ -8162,6 +8164,7 @@ loadData=function(d){
    the roll the player wakes in Minton, free to keep exploring. */
 
 async function sayAutoV28(lines){
+  lines=dlgFilterV34(lines);
   const box=$("dlg"), who=box.querySelector(".who"), txt=box.querySelector(".txt");
   const port=$("dlgPortrait"), pimg=$("dlgPortraitImg");
   pressQ.length=0;
@@ -8296,8 +8299,10 @@ endingSequence=async function(){
       MAPS[st.map].npcs.push(npc);
       try{
         G.dir=st.face; render();
+        DLG_GUEST_V34=new Set([st.name]);
         await sayAutoV28(st.lines);
       } finally {
+        DLG_GUEST_V34=null;
         const ix=MAPS[st.map].npcs.indexOf(npc);
         if(ix>=0) MAPS[st.map].npcs.splice(ix,1);
       }
@@ -9537,5 +9542,57 @@ onEnterMap=function(mid){
 })();
 </script>
 
+<script>
+/* ================= v34: a companion who has not joined yet never speaks =================
+   Bug: lines for Shion (and, in other scenes, Noa / Gard / Sora) were
+   written into conversations that can run before that companion joins —
+   e.g. meeting Noa in Ruta while Shion was never recruited in Minton
+   (her Trent line played mid-conversation), or Noa commenting at the
+   cave boss before the party has even met him. Recruitment is optional
+   for Shion, Noa and Gard, so any scene can in principle run without
+   them. Every line of dialogue in the game flows through say()
+   (boss-rush "pre" lines included) or sayAutoV28() (the ending tour),
+   so the guard lives there: a line whose speaker is a recruitable
+   companion is dropped unless that companion is in the party now.
+   Scenes where the not-yet-joined companion is physically present as
+   an NPC — their own introduction / joining scenes, Noa at the
+   village chief's house in Ruta, Sora's return at the castle gate —
+   opt in through a per-scene "guest" allowance (wrappers below).
+   Companion events whose whole premise is travelling together follow
+   the existing evGardV13 pattern instead: evShionV13 now only fires
+   while Shion is in the party (Cecil asks you to bring her otherwise),
+   matching the party check evSoraV13 always had. */
+const MEMBER_SPK_V34={"シオン":"sera","ノア":"pino","ガルド":"orban","ソラ":"gear"};
+let DLG_GUEST_V34=null;
+function dlgFilterV34(lines){
+  if(!Array.isArray(lines)) return lines;
+  let party=[];
+  try{ if(typeof G!=="undefined"&&G&&Array.isArray(G.party)) party=G.party; }catch(e){}
+  return lines.filter(function(l){
+    if(!l) return true;
+    const id=MEMBER_SPK_V34[l[0]];
+    if(!id) return true;
+    if(party.indexOf(id)>=0) return true;
+    if(DLG_GUEST_V34&&DLG_GUEST_V34.has(l[0])) return true;
+    return false;
+  });
+}
+function dlgGuestWrapV34(fn,name){
+  return async function(){
+    const prev=DLG_GUEST_V34; DLG_GUEST_V34=new Set([name]);
+    try{ return await fn.apply(null,arguments); }
+    finally{ DLG_GUEST_V34=prev; }
+  };
+}
+sceneShion=dlgGuestWrapV34(sceneShion,"シオン");
+sceneNoaMeet=dlgGuestWrapV34(sceneNoaMeet,"ノア");
+sceneGard=dlgGuestWrapV34(sceneGard,"ガルド");
+sceneGardJoinV15=dlgGuestWrapV34(sceneGardJoinV15,"ガルド");
+sceneSora=dlgGuestWrapV34(sceneSora,"ソラ");
+sceneShipV14=dlgGuestWrapV34(sceneShipV14,"ソラ");
+sceneDragonV14=dlgGuestWrapV34(sceneDragonV14,"ソラ");
+sceneLetter=dlgGuestWrapV34(sceneLetter,"ソラ");
+evAbelV13=dlgGuestWrapV34(evAbelV13,"ノア");
+</script>
 </body>
 </html>
