@@ -9594,5 +9594,135 @@ sceneDragonV14=dlgGuestWrapV34(sceneDragonV14,"ソラ");
 sceneLetter=dlgGuestWrapV34(sceneLetter,"ソラ");
 evAbelV13=dlgGuestWrapV34(evAbelV13,"ノア");
 </script>
+
+<script>
+/* ================= Phase 1 (V40): chapter & orb read-only management =================
+   Additive only. Does not change stage/flags semantics, battle, maps, events,
+   or the save format. Chapter titles below are provisional (not canon) and
+   can be changed by editing CHAPTERS_V40 only. */
+const CHAPTERS_V40=[
+  {big:"序章",sub:"― 魔物に襲われた街 ―"},
+  {big:"第1章",sub:"― 洞窟の巣窟を叩け ―"},
+  {big:"第2章",sub:"― 霧の森の宝珠 ―"},
+  {big:"第3章",sub:"― 山の宝珠 ―"},
+  {big:"第4章",sub:"― 神殿の宝珠 ―"},
+  {big:"第5章",sub:"― 船出 ―"},
+  {big:"第6章",sub:"― 西の宝珠 ―"},
+  {big:"第7章",sub:"― 南の宝珠 ―"},
+  {big:"第8章",sub:"― 龍の目覚め ―"},
+  {big:"第9章",sub:"― 魔力炉 ―"},
+  {big:"第10章",sub:"― 魔王城突入 ―"},
+  {big:"第11章",sub:"― 残影の回廊 ―"},
+  {big:"第12章",sub:"― 四天王の試練 ―"},
+  {big:"第13章",sub:"― 玉座の決戦 ―"},
+  {big:"第14章",sub:"― お別れツアー ―"},
+  {big:"第15章",sub:"― 深淵の彼方 ―"}
+];
+let _endingActiveV40=false;
+let _endingEndedAtV40=0;
+let _lastChapterV40=null;
+let _chBusyV40=false;
+function chapterOfV40(){
+  if(typeof G==="undefined"||!G||!G.flags) return 0;
+  const F=G.flags;
+  if(_endingActiveV40) return 14;
+  if(F.cleared) return 15;
+  if(F.rushDone_10) return 13;
+  if(F.rushDone_9) return 12;
+  if(G.stage>=13) return 11;
+  if(F.bossDone_d4) return 10;
+  if(F.dragonV14&&F.soraJoined) return 9;
+  if(F.southDone||F.bossDone_s1) return 8;
+  if(F.westDone) return 7;
+  if(F.boat) return 6;
+  if(F.bossDone_d3) return 5;
+  if(F.bossDone_d2) return 4;
+  if(F.bossDone_d1) return 3;
+  if(F.bossDone_cave) return 2;
+  if(G.stage>=1) return 1;
+  return 0;
+}
+function chapterLabelV40(){
+  const c=CHAPTERS_V40[chapterOfV40()];
+  return c?(c.big+" "+c.sub):"";
+}
+function orbsV40(){
+  const F=(typeof G!=="undefined"&&G&&G.flags)||{};
+  return [
+    {name:"森の宝珠",got:!!F.bossDone_d1},
+    {name:"山の宝珠",got:!!F.bossDone_d2},
+    {name:"神殿の宝珠",got:!!F.bossDone_d3},
+    {name:"西の宝珠",got:!!F.westDone},
+    {name:"南の宝珠",got:!!(F.southDone||F.bossDone_s1)},
+    {name:"炉の宝珠",got:!!F.bossDone_d4}
+  ];
+}
+async function orbMenuV40(){
+  const o=orbsV40();
+  const n=o.filter(function(x){return x.got;}).length;
+  showPanel("<h3>封印の宝珠（"+n+"／6）</h3>"+o.map(function(x){
+    return '<div class="row"><span>'+x.name+'</span><span>'+(x.got?"取得済み":"未取得")+'</span></div>';
+  }).join(""));
+  await listMenu($("mainmenu"),[{label:"とじる"}],{head:"宝珠"});
+  hidePanel();
+}
+async function checkChapterV40(){
+  if(_chBusyV40) return;
+  if(typeof G==="undefined"||!G||!G.flags||!G.party||!G.party.length) return;
+  if(_endingActiveV40) return;
+  const ch=chapterOfV40();
+  if(_lastChapterV40===null){ _lastChapterV40=ch; return; }
+  if(ch<=_lastChapterV40){ _lastChapterV40=ch; return; }
+  if(mode!=="field"||menuOpen) return;
+  if(ch===15&&Date.now()-_endingEndedAtV40<1200) return;
+  _lastChapterV40=ch;
+  if(ch===1) return;
+  const c=CHAPTERS_V40[ch];
+  if(!c) return;
+  _chBusyV40=true;
+  try{ await chapterCard(c.big,c.sub); }catch(e){}
+  _chBusyV40=false;
+}
+const _endingSequenceV40=endingSequence;
+endingSequence=async function(){
+  _endingActiveV40=true;
+  _lastChapterV40=14;
+  try{
+    const c=CHAPTERS_V40[14];
+    if(c){ try{ await chapterCard(c.big,c.sub); }catch(e){} }
+    await _endingSequenceV40();
+  } finally {
+    _endingActiveV40=false;
+    _endingEndedAtV40=Date.now();
+  }
+};
+const _openMainMenuV40=openMainMenu;
+openMainMenu=async function(){
+  if(mode!=="field"||menuOpen) return; menuOpen=true; AU.se("ok");
+  const items=[{label:"どうぐ"},{label:"まほう"},{label:"そうび"},{label:"ステータス"},{label:"宝珠"},{label:"セーブ"}];
+  if(G.flags.ship&&curMap().field){ items.push({label:G.flying?"ドラゴンから降りる":"ドラゴンに乗る",dis:!G.flying&&!(G.shipPos.x===G.x&&G.shipPos.y===G.y)}); }
+  items.push({label:"タイトルに戻る"});
+  showPanel(`<h3>メニュー</h3><div class="row"><span>所持金</span><span>${G.gold} ゴールド</span></div><div class="row"><span>現在の章</span><span>${chapterLabelV40()}</span></div>`+
+    G.party.map(id=>`<div class="row"><span>${CHARS[id].name} Lv${G.chars[id].lv}</span><span>HP ${G.chars[id].hp}/${maxHp(id)}</span></div>`).join(""));
+  const sel=await listMenu($("mainmenu"),items,{head:"コマンド"});
+  hidePanel();
+  const lab=sel>=0?items[sel].label:"";
+  if(lab==="どうぐ") await fieldItems();
+  else if(lab==="まほう") await fieldMagic();
+  else if(lab==="そうび") await equipMenu();
+  else if(lab==="ステータス") await statusMenu();
+  else if(lab==="宝珠") await orbMenuV40();
+  else if(lab==="セーブ") await saveFlow();
+  else if((lab==="ドラゴンに乗る"||lab==="ドラゴンから降りる")&&G.flags.ship&&curMap().field){ if(G.flying){ const c=tileAt(curMap(),G.x,G.y);
+      if([".","s","f",","].includes(c)){ G.flying=false; G.shipPos={x:G.x,y:G.y}; toast("ドラゴンはここに降りた"); } else toast("ここには降りられない"); }
+    else boardShip(); }
+  else if(lab==="タイトルに戻る"){ const c=await listMenu($("mainmenu"),[{label:"タイトルに戻る"},{label:"やめる"}],{head:"確認"});
+    if(c===0){ menuOpen=false; showTitle(); return; } }
+  menuOpen=false; render();
+};
+const _onEnterMapV40=onEnterMap;
+onEnterMap=function(mid){ _onEnterMapV40(mid); checkChapterV40(); };
+setInterval(function(){ checkChapterV40(); },700);
+</script>
 </body>
 </html>
