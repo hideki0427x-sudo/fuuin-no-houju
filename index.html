@@ -10793,36 +10793,36 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD52="v52-20261212";
+  const BUILD53="v53-20261212";
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd52");
+      const done=sessionStorage.getItem("upd53");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
-          const m=t.match(/BUILD52="([^"]+)"/);
-          if(m&&m[1]!==BUILD52){ sessionStorage.setItem("upd52","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          const m=t.match(/BUILD53="([^"]+)"/);
+          if(m&&m[1]!==BUILD53){ sessionStorage.setItem("upd53","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD52;
+    lab.textContent=BUILD53;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
-  const IMG52={};
-  function img52(pose){
-    if(IMG52[pose]) return IMG52[pose];
+  const IMG53={};
+  function img53(pose){
+    if(IMG53[pose]) return IMG53[pose];
     const fr=SPR47[pose];
     if(!fr) return null;
     const im=new Image(); im.src=fr.uri;
-    IMG52[pose]={img:im,cx:fr.cx};
-    return IMG52[pose];
+    IMG53[pose]={img:im,cx:fr.cx};
+    return IMG53[pose];
   }
-  const SEQ52=["walk","walk2"];
-  let lastPx52=null,lastPy52=null,lastMove52=0,phaseStart52=0,wasWalking52=false;
-  function inputHeld52(){
+  const SEQ53=["walk","walk2"];
+  let lastPx53=null,lastPy53=null,lastMove53=0,phaseStart53=0,wasWalking53=false;
+  function inputHeld53(){
     try{ if(typeof stickDir!=="undefined"&&stickDir) return true; }catch(_){}
     try{
       if(typeof held!=="undefined"&&held){
@@ -10833,39 +10833,39 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
     }catch(_){}
     return false;
   }
-  const _dsc52=drawSheetChara;
+  const _dsc53=drawSheetChara;
   drawSheetChara=function(g,id,x,y,dir,frame,alpha,H){
     if(id==="jin"){
       const now=Date.now();
       let moved=false;
       if(typeof px!=="undefined"&&typeof py!=="undefined"){
-        if(lastPx52!==null){
-          const d=Math.hypot(px-lastPx52,py-lastPy52);
+        if(lastPx53!==null){
+          const d=Math.hypot(px-lastPx53,py-lastPy53);
           if(d>0.01&&d<64) moved=true;
         }
-        lastPx52=px; lastPy52=py;
+        lastPx53=px; lastPy53=py;
       }
-      if(moved||(typeof moving!=="undefined"&&moving)||((frame|0)!==0)) lastMove52=now;
-      const walking=inputHeld52()||(now-lastMove52<300);
+      if(moved||(typeof moving!=="undefined"&&moving)||((frame|0)!==0)) lastMove53=now;
+      const walking=inputHeld53()||(now-lastMove53<300);
       if(walking){
-        if(!wasWalking52){ phaseStart52=now; wasWalking52=true; }
+        if(!wasWalking53){ phaseStart53=now; wasWalking53=true; }
         const d=dir||"down";
-        const pose=d+"_"+SEQ52[Math.floor((now-phaseStart52)/120)%2];
-        const rec=img52(pose);
+        const pose=d+"_"+SEQ53[Math.floor((now-phaseStart53)/120)%2];
+        const rec=img53(pose);
         if(rec&&rec.img.complete&&rec.img.naturalWidth){
           const im=rec.img, hh=H||56, w=hh*im.naturalWidth/im.naturalHeight;
           g.save(); if(alpha!=null) g.globalAlpha=alpha;
           g.imageSmoothingEnabled=true;
           g.drawImage(im,x+16-w*rec.cx,y+34-hh,w,hh);
           g.restore();
-          return;
+          return true;
         }
-        return _dsc52(g,id,x,y,dir,1,alpha,H);
+        return _dsc53(g,id,x,y,dir,1,alpha,H);
       }
-      wasWalking52=false;
-      return _dsc52(g,id,x,y,dir,0,alpha,H);
+      wasWalking53=false;
+      return _dsc53(g,id,x,y,dir,0,alpha,H);
     }
-    return _dsc52(g,id,x,y,dir,frame,alpha,H);
+    return _dsc53(g,id,x,y,dir,frame,alpha,H);
   };
 })();
 
