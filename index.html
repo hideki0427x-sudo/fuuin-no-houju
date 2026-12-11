@@ -10793,36 +10793,36 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD54="v54-20261212";
+  const BUILD55="v55-20261212";
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd54");
+      const done=sessionStorage.getItem("upd55");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
-          const m=t.match(/BUILD54="([^"]+)"/);
-          if(m&&m[1]!==BUILD54){ sessionStorage.setItem("upd54","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          const m=t.match(/BUILD55="([^"]+)"/);
+          if(m&&m[1]!==BUILD55){ sessionStorage.setItem("upd55","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD54;
+    lab.textContent=BUILD55;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
-  const IMG54={};
-  function img54(pose){
-    if(IMG54[pose]) return IMG54[pose];
+  const IMG55={};
+  function img55(pose){
+    if(IMG55[pose]) return IMG55[pose];
     const fr=SPR47[pose];
     if(!fr) return null;
     const im=new Image(); im.src=fr.uri;
-    IMG54[pose]={img:im,cx:fr.cx};
-    return IMG54[pose];
+    IMG55[pose]={img:im,cx:fr.cx};
+    return IMG55[pose];
   }
-  const SEQ54=["walk","walk2"];
-  let lastPx54=null,lastPy54=null,lastMove54=0,phaseStart54=0,wasWalking54=false;
-  function inputHeld54(){
+  const SEQ55=["walk","walk2"];
+  let lastPx55=null,lastPy55=null,lastMove55=0,phaseStart55=0,wasWalking55=false;
+  function inputHeld55(){
     try{ if(typeof stickDir!=="undefined"&&stickDir) return true; }catch(_){}
     try{
       if(typeof held!=="undefined"&&held){
@@ -10833,24 +10833,24 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
     }catch(_){}
     return false;
   }
-  const _dsc54=drawSheetChara;
+  const _dsc55=drawSheetChara;
   drawSheetChara=function(g,id,x,y,dir,frame,alpha,H){
     if(id==="jin"){
       const now=Date.now();
       let moved=false;
       if(typeof px!=="undefined"&&typeof py!=="undefined"){
-        if(lastPx54!==null){
-          const d=Math.hypot(px-lastPx54,py-lastPy54);
+        if(lastPx55!==null){
+          const d=Math.hypot(px-lastPx55,py-lastPy55);
           if(d>0.01&&d<64) moved=true;
         }
-        lastPx54=px; lastPy54=py;
+        lastPx55=px; lastPy55=py;
       }
-      const walking=inputHeld54()||moved;
+      const walking=inputHeld55()||moved;
       if(walking){
-        if(!wasWalking54){ phaseStart54=now; wasWalking54=true; }
+        if(!wasWalking55){ phaseStart55=now; wasWalking55=true; }
         const d=dir||"down";
-        const pose=d+"_"+SEQ54[Math.floor((now-phaseStart54)/120)%2];
-        const rec=img54(pose);
+        const pose=d+"_"+SEQ55[Math.floor((now-phaseStart55)/180)%2];
+        const rec=img55(pose);
         if(rec&&rec.img.complete&&rec.img.naturalWidth){
           const im=rec.img, hh=H||56, w=hh*im.naturalWidth/im.naturalHeight;
           g.save(); if(alpha!=null) g.globalAlpha=alpha;
@@ -10859,12 +10859,12 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
           g.restore();
           return true;
         }
-        return _dsc54(g,id,x,y,dir,1,alpha,H);
+        return _dsc55(g,id,x,y,dir,1,alpha,H);
       }
-      wasWalking54=false;
-      return _dsc54(g,id,x,y,dir,0,alpha,H);
+      wasWalking55=false;
+      return _dsc55(g,id,x,y,dir,0,alpha,H);
     }
-    return _dsc54(g,id,x,y,dir,frame,alpha,H);
+    return _dsc55(g,id,x,y,dir,frame,alpha,H);
   };
 })();
 
