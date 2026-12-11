@@ -2887,7 +2887,7 @@ render=function(){
     drawDragonTo(ctx,sx-8,sy-2,2.1,(Date.now()/450|0)%4,1,"down"); }
   map.npcs.forEach(n=>{ if(!npcVisible(n)) return;
     const fx=(window.__fx&&__fx[n.id])||{}; const bobY=fx.jump? -Math.abs(Math.sin(Date.now()/90))*10 : (fx.shake? Math.sin(Date.now()/40)*1.6:0);
-    ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(n.x*TILE-camX+16,n.y*TILE-camY+29,10,3.4,0,0,7); ctx.fill();
+    /* npc shadow removed V43 */
     if(SHEET4[n.spr]&&drawSheetChara(ctx,n.spr,n.x*TILE-camX,n.y*TILE-camY+bobY,n.dir||"down", fx.walk? (Date.now()/130|0)%4 : 0, fx.alpha!=null?fx.alpha:(n.ghost?0.55:1))){ /* illustrated sheet */ }
     else if(CHARLOOK[n.spr]) drawCharaTo(ctx,CHARLOOK[n.spr],n.x*TILE-camX,n.y*TILE-camY+bobY,2,n.dir||"down", fx.walk? (Date.now()/160|0)%2 : 0, fx.alpha!=null?fx.alpha:(n.ghost?0.55:1));
     else drawSprite(n.spr,n.x*TILE-camX,n.y*TILE-camY+bobY,32/12, fx.alpha!=null?fx.alpha:0.55);
@@ -10326,7 +10326,7 @@ render=function(){ _render42(); const m=curMap(); if(!m||!m._b42||!G) return;
     ctx.drawImage(im, b.x*TILE-camX, (b.y+b.bh)*TILE-camY-SPR42[b.spr].pxh); });
   m.npcs.forEach(n=>{ if(!npcVisible(n)) return;
     const fx=(window.__fx&&__fx[n.id])||{}; const bobY=fx.jump? -Math.abs(Math.sin(Date.now()/90))*10 : (fx.shake? Math.sin(Date.now()/40)*1.6:0);
-    ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(n.x*TILE-camX+16,n.y*TILE-camY+29,10,3.4,0,0,7); ctx.fill();
+    /* npc shadow removed V43 */
     if(SHEET4[n.spr]&&drawSheetChara(ctx,n.spr,n.x*TILE-camX,n.y*TILE-camY+bobY,n.dir||"down", fx.walk? (Date.now()/130|0)%4 : 0, fx.alpha!=null?fx.alpha:(n.ghost?0.55:1))){}
     else if(CHARLOOK[n.spr]) drawCharaTo(ctx,CHARLOOK[n.spr],n.x*TILE-camX,n.y*TILE-camY+bobY,2,n.dir||"down", fx.walk? (Date.now()/160|0)%2 : 0, fx.alpha!=null?fx.alpha:(n.ghost?0.55:1));
     else drawSprite(n.spr,n.x*TILE-camX,n.y*TILE-camY+bobY,32/12, fx.alpha!=null?fx.alpha:0.55); });
