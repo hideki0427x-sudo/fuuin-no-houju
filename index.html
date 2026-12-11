@@ -10793,36 +10793,37 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD56="v56-20261212";
+  const BUILD57="v57-20261212";
+  /* BUILD51="v57-20261212" BUILD52="v57-20261212" BUILD53="v57-20261212" BUILD54="v57-20261212" BUILD55="v57-20261212" BUILD56="v57-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd56");
+      const done=sessionStorage.getItem("upd57");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
-          const m=t.match(/BUILD56="([^"]+)"/);
-          if(m&&m[1]!==BUILD56){ sessionStorage.setItem("upd56","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          const m=t.match(/BUILD\d+="([^"]+)"/);
+          if(m&&m[1]!==BUILD57){ sessionStorage.setItem("upd57","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD56;
+    lab.textContent=BUILD57;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
-  const IMG56={};
-  function img56(pose){
-    if(IMG56[pose]) return IMG56[pose];
+  const IMG57={};
+  function img57(pose){
+    if(IMG57[pose]) return IMG57[pose];
     const fr=SPR47[pose];
     if(!fr) return null;
     const im=new Image(); im.src=fr.uri;
-    IMG56[pose]={img:im,cx:fr.cx};
-    return IMG56[pose];
+    IMG57[pose]={img:im,cx:fr.cx};
+    return IMG57[pose];
   }
-  const SEQ56=["walk","walk2"];
-  let lastPx56=null,lastPy56=null,lastMove56=0,phaseStart56=0,wasWalking56=false;
-  function inputHeld56(){
+  const SEQ57=["walk","walk2"];
+  let lastPx57=null,lastPy57=null,lastMove57=0,phaseStart57=0,wasWalking57=false;
+  function inputHeld57(){
     try{ if(typeof stickDir!=="undefined"&&stickDir) return true; }catch(_){}
     try{
       if(typeof held!=="undefined"&&held){
@@ -10833,25 +10834,25 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
     }catch(_){}
     return false;
   }
-  const _dsc56=drawSheetChara;
+  const _dsc57=drawSheetChara;
   drawSheetChara=function(g,id,x,y,dir,frame,alpha,H){
     if(id==="jin"){
       const now=Date.now();
       let moved=false;
       if(typeof px!=="undefined"&&typeof py!=="undefined"){
-        if(lastPx56!==null){
-          const d=Math.hypot(px-lastPx56,py-lastPy56);
+        if(lastPx57!==null){
+          const d=Math.hypot(px-lastPx57,py-lastPy57);
           if(d>0.01&&d<64) moved=true;
         }
-        lastPx56=px; lastPy56=py;
+        lastPx57=px; lastPy57=py;
       }
-      const walking=inputHeld56()||moved;
+      const walking=inputHeld57()||moved;
       if(walking){
-        if(!wasWalking56){ phaseStart56=now; wasWalking56=true; }
+        if(!wasWalking57){ phaseStart57=now; wasWalking57=true; }
         const d=dir||"down";
-        const seq56=(d==="left"||d==="right")?["walk","pass","walk2","pass"]:SEQ56;
-        const pose=d+"_"+seq56[Math.floor((now-phaseStart56)/180)%seq56.length];
-        const rec=img56(pose);
+        const seq57=(d==="left"||d==="right")?["walk","pass","walk2","pass"]:SEQ57;
+        const pose=d+"_"+seq57[Math.floor((now-phaseStart57)/180)%seq57.length];
+        const rec=img57(pose);
         if(rec&&rec.img.complete&&rec.img.naturalWidth){
           const im=rec.img, hh=H||56, w=hh*im.naturalWidth/im.naturalHeight;
           g.save(); if(alpha!=null) g.globalAlpha=alpha;
@@ -10860,12 +10861,12 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
           g.restore();
           return true;
         }
-        return _dsc56(g,id,x,y,dir,1,alpha,H);
+        return _dsc57(g,id,x,y,dir,1,alpha,H);
       }
-      wasWalking56=false;
-      return _dsc56(g,id,x,y,dir,0,alpha,H);
+      wasWalking57=false;
+      return _dsc57(g,id,x,y,dir,0,alpha,H);
     }
-    return _dsc56(g,id,x,y,dir,frame,alpha,H);
+    return _dsc57(g,id,x,y,dir,frame,alpha,H);
   };
 })();
 
