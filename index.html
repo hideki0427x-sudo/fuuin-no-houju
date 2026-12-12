@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD66="v66-20261212";
-  /* BUILD51="v66-20261212" BUILD52="v66-20261212" BUILD53="v66-20261212" BUILD54="v66-20261212" BUILD55="v66-20261212" BUILD56="v66-20261212" */
+  const BUILD67="v67-20261212";
+  /* BUILD51="v67-20261212" BUILD52="v67-20261212" BUILD53="v67-20261212" BUILD54="v67-20261212" BUILD55="v67-20261212" BUILD56="v67-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd66");
+      const done=sessionStorage.getItem("upd67");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD66){ sessionStorage.setItem("upd66","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD67){ sessionStorage.setItem("upd67","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD66;
+    lab.textContent=BUILD67;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -11500,6 +11500,27 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
       }
     }catch(_){}
     return _say66(lines);
+  };
+})();
+
+</script>
+<script>
+/* ===== V67: Pat dialogue floor count B5F -> B3F (dungeons are 3 floors now) ===== */
+(function(){
+  "use strict";
+  const _say67=say;
+  say=function(lines){
+    try{
+      if(Array.isArray(lines)){
+        lines=lines.map(function(l){
+          if(Array.isArray(l)&&typeof l[1]==="string"&&l[1].indexOf("地下5階")>=0&&l[1].indexOf("魔王城")<0){
+            return [l[0],l[1].split("地下5階").join("地下3階")];
+          }
+          return l;
+        });
+      }
+    }catch(_){}
+    return _say67(lines);
   };
 })();
 
