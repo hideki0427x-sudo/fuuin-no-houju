@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD78="v78-20261212";
-  /* BUILD51="v78-20261212" BUILD52="v78-20261212" BUILD53="v78-20261212" BUILD54="v78-20261212" BUILD55="v78-20261212" BUILD56="v78-20261212" */
+  const BUILD79="v79-20261212";
+  /* BUILD51="v79-20261212" BUILD52="v79-20261212" BUILD53="v79-20261212" BUILD54="v79-20261212" BUILD55="v79-20261212" BUILD56="v79-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd78");
+      const done=sessionStorage.getItem("upd79");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD78){ sessionStorage.setItem("upd78","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD79){ sessionStorage.setItem("upd79","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD78;
+    lab.textContent=BUILD79;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -12219,6 +12219,104 @@ function guardParty78(){
     return _heal78(u,amt);
   };
   guardParty78();
+})();
+
+</script>
+<script>
+/* ===== V79: east arc — no prophetic dialogue; Sora joins by talking to her =====
+   Noa is separated from the party, so he cannot know the orb count or the
+   others' progress. Arrival in Haruka is intro only; talking to Sora runs
+   the join event (like the original Sora event), regardless of orb count.
+   Talking to her again offers the NW departure as before. ===== */
+(function(){
+  "use strict";
+  function arc79(){ return (G&&G.flags&&G.flags.arc63)||""; }
+  let allowSoraJoin79=false;
+  let joinBusy79=false;
+
+  /* 1. dialogue replacements: remove omniscient lines */
+  const FIX79={
+    "宝珠は、みんなの分も合わせて5つ。……ユウ、ノア。私、やったよ。":
+      "南の宝珠、守れた……。ユウ、ノア。無事でいて。",
+    "ふふ、全員集合ね。宝珠は5つ。あとはハルカで、オルドを目覚めさせるだけよ。":
+      "ふふ、全員集合ね。あとはハルカへ戻って、オルドを目覚めさせるだけよ。",
+    "宝珠は5つ揃った。あとはハルカへ戻って、ソラと一緒にオルドを目覚めさせるんだ。":
+      "あとはハルカへ戻って、ソラと一緒にオルドを目覚めさせるんだ。"
+  };
+  const _say79=say;
+  say=function(lines){
+    try{
+      if(Array.isArray(lines)){
+        const isEastArrival=lines.some(function(l){
+          return Array.isArray(l)&&typeof l[1]==="string"&&
+            l[1].indexOf("竜の港町ハルカ。ノアは東の浜辺")===0;
+        });
+        if(isEastArrival){
+          lines=[
+            ["","竜の港町ハルカ。ノアは東の浜辺に流れ着き、港の人々に助けられていた。"],
+            ["ノア","ユウ兄ちゃん、シオン……。船が沈んで、僕だけ東の島に戻されちゃった。二人は、どこへ流されたんだろう……。"],
+            ["ノア","心配だけど、ここで泣いてても始まらない。ソラさんに会って、事情を話そう。"]
+          ];
+        }else{
+          lines=lines.map(function(l){
+            if(Array.isArray(l)&&FIX79[l[1]]) return [l[0],FIX79[l[1]]];
+            return l;
+          });
+        }
+      }
+    }catch(_){}
+    return _say79(lines);
+  };
+
+  /* 2. suppress V63's automatic Sora join on east-arc arrival */
+  const _join79=joinChar;
+  joinChar=function(id){
+    if(id==="gear"&&arc79()==="east"&&!allowSoraJoin79) return;
+    return _join79(id);
+  };
+
+  /* 3. suppress the automatic NW departure menu right after arrival
+        (until Sora has joined by talking to her) */
+  const _list79=listMenu;
+  listMenu=function(el,items,opts){
+    if(arc79()==="east"&&opts&&opts.head==="船が出港する"&&
+       !(G.party&&G.party.includes("gear"))){
+      try{ toast("ソラに話しかけて、事情を話そう"); }catch(_){}
+      return Promise.resolve(1);
+    }
+    return _list79(el,items,opts);
+  };
+
+  /* 4. talking to Sora: first time = join event, afterwards = departure */
+  async function sceneSoraJoin79(){
+    if(joinBusy79) return; joinBusy79=true;
+    mode="event";
+    try{
+      await say([
+        ["ソラ","ノア！ 無事だったのね。シルフィード号が大破したって、港で噂になってたの。ユウとシオンは？"],
+        ["ノア","分からない。波に呑まれて、バラバラになっちゃった。……ソラさん、僕、二人を探しに行きたい。手伝ってくれない？"],
+        ["ソラ","もちろん。オルドのことは、港の衆に任せられるわ。……それに、北西の雪の町ユキハラへ向かう船があるの。流れ着いた人の噂も、北の方で聞くって話よ。"],
+        ["ノア","本当！？ じゃあ、その船で北西へ行こう。ユウ兄ちゃんとシオンの手がかりが、きっとあるはずだよ！"],
+        ["ソラ","ええ、一緒に行くわ。準備ができたら、声をかけてね。"],
+        ["","ソラが仲間になった！（竜使い。道具の効果が2倍になる目利き）"]
+      ]);
+      allowSoraJoin79=true;
+      try{ joinChar("gear"); }finally{ allowSoraJoin79=false; }
+      G.flags.soraJoined=true;
+      try{ AU.se("level"); }catch(_){}
+    }catch(_){}
+    mode="field"; render();
+    joinBusy79=false;
+  }
+  const _nt79=npcTalk;
+  npcTalk=async function(npc){
+    if(npc&&npc.id==="soraNpc"&&arc79()==="east"&&
+       !(G.party&&G.party.includes("gear"))){
+      await sceneSoraJoin79();
+      return;
+    }
+    return _nt79(npc);
+  };
 })();
 
 </script>
