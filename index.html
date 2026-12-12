@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD75="v75-20261212";
-  /* BUILD51="v75-20261212" BUILD52="v75-20261212" BUILD53="v75-20261212" BUILD54="v75-20261212" BUILD55="v75-20261212" BUILD56="v75-20261212" */
+  const BUILD76="v76-20261212";
+  /* BUILD51="v76-20261212" BUILD52="v76-20261212" BUILD53="v76-20261212" BUILD54="v76-20261212" BUILD55="v76-20261212" BUILD56="v76-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd75");
+      const done=sessionStorage.getItem("upd76");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD75){ sessionStorage.setItem("upd75","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD76){ sessionStorage.setItem("upd76","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD75;
+    lab.textContent=BUILD76;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -12107,6 +12107,54 @@ for(var id in MAPS){
   }
   m.rows=grid.map(function(r){return r.join("");});
 }
+})();
+
+</script>
+<script>
+/* ===== V76: HP NaN fix =====
+   Root cause: the V72 west-departure scene healed with `c.hp=c.maxhp`,
+   but party chars have no maxhp property (maxHp(id) is a function), so
+   every char's hp became undefined; the next heal/damage turned it into
+   NaN (e.g. Shion Lv20 in the south arc showing HP NaN/371).
+   Fix: sanitize hp/mp/lv/exp to finite clamped values on load, save,
+   status display, battle start and render, so existing broken saves
+   recover (non-finite hp/mp -> full, matching the intended heal). */
+function sanitizeChars76(){
+  try{
+    if(typeof G==="undefined"||!G||!G.chars) return;
+    for(const id in G.chars){
+      const c=G.chars[id]; if(!c||typeof c!=="object") continue;
+      if(!isFinite(c.lv)||c.lv<1) c.lv=1;
+      c.lv=Math.floor(c.lv);
+      if(!isFinite(c.exp)||c.exp<0) c.exp=0;
+      delete c.maxhp; delete c.maxmp;
+      let mh=0,mm=0;
+      try{ mh=maxHp(id); }catch(_){}
+      try{ mm=maxMp(id); }catch(_){}
+      if(isFinite(mh)&&mh>0){
+        if(!isFinite(c.hp)) c.hp=mh;
+        c.hp=Math.max(0,Math.min(mh,Math.round(c.hp)));
+      }else if(!isFinite(c.hp)) c.hp=1;
+      if(isFinite(mm)&&mm>=0){
+        if(!isFinite(c.mp)) c.mp=mm;
+        c.mp=Math.max(0,Math.min(mm,Math.round(c.mp)));
+      }else if(!isFinite(c.mp)) c.mp=0;
+    }
+  }catch(_){}
+}
+(function(){
+  "use strict";
+  const _load76=loadData;
+  loadData=function(d){ const r=_load76(d); sanitizeChars76(); return r; };
+  const _save76=saveData;
+  saveData=function(){ sanitizeChars76(); return _save76(); };
+  const _status76=statusMenu;
+  statusMenu=function(){ sanitizeChars76(); return _status76.apply(this,arguments); };
+  const _battle76=startBattle;
+  startBattle=function(){ sanitizeChars76(); return _battle76.apply(this,arguments); };
+  const _render76=render;
+  render=function(){ sanitizeChars76(); return _render76.apply(this,arguments); };
+  sanitizeChars76();
 })();
 
 </script>
