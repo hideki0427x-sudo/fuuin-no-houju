@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD79="v79-20261212";
-  /* BUILD51="v79-20261212" BUILD52="v79-20261212" BUILD53="v79-20261212" BUILD54="v79-20261212" BUILD55="v79-20261212" BUILD56="v79-20261212" */
+  const BUILD80="v80-20261212";
+  /* BUILD51="v80-20261212" BUILD52="v80-20261212" BUILD53="v80-20261212" BUILD54="v80-20261212" BUILD55="v80-20261212" BUILD56="v80-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd79");
+      const done=sessionStorage.getItem("upd80");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD79){ sessionStorage.setItem("upd79","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD80){ sessionStorage.setItem("upd80","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD79;
+    lab.textContent=BUILD80;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -12317,6 +12317,59 @@ function guardParty78(){
     }
     return _nt79(npc);
   };
+})();
+
+</script>
+<script>
+/* ===== V80: Sora must be present at Haruka port during east arc =====
+   Root cause: npcVisible(soraNpc) = !flags.soraJoined. In a real
+   playthrough she already joined at the ship event (stage 7), and V63
+   also sets soraJoined=true as a dragon-rescue guard at east-arc start,
+   so she was invisible and untalkable in Haruka. During the east arc she
+   must stand at her port post: before joining (to talk and recruit) and
+   after joining (to talk again for the NW departure). ===== */
+(function(){
+  "use strict";
+  function arc80(){ return (G&&G.flags&&G.flags.arc63)||""; }
+  function eastSituation80(){
+    if(!G||!G.flags||!G.party) return false;
+    if(arc80()==="east") return true;
+    /* recovery: arc flag missing/other, but clearly east-arc state —
+       Noa alone (no Yu/Shion/Gard), late stage, west+south done */
+    const p=G.party;
+    if(arc80()!=="done"&&p.includes("pino")&&
+       !p.includes("jin")&&!p.includes("sera")&&!p.includes("orban")&&
+       G.stage>=9&&G.flags.westDone&&(G.flags.southDone||G.flags.bossDone_s1)){
+      G.flags.arc63="east";
+      return true;
+    }
+    return false;
+  }
+  function pinSora80(){
+    try{
+      const m=MAPS.town3; if(!m) return;
+      const n=m.npcs.find(function(x){return x.id==="soraNpc";});
+      if(n){ n.x=19; n.y=13; if(n._w) n._w.wander=false; }
+    }catch(_){}
+  }
+  const _nv80=npcVisible;
+  npcVisible=function(n){
+    if(n&&n.id==="soraNpc"&&eastSituation80()){ pinSora80(); return true; }
+    return _nv80(n);
+  };
+  const _oem80=onEnterMap;
+  onEnterMap=function(mid){
+    if(mid==="town3"&&eastSituation80()) pinSora80();
+    return _oem80(mid);
+  };
+  /* talking to her in a recovered state: arc flag is now 'east', so the
+     V79 join / V63 departure handlers below in the chain take over */
+  const _nt80=npcTalk;
+  npcTalk=async function(npc){
+    if(npc&&npc.id==="soraNpc") eastSituation80();
+    return _nt80(npc);
+  };
+  pinSora80();
 })();
 
 </script>
