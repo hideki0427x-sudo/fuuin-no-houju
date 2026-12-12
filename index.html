@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD81="v81-20261212";
-  /* BUILD51="v81-20261212" BUILD52="v81-20261212" BUILD53="v81-20261212" BUILD54="v81-20261212" BUILD55="v81-20261212" BUILD56="v81-20261212" */
+  const BUILD82="v82-20261212";
+  /* BUILD51="v82-20261212" BUILD52="v82-20261212" BUILD53="v82-20261212" BUILD54="v82-20261212" BUILD55="v82-20261212" BUILD56="v82-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd81");
+      const done=sessionStorage.getItem("upd82");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD81){ sessionStorage.setItem("upd81","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD82){ sessionStorage.setItem("upd82","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD81;
+    lab.textContent=BUILD82;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -12617,6 +12617,142 @@ function guardParty78(){
       return "灯台の火が戻って、霧も晴れたよ！ 北西行きの船も出せるようになったって。";
     }
     return _gl81(npc);
+  };
+})();
+
+</script>
+<script>
+/* ===== V82: lighthouse door at the visual door; no duplicate Sora =====
+   1. Lighthouse entrance: V81 put the portal at (24,7), a path tile north
+      of the warehouse, while the lighthouse illustration (bld42 at x23,y8,
+      w2, bh6, door dx=23, dy=13) has its door at the south foot (23,13) —
+      a blocked building-footprint tile. Walking into the visible door was
+      impossible. Move the portal to the door tiles (23,13)/(24,13), make
+      them walkable path tiles like other doors, exit back to (23,14).
+   2. Duplicate Sora: V80 forced soraNpc visible for the whole east arc so
+      she could be talked to again for departure. Once she is in the party
+      the NPC must disappear. NW departure now starts by talking to the
+      shipwright （船大工） on the pier (or stepping to the pier end) after
+      the light is restored, reusing the V63 departure/reunion scene. */
+(function(){
+  "use strict";
+  function arc82(){ return (G&&G.flags&&G.flags.arc63)||""; }
+  function east82(){ return arc82()==="east"; }
+  function done82(){ return !!(G&&G.flags&&G.flags.eastLightDone81); }
+  function incident82(){ return !!(G&&G.flags&&G.flags.eastIncident81); }
+  function gearIn82(){ return !!(G&&G.party&&G.party.includes("gear")); }
+
+  /* ---- 1. lighthouse door portal at the visual door (south foot) ---- */
+  try{
+    const t3=MAPS.town3;
+    if(t3){
+      t3.portals=t3.portals.filter(function(p){ return p.to!=="in_lighthouse81"; });
+      t3.portals.push({x:23,y:13,to:"in_lighthouse81",tx:7,ty:10});
+      t3.portals.push({x:24,y:13,to:"in_lighthouse81",tx:7,ty:10});
+      [23,24].forEach(function(x){
+        const r=t3.rows[13].split(""); r[x]="s"; t3.rows[13]=r.join("");
+      });
+    }
+    const lh=MAPS.in_lighthouse81;
+    if(lh){
+      const exit=lh.portals.find(function(p){ return p.to==="town3"; });
+      if(exit){ exit.tx=23; exit.ty=14; }
+    }
+  }catch(_){}
+
+  /* ---- 2. Sora NPC disappears once she is in the party ---- */
+  const _nv82=npcVisible;
+  npcVisible=function(n){
+    if(n&&n.id==="soraNpc"&&gearIn82()) return false;
+    return _nv82(n);
+  };
+
+  /* ---- 3. departure via the shipwright on the pier ---- */
+  let departBusy82=false;
+  const _nt82=npcTalk;
+  npcTalk=async function(npc){
+    if(npc&&npc.id==="v41ship"&&east82()&&gearIn82()&&incident82()){
+      if(departBusy82) return;
+      if(!done82()){
+        mode="event";
+        try{
+          await say([
+            ["船大工","灯台の火が消えたままじゃ、霧で船は出せねえよ。東の灯台の、南側の扉から中に入れる。頼んだぜ、二人とも。"],
+          ]);
+        }catch(_){}
+        mode="field"; render();
+        return;
+      }
+      departBusy82=true;
+      try{
+        mode="event";
+        await say([
+          ["船大工","灯火が戻ったおかげで、霧も晴れた。北西行きの船、もう出せるよ。乗っていくかい？"],
+          ["ソラ","ノア、準備はいい？ ユウたちに会いに行くわよ。"],
+        ]);
+        mode="field";
+        /* reuse V63 departure menu + reunion via the Sora-talk chain */
+        await _nt82({id:"soraNpc",name:"ソラ"});
+      }catch(_){}
+      departBusy82=false;
+      return;
+    }
+    return _nt82(npc);
+  };
+
+  /* stepping to the pier end after the light is restored also offers it */
+  let pierArmed82=true;
+  const _render82=render;
+  render=function(){
+    try{
+      if(G&&G.flags&&mode==="field"&&east82()&&done82()&&gearIn82()&&G.map==="town3"&&!departBusy82){
+        const onPierEnd=(G.x===19&&G.y===15);
+        if(onPierEnd&&pierArmed82&&!(typeof menuOpen!=="undefined"&&menuOpen)){
+          pierArmed82=false;
+          const ship=MAPS.town3.npcs.find(function(n){return n.id==="v41ship";});
+          if(ship) npcTalk(ship);
+        }else if(!onPierEnd){
+          pierArmed82=true;
+        }
+      }
+    }catch(_){}
+    return _render82();
+  };
+
+  /* ---- 4. hints point to the pier / shipwright, not to Sora NPC ---- */
+  const _toast82=toast;
+  toast=function(msg){
+    if(typeof msg==="string"&&msg.indexOf("ソラに話しかけて、北西へ出発しよう")>=0){
+      msg="灯台の火が戻った！ 桟橋の船大工さんに話しかけて、北西へ出発しよう";
+    }
+    return _toast82(msg);
+  };
+  const _say82=say;
+  say=function(lines){
+    try{
+      if(Array.isArray(lines)){
+        lines=lines.map(function(l){
+          if(Array.isArray(l)&&l[1]==="ええ、霧も晴れてきたわ。これで船が出せる。港の人たちに知らせましょう。"){
+            return [l[0],"ええ、霧も晴れてきたわ。これで船が出せる。桟橋の船大工さんに知らせましょう。"];
+          }
+          if(Array.isArray(l)&&l[1]==="灯火が戻って、港も活気を取り戻したよ。ありがとう、二人とも。北西の船も、もう出せるはずだ。"){
+            return [l[0],"灯火が戻って、港も活気を取り戻したよ。ありがとう、二人とも。北西の船は、桟橋の船大工さんに声をかければ出せるはずだ。"];
+          }
+          return l;
+        });
+      }
+    }catch(_){}
+    return _say82(lines);
+  };
+  const _gl82=genericLine;
+  genericLine=function(npc){
+    if(east82()&&incident82()&&!done82()&&G.map==="town3"){
+      return "灯台の火が消えて、霧で船が出せないんだ。灯台守さんは魔物に襲われたらしいよ。東の灯台は、南側の扉から入れるって。";
+    }
+    if(east82()&&done82()&&G.map==="town3"){
+      return "灯台の火が戻って、霧も晴れたよ！ 北西行きの船は、桟橋の船大工さんに話しかけると乗れるって。";
+    }
+    return _gl82(npc);
   };
 })();
 
