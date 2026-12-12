@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD57="v57-20261212";
-  /* BUILD51="v57-20261212" BUILD52="v57-20261212" BUILD53="v57-20261212" BUILD54="v57-20261212" BUILD55="v57-20261212" BUILD56="v57-20261212" */
+  const BUILD58="v58-20261212";
+  /* BUILD51="v58-20261212" BUILD52="v58-20261212" BUILD53="v58-20261212" BUILD54="v58-20261212" BUILD55="v58-20261212" BUILD56="v58-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd57");
+      const done=sessionStorage.getItem("upd58");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD57){ sessionStorage.setItem("upd57","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD58){ sessionStorage.setItem("upd58","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD57;
+    lab.textContent=BUILD58;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -10867,6 +10867,94 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
       return _dsc57(g,id,x,y,dir,0,alpha,H);
     }
     return _dsc57(g,id,x,y,dir,frame,alpha,H);
+  };
+})();
+
+</script>
+<script>
+/* ===== V58: ship event starts by talking to Sora; Gard joins by waking him at the Karf inn ===== */
+(function(){
+  "use strict";
+  /* --- ship: entering Haruka no longer starts the event; talking to Sora does --- */
+  let _fromEnter58=false;
+  const _ship58=sceneShipV14;
+  sceneShipV14=async function(){
+    if(_fromEnter58) return;
+    return _ship58();
+  };
+  const _oem58=onEnterMap;
+  onEnterMap=function(mid){
+    _fromEnter58=true;
+    try{ return _oem58(mid); } finally { _fromEnter58=false; }
+  };
+  /* --- Gard sleeping at the Karf inn --- */
+  try{
+    const inn=MAPS.in_innW1;
+    if(inn&&!inn.npcs.some(n=>n.id==="gardSleep")){
+      inn.npcs.push({id:"gardSleep",x:11,y:6,spr:"orban",name:"眠る老騎士",dir:"right"});
+    }
+  }catch(_){}
+  const _nv58=npcVisible;
+  npcVisible=function(n){
+    if(n.id==="gardSleep") return !!(G&&G.flags&&G.flags.boat&&!G.flags.gardJoined);
+    if(n.id==="gardKarf") return false;
+    return _nv58(n);
+  };
+  async function sceneGardWake58(){
+    mode="event";
+    try{
+      if(G.flags.gardJoined) return;
+      await say([
+        ["","宿屋のベッドで、老騎士がぐっすり眠っている。……ガルドだ。"],
+        ["ユウ","ガルドさん！ ……ガルドさん、起きてくれ。"],
+        ["ガルド","……んん……。おお、ユウ！ シオンも、ノアも、元気そうじゃな！"],
+        ["ユウ","どうして西の大陸に？ それに、宿屋で寝てたなんて。"],
+        ["ガルド","商船に便乗してな。着いたばかりで、少し横になっておった。西の騎士団長グレンは、ワシの若い頃の戦友じゃ。魔王軍に下ったと聞いて、この目で確かめたくなったんじゃ。"],
+        ["ガルド","カーフの町長から話は聞いた。グレンは遺跡に篭城しておるそうじゃな。……ユウ、ワシも連れて行け。今度こそ、戦友を目覚めさせたい。"],
+        ["ユウ","もちろん。頼りにしてるよ、ガルドさん。"],
+        ["","ガルドが仲間になった！（頼れる老騎士）"],
+      ]);
+      joinChar("orban"); G.flags.gardJoined=true; G.flags.gardDeparted=true; AU.se("level");
+    } finally { if(mode==="event") mode="field"; render(); }
+  }
+  const _nt58=npcTalk;
+  npcTalk=async function(npc){
+    if(npc.id==="soraNpc"&&G.stage===7&&!G.flags.boat){ await sceneShipV14(); return; }
+    if(npc.id==="gardSleep"){ await sceneGardWake58(); return; }
+    return _nt58(npc);
+  };
+  try{ if(typeof SPR44!=="undefined"&&SPR44.orban){ window.__gardSleepImg=new Image(); window.__gardSleepImg.src=SPR44.orban.frames.right.uri; } }catch(_){}
+  /* draw Gard lying on the bed with Zzz */
+  const _dsc58=drawSheetChara;
+  drawSheetChara=function(g,id,x,y,dir,frame,alpha,H){
+    try{
+      if(id==="orban"&&typeof G!=="undefined"&&G.map==="in_innW1"&&G.flags&&G.flags.boat&&!G.flags.gardJoined){
+        const tx=Math.round((x+camX)/32), ty=Math.round((y+camY)/32);
+        if(tx===11&&ty===6){
+          const rec=(typeof SPR44!=="undefined"&&SPR44.orban&&SPR44.orban.frames.right)||null;
+          g.save();
+          if(alpha!=null) g.globalAlpha=alpha;
+          g.translate(x+30,y+26); g.rotate(-Math.PI/2);
+          if(rec){
+            if(!window.__gardSleepImg){ window.__gardSleepImg=new Image(); window.__gardSleepImg.src=rec.uri; }
+            const im=window.__gardSleepImg;
+            if(im.complete&&im.naturalWidth){
+              const hh=44, w=hh*im.naturalWidth/im.naturalHeight;
+              g.imageSmoothingEnabled=true;
+              g.drawImage(im,-w*rec.cx,-hh,w,hh);
+            }
+          }
+          g.restore();
+          g.save();
+          g.font="bold 11px sans-serif"; g.fillStyle="#cfe4ff";
+          const bob=Math.sin(Date.now()/400)*1.5;
+          g.fillText("Z",x+24,y+8+bob); g.fillText("z",x+30,y+2+bob);
+          g.restore();
+          return true;
+        }
+      }
+    }catch(_){}
+    return _dsc58(g,id,x,y,dir,frame,alpha,H);
   };
 })();
 
