@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD89="v89-20261212";
-  /* BUILD51="v89-20261212" BUILD52="v89-20261212" BUILD53="v89-20261212" BUILD54="v89-20261212" BUILD55="v89-20261212" BUILD56="v89-20261212" */
+  const BUILD90="v90-20261212";
+  /* BUILD51="v90-20261212" BUILD52="v90-20261212" BUILD53="v90-20261212" BUILD54="v90-20261212" BUILD55="v90-20261212" BUILD56="v90-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd89");
+      const done=sessionStorage.getItem("upd90");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD89){ sessionStorage.setItem("upd89","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD90){ sessionStorage.setItem("upd90","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD89;
+    lab.textContent=BUILD90;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -14303,6 +14303,73 @@ function guardParty78(){
     finally{ ctx.drawImage=_di89; }
   };
   window.__V89={scales:SCALE89};
+})();
+
+/* ===== V90: dragon island ship stranding fix =====
+   User report: 「ドラゴンのいる小島に入って出ると船がない。あと、
+   船があっても周りの浅瀬で出られない。」
+   Diagnosis (reproduced headless on V89): 霧の孤島's field landmass
+   (entrance E at 20,60) is ringed by reef tiles "r". The only way in
+   was sailing north onto E from (20,61), leaving the boat there --
+   but that berth touches no standable shore (north is the portal
+   tile, east is reef), so the V22 boat rescue inside the map-change
+   autosave judged it unboardable and teleported the ship to the
+   nearest valid berth at (36,62). Exiting the island left the player
+   on a 20-tile reef-ringed islet with no boat and no way off.
+   Stepping ashore elsewhere was also impossible: reef at (22,61)
+   blocked the south beach.
+   Fix:
+   1. Carve a south landing: reef (21,60)/(23,60)/(24,60) become
+      beach "." joining the entrance to the island interior, and
+      reef (22,61) becomes deep water "W", a navigable channel to
+      the open sea. Every berth along (20..24,61) now touches
+      standable shore, so the boat stays where it was left through
+      entering/exiting the cave and through save/load, and the
+      player can walk the beach and board wherever it waits.
+   2. Rescue already-stranded saves: on entering the island area
+      (isle3 / drag83_* / the field islet) or on load, if the boat
+      is owned, the dragon has not joined yet, and the boat is not
+      waiting at the south landing, bring it back to (22,61).
+      onEnterMap runs before the autosave, so the rescued position
+      is what gets saved.
+   3. Same audit elsewhere: isle2's field entrance (70,60) was
+      completely enclosed by forest/mountain (exit = stranded on
+      one tile); carve (70,59) to "." so it connects north.
+      Snow cave / NW berth (23,9) and isle4 audited OK. */
+(function(){
+  "use strict";
+  function carve90(map,x,y,from,to){
+    try{
+      if(!map||!map.rows||!map.rows[y]) return;
+      if(map.rows[y][x]!==from) return;
+      const r=map.rows[y].split(""); r[x]=to; map.rows[y]=r.join("");
+    }catch(_){}
+  }
+  const F90=MAPS.field;
+  carve90(F90,21,60,"r",".");   /* beach west of the old reef plug */
+  carve90(F90,23,60,"r",".");   /* beach east */
+  carve90(F90,24,60,"r",".");
+  carve90(F90,22,61,"r","W");   /* deep-water channel to open sea */
+  carve90(F90,70,59,"T",".");   /* isle2 entrance connects north */
+
+  function rescue90(){
+    try{
+      if(!G||!G.flags||!G.flags.boat||G.sailing||G.flying) return;
+      if(G.flags.ship||G.flags.dragon83) return; /* dragon flight: no stranding */
+      const inIsle=(G.map==="isle3")||/^drag83_/.test(String(G.map))||
+        (G.map==="field"&&G.x>=14&&G.x<=28&&G.y>=54&&G.y<=64);
+      if(!inIsle) return;
+      const bp=G.boatPos;
+      const near=bp&&Math.abs(bp.x-22)<=4&&bp.y>=60&&bp.y<=62&&
+        tileAt(MAPS.field,bp.x,bp.y)==="W";
+      if(!near) G.boatPos={x:22,y:61};
+    }catch(_){}
+  }
+  const _oem90=onEnterMap;
+  onEnterMap=function(mid){ rescue90(); return _oem90(mid); };
+  const _load90=loadData;
+  loadData=function(d){ const r=_load90(d); rescue90(); return r; };
+  window.__V90={rescue:rescue90};
 })();
 
 </script>
