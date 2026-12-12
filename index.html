@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD67="v67-20261212";
-  /* BUILD51="v67-20261212" BUILD52="v67-20261212" BUILD53="v67-20261212" BUILD54="v67-20261212" BUILD55="v67-20261212" BUILD56="v67-20261212" */
+  const BUILD68="v68-20261212";
+  /* BUILD51="v68-20261212" BUILD52="v68-20261212" BUILD53="v68-20261212" BUILD54="v68-20261212" BUILD55="v68-20261212" BUILD56="v68-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd67");
+      const done=sessionStorage.getItem("upd68");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD67){ sessionStorage.setItem("upd67","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD68){ sessionStorage.setItem("upd68","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD67;
+    lab.textContent=BUILD68;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -11521,6 +11521,18 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
       }
     }catch(_){}
     return _say67(lines);
+  };
+})();
+
+</script>
+<script>
+/* ===== V68: Gard no longer sleeps at the Karf inn (he joins on the west shore) ===== */
+(function(){
+  "use strict";
+  const _nv68=npcVisible;
+  npcVisible=function(n){
+    if(n&&n.id==="gardSleep") return false;
+    return _nv68(n);
   };
 })();
 
