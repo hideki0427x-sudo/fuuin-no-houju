@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD80="v80-20261212";
-  /* BUILD51="v80-20261212" BUILD52="v80-20261212" BUILD53="v80-20261212" BUILD54="v80-20261212" BUILD55="v80-20261212" BUILD56="v80-20261212" */
+  const BUILD81="v81-20261212";
+  /* BUILD51="v81-20261212" BUILD52="v81-20261212" BUILD53="v81-20261212" BUILD54="v81-20261212" BUILD55="v81-20261212" BUILD56="v81-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd80");
+      const done=sessionStorage.getItem("upd81");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD80){ sessionStorage.setItem("upd80","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD81){ sessionStorage.setItem("upd81","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD80;
+    lab.textContent=BUILD81;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -12370,6 +12370,254 @@ function guardParty78(){
     return _nt80(npc);
   };
   pinSora80();
+})();
+
+</script>
+<script>
+/* ===== V81: east arc event — the lighthouse light is stolen =====
+   After Sora joins Noa in Haruka, the lighthouse light goes out and fog
+   closes the port: no ship can sail NW until the light is restored.
+   A fog fiend nesting in the lighthouse must be defeated first; only
+   then does talking to Sora offer the NW departure (V79/V80 flow).
+   No prophetic dialogue: Noa/Sora only know what Haruka people tell them. */
+(function(){
+  "use strict";
+  ENEMIES.b_light81={name:"灯火喰いミストラル",spr:"wraithw",boss:true,hp:2800,atk:40,def:20,mag:36,spd:26,exp:2600,gold:2500,weak:"thunder",skill:"blizzard"};
+
+  function arc81(){ return (G&&G.flags&&G.flags.arc63)||""; }
+  function east81(){ return arc81()==="east"; }
+  function done81(){ return !!(G&&G.flags&&G.flags.eastLightDone81); }
+  function incident81(){ return !!(G&&G.flags&&G.flags.eastIncident81); }
+  function gearIn81(){ return !!(G&&G.party&&G.party.includes("gear")); }
+  function healDuo81(){
+    try{
+      for(const id of ["pino","gear"]){
+        const c=G.chars[id]; if(!c) continue;
+        if(!isFinite(c.hp)||c.hp<=0) c.hp=maxHp(id);
+        if(!isFinite(c.mp)||c.mp<0) c.mp=maxMp(id);
+        c.poison=false; c.blind=false; c.silence=false;
+      }
+    }catch(_){}
+  }
+  function healFull81(){
+    try{
+      for(const id of G.party){
+        const c=G.chars[id]; if(!c) continue;
+        c.hp=maxHp(id); c.mp=maxMp(id);
+        c.poison=false; c.blind=false; c.silence=false;
+      }
+    }catch(_){}
+  }
+
+  /* ---- lighthouse interior (new small map, existing interior tiles) ---- */
+  if(!MAPS.in_lighthouse81){
+    MAPS.in_lighthouse81={
+      name:"ハルカの灯台",bgm:"town",zone:null,w:15,h:12,
+      rows:[
+        "HHHHHHHHHHHHHHH",
+        "#,,,,,aaa,,,,,#",
+        "#,,,,,aaa,,,,,#",
+        "#,,p,,,,,,,p,,#",
+        "#,,,,,,s,,,,,,#",
+        "#,,KK,,s,,KK,,#",
+        "#,,,,,,s,,,,,,#",
+        "#,B,,,,s,,,,B,#",
+        "#,,,,,,s,,,,,,#",
+        "#,,p,,,s,,,p,,#",
+        "#,,,,,,s,,,,,,#",
+        "#######d#######"
+      ],
+      portals:[{x:7,y:11,to:"town3",tx:24,ty:8}],
+      npcs:[{id:"keeper81",name:"灯台守ガイ",x:5,y:3,spr:"npc3"}],
+      chests:[]
+    };
+  }
+  /* lighthouse door on Haruka's east side, by the lighthouse foot */
+  try{
+    const t3=MAPS.town3;
+    if(t3&&!t3.portals.some(function(p){return p.to==="in_lighthouse81";})){
+      t3.portals.push({x:24,y:7,to:"in_lighthouse81",tx:7,ty:10});
+    }
+  }catch(_){}
+
+  /* ---- 0. Sora rejoining must not reset her level (joinChar sets lv1) ---- */
+  const _join81=joinChar;
+  joinChar=function(id){
+    if(id==="gear"&&east81()){
+      const c=G.chars.gear;
+      const keepLv=c?c.lv:1, keepExp=c?c.exp:0;
+      const keepW=c?c.weapon:null, keepA=c?c.armor:null;
+      const r=_join81(id);
+      try{
+        const pinoLv=(G.chars.pino&&G.chars.pino.lv)||1;
+        c.lv=Math.max(keepLv>1?keepLv:0,pinoLv);
+        c.exp=Math.max(keepExp,c.exp||0);
+        if(keepW) c.weapon=keepW;
+        if(keepA) c.armor=keepA;
+        c.hp=maxHp("gear"); c.mp=maxMp("gear");
+      }catch(_){}
+      return r;
+    }
+    return _join81(id);
+  };
+
+  /* ---- 1. incident: light out, port closed (fires after Sora joins) ---- */
+  let busy81=false;
+  async function sceneIncident81(){
+    if(busy81||incident81()||done81()) return; busy81=true;
+    mode="event";
+    try{
+      await say([
+        ["","――その時、港に鐘の音が響き渡った。"],
+        ["船員","大変だ！ 灯台の火が消えた！ 霧が港を塞いで、このままじゃ船が出せねえ！"],
+        ["港の子","灯台守のおじちゃんが、魔物に襲われたんだって！"],
+        ["ノア","えっ、灯台に魔物！？ ソラさん、北西行きの船も出られないってこと？"],
+        ["ソラ","ええ。霧の中じゃ座礁しちゃう。……ノア、灯台へ行ってみましょう。東の灯台よ。"],
+        ["ノア","うん！ ユウ兄ちゃんたちに会うためにも、灯台の火を取り戻そう！"],
+      ]);
+      G.flags.eastIncident81=true;
+      healDuo81();
+    }catch(_){}
+    mode="field"; render();
+    busy81=false;
+  }
+
+  /* ---- 2. ambushes on the lighthouse stairs ---- */
+  async function sceneAmbush81(which){
+    if(busy81) return; busy81=true;
+    mode="event";
+    try{
+      if(which==="a"){
+        G.flags.eastAmbush81a=true;
+        await say([
+          ["","灯台の中は冷たい霧で満ちていた。階段の影から、魔物が飛び出してきた！"],
+          ["ソラ","霧に紛れた魔物ね。ノア、油断しないで！"],
+        ]);
+        await storyBattle(["mistharpy","bluewraith"],{bg:"sea"});
+      }else{
+        G.flags.eastAmbush81b=true;
+        await say([
+          ["","上へ行くほど霧は濃くなり、灯火の気配が近づいてくる――。"],
+          ["ノア","あと少しで頂上だよ。……来る！"],
+        ]);
+        await storyBattle(["wraith","mage"],{bg:"sea"});
+      }
+    }catch(_){}
+    mode="field"; render();
+    busy81=false;
+  }
+
+  /* ---- 3. boss at the lighthouse top ---- */
+  async function sceneBoss81(){
+    if(busy81||done81()) return; busy81=true;
+    mode="event";
+    try{
+      healDuo81();
+      await say([
+        ["","灯台の頂上。消えた灯火の台座の上に、霧をまとった魔物が浮かんでいた。"],
+        ["灯火喰いミストラル","ヒカリ……オイシイ……。コノ港ノ火ハ、ワタシノモノ……。霧ノ中デ、船ハ沈ム……。"],
+        ["ソラ","あれが灯火を呑んだ魔物……！ 魔王軍の残党に操られてるのかも。"],
+        ["ノア","灯台の火を返して！ みんなの船が、出られなくて困ってるんだ！"],
+        ["灯火喰いミストラル","カエサナイ……。オマエタチノ命モ、霧ニ溶カシテヤル……！"],
+      ]);
+      const ok=await storyBattle(["b_light81"],{boss:true,bg:"sea"});
+      if(!ok){ mode="field"; render(); busy81=false; return; }
+      G.flags.eastLightDone81=true;
+      await say([
+        ["灯火喰いミストラル","ヒカリ……マブシイ……。霧ガ……晴レテイク……。"],
+        ["","魔物は霧とともに消え、呑み込まれていた灯火が台座に戻った。灯台の火が、再び港を照らし始める。"],
+        ["ノア","やった！ 灯台の火が戻ったよ、ソラさん！"],
+        ["ソラ","ええ、霧も晴れてきたわ。これで船が出せる。港の人たちに知らせましょう。"],
+        ["","魔力水×2 を手に入れた！"],
+      ]);
+      try{ addItem("ether",2); AU.se("level"); }catch(_){}
+      healFull81();
+      toast("灯台の火が戻った！ ソラに話しかけて、北西へ出発しよう");
+    }catch(_){}
+    mode="field"; render();
+    busy81=false;
+  }
+
+  /* ---- trigger polling (field only, never during menus/battles) ---- */
+  const _render81=render;
+  render=function(){
+    try{
+      if(G&&G.flags&&mode==="field"&&!busy81&&!(typeof menuOpen!=="undefined"&&menuOpen)&&east81()&&!done81()){
+        if(G.map==="town3"&&gearIn81()&&!incident81()){
+          sceneIncident81();
+        }else if(G.map==="in_lighthouse81"&&incident81()){
+          if(G.y===8&&!G.flags.eastAmbush81a) sceneAmbush81("a");
+          else if(G.y===5&&!G.flags.eastAmbush81b) sceneAmbush81("b");
+          else if(G.y<=4&&G.x>=4&&G.x<=10) sceneBoss81();
+        }
+      }
+    }catch(_){}
+    return _render81();
+  };
+
+  /* ---- departure is blocked until the light is restored ---- */
+  const _list81=listMenu;
+  listMenu=function(el,items,opts){
+    if(east81()&&opts&&opts.head==="船が出港する"&&!done81()){
+      try{ toast("霧で船が出せない。灯台の火を取り戻そう"); }catch(_){}
+      return Promise.resolve(1);
+    }
+    return _list81(el,items,opts);
+  };
+
+  /* ---- talking: Sora points to the incident; keeper gives hint + aid ---- */
+  const _nt81=npcTalk;
+  npcTalk=async function(npc){
+    if(npc&&npc.id==="keeper81"){
+      mode="event";
+      try{
+        if(done81()){
+          await say([
+            ["灯台守ガイ","灯火が戻って、港も活気を取り戻したよ。ありがとう、二人とも。北西の船も、もう出せるはずだ。"],
+          ]);
+        }else if(incident81()){
+          await say([
+            ["灯台守ガイ","うう……魔物にやられて、頂上まで行けねえ。あいつは灯火を呑んで霧を呼ぶ化け物だ。"],
+            ["灯台守ガイ","霧の魔物は雷に弱いって言い伝えがある。ノア坊主の雷の魔法が効くはずだ。ほれ、薬を持っていきな。"],
+            ["","傷薬×2 を手に入れた！"],
+          ]);
+          try{ addItem("hipotion",2); }catch(_){}
+          healFull81();
+          await say([["","灯台守に手当てしてもらい、全回復した！"]]);
+        }else{
+          await say([
+            ["灯台守ガイ","ここはハルカの灯台だ。竜の灯火が、港の船を導いておるんだよ。"],
+          ]);
+        }
+      }catch(_){}
+      mode="field"; render();
+      return;
+    }
+    if(npc&&npc.id==="soraNpc"&&east81()&&gearIn81()&&!done81()){
+      if(!incident81()){ await sceneIncident81(); return; }
+      mode="event";
+      try{
+        await say([
+          ["ソラ","霧が晴れるまで船は出せないわ。東の灯台へ行って、灯火を取り戻しましょう、ノア。"],
+        ]);
+      }catch(_){}
+      mode="field"; render();
+      return;
+    }
+    return _nt81(npc);
+  };
+
+  /* ---- townsfolk rumors during the incident (hints, no objective UI) ---- */
+  const _gl81=genericLine;
+  genericLine=function(npc){
+    if(east81()&&incident81()&&!done81()&&G.map==="town3"){
+      return "灯台の火が消えて、霧で船が出せないんだ。灯台守さんは魔物に襲われたらしいよ。東の灯台が心配だね。";
+    }
+    if(east81()&&done81()&&G.map==="town3"){
+      return "灯台の火が戻って、霧も晴れたよ！ 北西行きの船も出せるようになったって。";
+    }
+    return _gl81(npc);
+  };
 })();
 
 </script>
