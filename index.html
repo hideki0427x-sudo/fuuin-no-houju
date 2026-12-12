@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD63="v63-20261212";
-  /* BUILD51="v63-20261212" BUILD52="v63-20261212" BUILD53="v63-20261212" BUILD54="v63-20261212" BUILD55="v63-20261212" BUILD56="v63-20261212" */
+  const BUILD64="v64-20261212";
+  /* BUILD51="v64-20261212" BUILD52="v64-20261212" BUILD53="v64-20261212" BUILD54="v64-20261212" BUILD55="v64-20261212" BUILD56="v64-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd63");
+      const done=sessionStorage.getItem("upd64");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD63){ sessionStorage.setItem("upd63","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD64){ sessionStorage.setItem("upd64","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD63;
+    lab.textContent=BUILD64;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -11429,6 +11429,50 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
     if(a==="south"&&!G.flags.southDone) return "火山の噴煙が黒く染まってる。守護像イグニスは炎の体、氷の力が弱点だって言い伝えがあるよ。";
     if(a==="east") return "北西の雪の町ユキハラへ向かう船があるよ。流れ着いた冒険者の噂も、あそこに集まるらしいね。";
     return _gl63(npc);
+  };
+})();
+
+</script>
+<script>
+/* ===== V64: final boss form 2 + ura bosses: double attack + meditation heal ===== */
+(function(){
+  "use strict";
+  const TARGET64={b_ark2:1,b_abyss:1,b_shin1:1,b_shin2:1,b_shin3:1};
+  const _ea64=enemyAct;
+  enemyAct=function(e){
+    if(!e||!TARGET64[e.id]||e.dead||!B||B.over){ return _ea64(e); }
+    if(B.animating){ e.gauge=900; return; }
+    e._act64=(e._act64||0)+1;
+    const meditate=(e._act64%4===0);
+    const second=function(){
+      let n=0;
+      const iv=setInterval(function(){
+        n++;
+        if(!B||B.over||e.dead){ clearInterval(iv); return; }
+        if(!B.animating){
+          clearInterval(iv);
+          e.gauge=0;
+          _ea64(e);
+        }else if(n>200){ clearInterval(iv); }
+      },120);
+    };
+    if(meditate){
+      e.gauge=0; e.turns++; B.animating=true;
+      bmsg(e.name+"は めいそうした！");
+      AU.se("heal");
+      setTimeout(function(){
+        const heal=Math.max(1,Math.floor(e.hp/3));
+        e.hp=Math.min(e.maxhp,e.hp+heal);
+        addDmgNum(e,"+"+heal,"#7fe08a");
+        drawBStatus();
+        B.animating=false;
+        checkEnd();
+        second();
+      },700);
+    }else{
+      _ea64(e);
+      second();
+    }
   };
 })();
 
