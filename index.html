@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD59="v59-20261212";
-  /* BUILD51="v59-20261212" BUILD52="v59-20261212" BUILD53="v59-20261212" BUILD54="v59-20261212" BUILD55="v59-20261212" BUILD56="v59-20261212" */
+  const BUILD60="v60-20261212";
+  /* BUILD51="v60-20261212" BUILD52="v60-20261212" BUILD53="v60-20261212" BUILD54="v60-20261212" BUILD55="v60-20261212" BUILD56="v60-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd59");
+      const done=sessionStorage.getItem("upd60");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD59){ sessionStorage.setItem("upd59","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD60){ sessionStorage.setItem("upd60","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD59;
+    lab.textContent=BUILD60;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -10980,6 +10980,84 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
       return;
     }
     return _board59();
+  };
+})();
+
+</script>
+<script>
+/* ===== V60: hidden dungeons hd1/hd2 fixes (exit warp, hd2 entrance, ice/sand tiles, stair markers) ===== */
+(function(){
+  "use strict";
+  try{
+    /* hd1 exit returns to its own entrance (was warping to the castle island) */
+    const hd1=MAPS.hd1;
+    if(hd1) for(const p of hd1.portals) if(p.to==="field"){ p.tx=103; p.ty=2; }
+    /* hd2 had no entrance at all: place one in the western desert */
+    const f=MAPS.field;
+    if(f&&!f.portals.some(p=>p.to==="hd2")){
+      const row=f.rows[16].split(""); row[17]="E"; f.rows[16]=row.join("");
+      f.portals.push({x:17,y:16,to:"hd2",tx:1,ty:1});
+    }
+    const hd2=MAPS.hd2;
+    if(hd2) for(const p of hd2.portals) if(p.to==="field"){ p.tx=17; p.ty=17; }
+  }catch(_){}
+  /* ice / sand dungeon tiles + visible stair markers */
+  const _dt60=drawTile;
+  drawTile=function(c,x,y,px,py,map){
+    const id=map?mapIdOf(map):"";
+    if(id==="hd1"||id==="hd1_2"){
+      const h=hash2(x,y);
+      if(c==="#"){
+        ctx.fillStyle=h>0.5?"#7fa8c8":"#729cc0"; ctx.fillRect(px,py,32,32);
+        ctx.fillStyle="#a8cbe8"; ctx.fillRect(px,py,32,7);
+        ctx.fillStyle="rgba(255,255,255,.5)";
+        ctx.fillRect(px+5+((x*7)%16),py+12+((y*5)%12),8,2);
+        ctx.fillStyle="rgba(40,70,110,.35)"; ctx.fillRect(px,py+29,32,3);
+        return;
+      }
+      ctx.fillStyle=h>0.5?"#dfeaf6":"#d2e2f2"; ctx.fillRect(px,py,32,32);
+      ctx.fillStyle="rgba(255,255,255,.7)";
+      ctx.fillRect(px+6+((x*11)%18),py+8+((y*7)%16),3,3);
+      ctx.fillStyle="rgba(150,180,215,.5)"; ctx.fillRect(px,py+31,32,1);
+      return;
+    }
+    if(id==="hd2"||id==="hd2_2"){
+      const h=hash2(x,y);
+      if(c==="#"){
+        ctx.fillStyle=h>0.5?"#a8895c":"#9c7d52"; ctx.fillRect(px,py,32,32);
+        ctx.fillStyle="#c4a878"; ctx.fillRect(px,py,32,7);
+        ctx.fillStyle="rgba(90,66,36,.4)";
+        ctx.fillRect(px+4,py+15,24,2); ctx.fillRect(px+15,py+7,2,9); ctx.fillRect(px+8,py+17,2,12);
+        ctx.fillStyle="rgba(70,50,26,.35)"; ctx.fillRect(px,py+29,32,3);
+        return;
+      }
+      ctx.fillStyle=h>0.5?"#e6d3a8":"#dec794"; ctx.fillRect(px,py,32,32);
+      ctx.fillStyle="rgba(180,150,95,.55)";
+      ctx.fillRect(px+5+((x*13)%18),py+9+((y*7)%15),4,2);
+      return;
+    }
+    return _dt60(c,x,y,px,py,map);
+  };
+  const _render60=render;
+  render=function(){
+    _render60();
+    try{
+      const id=G&&G.map;
+      if(id==="hd1"||id==="hd1_2"||id==="hd2"||id==="hd2_2"){
+        const m=curMap();
+        for(const p of (m.portals||[])){
+          const px=p.x*32-camX, py=p.y*32-camY;
+          const down=p.to==="hd1_2"||p.to==="hd2_2";
+          ctx.save();
+          ctx.fillStyle="rgba(20,26,44,.55)";
+          ctx.beginPath(); ctx.arc(px+16,py+16,11,0,7); ctx.fill();
+          ctx.fillStyle="#ffe95a";
+          ctx.font="bold 14px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+          ctx.fillText(down?"▼":"▲",px+16,py+17);
+          ctx.restore();
+        }
+      }
+    }catch(_){}
   };
 })();
 
