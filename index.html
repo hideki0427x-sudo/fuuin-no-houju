@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD61="v61-20261212";
-  /* BUILD51="v61-20261212" BUILD52="v61-20261212" BUILD53="v61-20261212" BUILD54="v61-20261212" BUILD55="v61-20261212" BUILD56="v61-20261212" */
+  const BUILD62="v62-20261212";
+  /* BUILD51="v62-20261212" BUILD52="v62-20261212" BUILD53="v62-20261212" BUILD54="v62-20261212" BUILD55="v62-20261212" BUILD56="v62-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd61");
+      const done=sessionStorage.getItem("upd62");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD61){ sessionStorage.setItem("upd61","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD62){ sessionStorage.setItem("upd62","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD61;
+    lab.textContent=BUILD62;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -11155,6 +11155,23 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
     return _toast61(m,ms);
   };
   applyGates61();
+})();
+
+</script>
+<script>
+/* ===== V62: B10F four trial guardians get dedicated strong stats ===== */
+(function(){
+  "use strict";
+  ENEMIES.trial_fire ={name:"炎の守護者イグニート",spr:"mage",   hp:6800,atk:40,def:18,mag:48,spd:15,exp:1800,gold:1500,skill:"fira",    weak:"ice",    resist:"fire"};
+  ENEMIES.trial_wind ={name:"風の守護者ヴェント",  spr:"wraith", hp:6200,atk:48,def:17,mag:42,spd:19,exp:1800,gold:1500,skill:"thundara",weak:"thunder",resist:"dark"};
+  ENEMIES.trial_thunder={name:"雷の守護者ボルテス",spr:"knight", hp:7600,atk:52,def:22,mag:40,spd:14,exp:2000,gold:1700,skill:"thundara",weak:"ice",    resist:"thunder"};
+  ENEMIES.trial_water={name:"水の守護者アクエラ",  spr:"chimera",hp:7200,atk:46,def:20,mag:46,spd:16,exp:2000,gold:1700,skill:"blizzard",weak:"fire",   resist:"ice"};
+  try{
+    TRIALS26["1"].enemies=["trial_fire"];
+    TRIALS26["2"].enemies=["trial_wind"];
+    TRIALS26["3"].enemies=["trial_thunder"];
+    TRIALS26["4"].enemies=["trial_water"];
+  }catch(_){}
 })();
 
 </script>
