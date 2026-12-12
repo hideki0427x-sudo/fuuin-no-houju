@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD60="v60-20261212";
-  /* BUILD51="v60-20261212" BUILD52="v60-20261212" BUILD53="v60-20261212" BUILD54="v60-20261212" BUILD55="v60-20261212" BUILD56="v60-20261212" */
+  const BUILD61="v61-20261212";
+  /* BUILD51="v61-20261212" BUILD52="v61-20261212" BUILD53="v61-20261212" BUILD54="v61-20261212" BUILD55="v61-20261212" BUILD56="v61-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd60");
+      const done=sessionStorage.getItem("upd61");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD60){ sessionStorage.setItem("upd60","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD61){ sessionStorage.setItem("upd61","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD60;
+    lab.textContent=BUILD61;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -11059,6 +11059,102 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
       }
     }catch(_){}
   };
+})();
+
+</script>
+<script>
+/* ===== V61: Demon Castle B8F (d5r_6 gear tower) gimmick: 3 gear switches open the gear gate ===== */
+(function(){
+  "use strict";
+  const SWITCH61=[[2,2],[33,2],[2,15]];
+  const GATE61=[];
+  for(let y=12;y<=18;y++) GATE61.push([26,y]);
+  for(let x=27;x<=34;x++) GATE61.push([x,12]);
+  function gearState61(){
+    if(!G||!G.flags) return 0;
+    return G.flags.gear61|0;
+  }
+  function gatesOpen61(){
+    if(!G||!G.flags) return false;
+    return gearState61()===7||!!G.flags.rushDone_6;
+  }
+  function applyGates61(){
+    const m=MAPS.d5r_6; if(!m) return;
+    const open=gatesOpen61();
+    for(const [x,y] of GATE61){
+      const row=m.rows[y].split("");
+      row[x]=open?"g":"#";
+      m.rows[y]=row.join("");
+    }
+  }
+  const _oem61=onEnterMap;
+  onEnterMap=function(mid){
+    if(mid==="d5r_6"){
+      /* never trap the player inside the gate enclosure */
+      if(G&&G.x>=27&&G.y>=13&&!gatesOpen61()){ G.flags.gear61=7; }
+      applyGates61();
+      if(!gatesOpen61()) setTimeout(function(){ toast("巨大な歯車の門が閉ざされている。塔の歯車スイッチを3つ回そう"); },150);
+    }
+    return _oem61(mid);
+  };
+  const _render61=render;
+  render=function(){
+    /* switch activation by stepping on it */
+    try{
+      if(G&&G.map==="d5r_6"&&mode==="field"&&!gatesOpen61()){
+        for(let i=0;i<3;i++){
+          const [sx,sy]=SWITCH61[i];
+          if(G.x===sx&&G.y===sy&&!(gearState61()&(1<<i))){
+            G.flags.gear61=gearState61()|(1<<i);
+            const n=[0,1,2].filter(j=>gearState61()&(1<<j)).length;
+            AU.se("door");
+            if(n>=3){ applyGates61(); toast("全ての歯車が回り、歯車の門が開いた！"); }
+            else toast("歯車が回り始めた（"+n+"/3）");
+          }
+        }
+      }
+    }catch(_){}
+    _render61();
+    /* draw switches and gate gears */
+    try{
+      if(G&&G.map==="d5r_6"){
+        for(let i=0;i<3;i++){
+          const [sx,sy]=SWITCH61[i];
+          const px=sx*32-camX, py=sy*32-camY;
+          const on=!!(gearState61()&(1<<i))||gatesOpen61();
+          ctx.save();
+          ctx.translate(px+16,py+16);
+          ctx.rotate(on?Date.now()/300:(i*1.1));
+          ctx.fillStyle=on?"#f5c04a":"#8d8578";
+          for(let k=0;k<8;k++){ ctx.rotate(Math.PI/4); ctx.fillRect(-3,-14,6,6); }
+          ctx.beginPath(); ctx.arc(0,0,10,0,7); ctx.fill();
+          ctx.fillStyle="#4c463e";
+          ctx.beginPath(); ctx.arc(0,0,4,0,7); ctx.fill();
+          ctx.restore();
+        }
+        if(!gatesOpen61()){
+          for(const [x,y] of GATE61){
+            const px=x*32-camX, py=y*32-camY;
+            ctx.save();
+            ctx.translate(px+16,py+16);
+            ctx.rotate(Date.now()/900+((x+y)%2)*0.4);
+            ctx.fillStyle="#b08d4a";
+            for(let k=0;k<8;k++){ ctx.rotate(Math.PI/4); ctx.fillRect(-3,-15,6,7); }
+            ctx.beginPath(); ctx.arc(0,0,11,0,7); ctx.fill();
+            ctx.fillStyle="#5a4632";
+            ctx.beginPath(); ctx.arc(0,0,4.5,0,7); ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+    }catch(_){}
+  };
+  const _toast61=toast;
+  toast=function(m,ms){
+    if(typeof m==="string"&&m.indexOf("回転足場")>=0) m="塔の歯車スイッチを3つ回すと、歯車の門が開く";
+    return _toast61(m,ms);
+  };
+  applyGates61();
 })();
 
 </script>
