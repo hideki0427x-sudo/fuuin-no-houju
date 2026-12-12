@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD58="v58-20261212";
-  /* BUILD51="v58-20261212" BUILD52="v58-20261212" BUILD53="v58-20261212" BUILD54="v58-20261212" BUILD55="v58-20261212" BUILD56="v58-20261212" */
+  const BUILD59="v59-20261212";
+  /* BUILD51="v59-20261212" BUILD52="v59-20261212" BUILD53="v59-20261212" BUILD54="v59-20261212" BUILD55="v59-20261212" BUILD56="v59-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd58");
+      const done=sessionStorage.getItem("upd59");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD58){ sessionStorage.setItem("upd58","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD59){ sessionStorage.setItem("upd59","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD58;
+    lab.textContent=BUILD59;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -10955,6 +10955,31 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
       }
     }catch(_){}
     return _dsc58(g,id,x,y,dir,frame,alpha,H);
+  };
+})();
+
+</script>
+<script>
+/* ===== V59: fix dragon dismount (menu "ドラゴンから降りる" re-boarded instead of landing) ===== */
+(function(){
+  "use strict";
+  const _board59=boardShip;
+  boardShip=async function(){
+    if(G.flying){
+      const c=tileAt(curMap(),G.x,G.y);
+      let ok=false;
+      try{ ok=walkable(curMap(),G.x,G.y); }catch(_){}
+      if(c==="W") ok=false;
+      else if(!ok) ok=[".","s","f",",","N","D"].includes(c);
+      if(ok){
+        G.flying=false; G.shipPos={x:G.x,y:G.y};
+        AU.se("door"); toast("ドラゴンはここに降りた"); render();
+      } else {
+        toast("ここには降りられない");
+      }
+      return;
+    }
+    return _board59();
   };
 })();
 
