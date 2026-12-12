@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD62="v62-20261212";
-  /* BUILD51="v62-20261212" BUILD52="v62-20261212" BUILD53="v62-20261212" BUILD54="v62-20261212" BUILD55="v62-20261212" BUILD56="v62-20261212" */
+  const BUILD63="v63-20261212";
+  /* BUILD51="v63-20261212" BUILD52="v63-20261212" BUILD53="v63-20261212" BUILD54="v63-20261212" BUILD55="v63-20261212" BUILD56="v63-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd62");
+      const done=sessionStorage.getItem("upd63");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD62){ sessionStorage.setItem("upd62","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD63){ sessionStorage.setItem("upd63","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD62;
+    lab.textContent=BUILD63;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -11172,6 +11172,264 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
     TRIALS26["3"].enemies=["trial_thunder"];
     TRIALS26["4"].enemies=["trial_water"];
   }catch(_){}
+})();
+
+</script>
+<script>
+/* ===== V63: main-quest restructure — shipwreck scatter arcs
+   Sail west -> kraken -> ship wrecked -> party scattered.
+   West arc: Yu + Gard. South arc: Shion solo. East arc: Noa solo,
+   Sora joins there if 5 orbs held. Reunion at Yukihara (NW snow town),
+   boat restored, normal stage flow resumes (stage 10 -> dragon).
+   Old saves past the west (westDone / stage>=9 / already reached Karf)
+   never enter the arc. flags.arc63: west|south|east|done. ===== */
+(function(){
+  "use strict";
+  ENEMIES.b_kraken63={name:"深海の主クラーケン",spr:"kraken",boss:true,hp:3800,atk:36,def:16,mag:28,spd:13,exp:2500,gold:3000,weak:"thunder",skill:"thundara"};
+  ENEMIES.b_south63={name:"火山の守護像イグニス",spr:"ignis",boss:true,hp:1700,atk:34,def:18,mag:30,spd:12,exp:2200,gold:2000,weak:"ice",skill:"fira"};
+
+  function arc63(){ return (G&&G.flags&&G.flags.arc63)||""; }
+  function healAll63(){ try{ for(const id of Object.keys(G.chars)){ const c=G.chars[id]; if(c){ c.hp=c.maxhp||c.hp; c.mp=c.maxmp||c.mp; } } }catch(_){} }
+  function orbs63(){ try{ return orbsHeldV23(); }catch(_){ return 0; } }
+
+  /* ---- 1. kraken ambush while first sailing west ---- */
+  let krakenBusy63=false;
+  async function sceneKraken63(){
+    if(krakenBusy63) return; krakenBusy63=true;
+    mode="event";
+    try{
+      await say([
+        ["","西の海を渡るシルフィード号。穏やかな航海のはずだった――その時、海面が大きく盛り上がった！"],
+        ["ノア","うわあ！ でっかいタコ……クラーケンだ！ 船が危ないよ！"],
+        ["シオン","魔王の瘴気に、狂わされているのね……！"],
+        ["ユウ","迎え撃つぞ！ 船を守れ！"],
+      ]);
+      const ok=await storyBattle(["b_kraken63"],{boss:true,bg:"sea"});
+      if(!ok){ mode="field"; return; }
+      G.flags.kraken63=true;
+      await say([
+        ["","クラーケンは深海へと沈んでいった。だが、その最後の足が、船体を大きく引き裂いていた――。"],
+        ["ノア","船が……沈む！ ユウ兄ちゃん、シオン！"],
+        ["シオン","波が……！ みんな、離れないで……！"],
+        ["ユウ","シオン！ ノア！ 手を――！"],
+        ["","巨大な波が三人を呑み込み、シルフィード号は大破した。三人はそれぞれ、違う海へと流されていった――。"],
+      ]);
+      /* scatter */
+      G.flags.arc63="west";
+      G.flags.boat=false; G.sailing=false;
+      G.party=["jin"];
+      healAll63();
+      await chapterCard("西の島編","― 流れ着いた浜辺 ―");
+      await travelTo("field",37,27,"up");
+      await say([
+        ["","――西の大陸の浜辺。ユウは波打ち際で、目を覚ました。"],
+        ["ユウ","……ここは……西の大陸の、岸か。シオン！ ノア！ ……返事がない。バラバラに流されたのか……。"],
+        ["？？？","おお、ユウ！ 無事じゃったか！"],
+        ["ユウ","ガルドさん！？ どうしてここに！"],
+        ["ガルド","商船に便乗して西へ渡ってな。港町カーフに着いたばかりじゃ。浜辺に倒れているお前を見つけて、駆けつけたんじゃよ。"],
+        ["ユウ","船がクラーケンに襲われて、大破したんだ。シオンとノアは、どこへ流されたか分からない。"],
+        ["ガルド","……そうか。だが、二人とも強い子じゃ。きっとどこかで生きておる。まずは西の宝珠じゃ。グレンは遺跡に篭城しておるそうじゃ。"],
+        ["ガルド","ユウ、ワシも連れて行け。今度こそ、戦友を目覚めさせたい。"],
+        ["ユウ","もちろん。頼りにしてるよ、ガルドさん。……シオン、ノア。必ず、また会おう。"],
+        ["","ガルドが仲間になった！（頼れる老騎士）"],
+      ]);
+      joinChar("orban"); G.flags.gardJoined=true; G.flags.gardDeparted=true; AU.se("level");
+      toast("港町カーフの町長に、騎士団のことを聞いてみよう");
+    }catch(e){ }
+    mode="field"; render();
+    krakenBusy63=false;
+  }
+  const _render63=render;
+  render=function(){
+    try{
+      if(G&&G.flags&&mode==="field"&&G.sailing&&G.map==="field"&&G.x<=72&&
+         G.stage===8&&G.flags.boat&&!arc63()&&!G.flags.westDone&&!G.flags.hintKarf&&!krakenBusy63){
+        sceneKraken63();
+      }
+    }catch(_){}
+    return _render63();
+  };
+
+  /* ---- 2. west done -> sail NW from Karf -> south arc ---- */
+  let departBusy63=false;
+  async function sceneDepartWest63(){
+    if(departBusy63) return; departBusy63=true;
+    mode="event";
+    try{
+      await say([
+        ["町長バルド","グレンが魔王軍を離れ、西に平和が戻った。あんたは西の恩人だよ。"],
+        ["町長バルド","ところで、北西の雪の町ユキハラへ向かう商船が、ちょうど出るところだ。あんたの仲間の噂も、北の方で聞くかもしれん。乗っていくかい？"],
+      ]);
+      const sel=await listMenu($("cmdmenu"),[{label:"北西の雪の町へ向かう"},{label:"まだ西に用がある"}],{head:"商船が出港する"});
+      $("cmdmenu").style.display="none";
+      if(sel!==0){ mode="field"; render(); departBusy63=false; return; }
+      await say([
+        ["ユウ","ありがとう、町長。ガルドさん、行こう。北西で、シオンとノアの手がかりを探すんだ。"],
+        ["ガルド","うむ。西の民は、騎士団が守ってくれるじゃろう。"],
+        ["","商船は北西の海へ。雪の町ユキハラに着いた二人は、仲間の噂を聞きながら、しばらく町に滞在することにした――。"],
+        ["","その頃、南の大陸の浜辺では――。"],
+      ]);
+      G.flags.arc63="south";
+      G.party=["sera"];
+      healAll63();
+      await chapterCard("南の島編","― シオンの歌 ―");
+      await travelTo("stown",11,16,"up");
+      await say([
+        ["","南の港町シェラ。シオンは浜辺で目を覚まし、町の人々に助けられていた。"],
+        ["シオン","……ユウ、ノア。無事でいて。私にできることは、南の宝珠を守ること。火山の様子がおかしいと、町長さんが言っていたわ。"],
+        ["シオン","歌いましょう。みんなと、また会うために。"],
+      ]);
+      toast("町長マーレに、火山の話を聞いてみよう");
+    }catch(e){}
+    mode="field"; render();
+    departBusy63=false;
+  }
+
+  /* ---- 3. south boss (Shion solo version) -> east arc ---- */
+  const _southBoss63=sceneSouthBossV14;
+  sceneSouthBossV14=async function(){
+    if(arc63()!=="south"){ return _southBoss63(); }
+    mode="event";
+    try{
+      await say([
+        ["","火山洞の最深部。溶岩の池の真ん中で、巨大な石像が目を赤く光らせて立ち上がった！"],
+        ["守護像イグニス","……ワタシハ、火山ノ守護像。宝珠ハ、魔王様ノ復活ヲ妨ゲル鍵。何人タリトモ、渡サナイ。"],
+        ["シオン","あれが『南の宝珠』の守護者……。一人でも、退くわけにはいかないわ。私の歌で、あなたの心を鎮める！"],
+      ]);
+      const ok=await storyBattle(["b_south63"],{boss:true,bg:"mount"});
+      if(!ok){ mode="field"; return; }
+      G.flags.bossDone_s1=true; G.flags.southDone=true;
+      await say([
+        ["守護像イグニス","……アツイ……ヒカリ……。ワタシノ役目ハ……宝珠ヲ、守ルコト……ダッタ……。"],
+        ["","守護像は静かに膝をつき、溶岩の池が穏やかになっていく。最奥の祭壇で、封印の宝珠『南の宝珠』を手に入れた！"],
+        ["シオン","宝珠は、みんなの分も合わせて5つ。……ユウ、ノア。私、やったよ。"],
+        ["シオン","北西の雪の町へ向かう船があると聞いたわ。あそこで、みんなと会える気がするの。"],
+        ["","魔力水×2 を手に入れた！"],
+        ["","その頃、元の東の島では――。"],
+      ]);
+      addItem("ether",2); AU.se("level");
+      G.stage=10; updateObjective();
+      /* east arc */
+      G.flags.arc63="east";
+      G.flags.soraJoined=true; /* guard: dragon rescue must wait for reunion */
+      G.party=["pino"];
+      healAll63();
+      await chapterCard("東の島編","― ノアと竜使い ―");
+      await travelTo("town3",12,17,"up");
+      await sceneEastSora63();
+    }catch(e){}
+    mode="field"; render();
+  };
+
+  /* ---- 4. east arc: Sora joins if 5 orbs ---- */
+  async function sceneEastSora63(){
+    mode="event";
+    const n=orbs63();
+    if(n>=5&&!G.party.includes("gear")){
+      await say([
+        ["","竜の港町ハルカ。ノアは東の浜辺に流れ着き、港の人々に助けられていた。"],
+        ["ノア","ユウ兄ちゃん、シオン……。僕、東の島に戻されちゃった。でも、宝珠は5つ揃ったはずだ。ソラさんに知らせなきゃ！"],
+        ["ソラ","ノア！ 無事だったのね。船が大破したって、港で噂になってたのよ。"],
+        ["ノア","ソラさん！ 宝珠が5つ揃ったよ。西も南も、みんなが守ってくれたんだ。あとはオルドを目覚めさせるだけだよ！"],
+        ["ソラ","5つの宝珠の光があれば、オルドの瘴気を払える。……約束通り、私も一緒に戦うわ。"],
+        ["ソラ","でも、その前にみんなと合流しなきゃ。北西の雪の町ユキハラへ向かう船があるの。あそこなら、流れ着いた仲間の噂も集まるはずよ。"],
+        ["","ソラが仲間になった！（竜使い。道具の効果が2倍になる目利き）"],
+      ]);
+      joinChar("gear"); G.flags.soraJoined=true; AU.se("level");
+    }else{
+      await say([
+        ["","竜の港町ハルカ。ノアは東の浜辺に流れ着き、港の人々に助けられていた。"],
+        ["ノア","ユウ兄ちゃん、シオン……。僕、東の島に戻されちゃった。宝珠はまだ"+n+"つ。みんなと合流しなきゃ。"],
+        ["ソラ","ノア！ 無事だったのね。私はオルドのそばを離れられないけど、北西の雪の町ユキハラへ向かう船があるわ。仲間の噂も、あそこに集まるはずよ。"],
+      ]);
+      G.flags.soraJoined=true; /* guard only; released at reunion if she did not join */
+    }
+    await sceneDepartEast63();
+  }
+  let departEastBusy63=false;
+  async function sceneDepartEast63(){
+    if(departEastBusy63) return; departEastBusy63=true;
+    mode="event";
+    try{
+      const sel=await listMenu($("cmdmenu"),[{label:"北西の雪の町へ向かう"},{label:"まだ東に用がある"}],{head:"船が出港する"});
+      $("cmdmenu").style.display="none";
+      if(sel!==0){ mode="field"; render(); departEastBusy63=false; return; }
+      await say([
+        ["ノア","行こう。みんなに、会いに行くんだ！"],
+        ["","船は北西の海へ。雪の町ユキハラの港に着いた、その時――。"],
+      ]);
+      await sceneReunion63();
+    }catch(e){}
+    mode="field"; render();
+    departEastBusy63=false;
+  }
+
+  /* ---- 5. reunion at Yukihara ---- */
+  async function sceneReunion63(){
+    mode="event";
+    const soraIn=G.party.includes("gear");
+    await travelTo("snowtown",11,16,"up");
+    await chapterCard("合流","― 雪の町の再会 ―");
+    const lines=[
+      ["","雪の町ユキハラ。港の桟橋で、聞き覚えのある声がした。"],
+      ["ユウ","ノア！ ノアじゃないか！"],
+      ["ノア","ユウ兄ちゃん！ ガルドさんも！"],
+      ["ガルド","おお、ノア！ 無事じゃったか！"],
+      ["シオン","みんな……！ 私も、ここにいるわ！"],
+      ["ユウ","シオン！ 南の宝珠も、守ってくれたんだな。"],
+      ["シオン","ええ。あなたの歌……じゃなくて、私の歌でね。みんな、無事でよかった。"],
+    ];
+    if(soraIn) lines.push(["ソラ","ふふ、全員集合ね。宝珠は5つ。あとはハルカで、オルドを目覚めさせるだけよ。"]);
+    else lines.push(["ユウ","宝珠は5つ揃った。あとはハルカへ戻って、ソラと一緒にオルドを目覚めさせるんだ。"]);
+    lines.push(
+      ["","――港の船大工が、修理を終えたシルフィード号を曳いてきた。流れ着いた船を、町の人々が直してくれていたのだ。"],
+      ["ユウ","シルフィード号……！ ありがとう。さあ、みんな。港町ハルカへ戻ろう。オルドを目覚めさせる時だ！"],
+      ["","快速船シルフィード号が戻ってきた！ 船はユキハラの南の海に浮かんでいる。"]
+    );
+    await say(lines);
+    G.party=["jin","sera","orban","pino"];
+    if(soraIn) G.party.push("gear");
+    else G.flags.soraJoined=false; /* dragon scene joins her as before */
+    G.flags.boat=true; G.boatPos={x:23,y:9}; G.sailing=false;
+    G.flags.arc63="done";
+    if(G.stage<10) G.stage=10;
+    healAll63();
+    updateObjective(); AU.se("level");
+    toast("全員合流した！ 船で港町ハルカへ戻ろう");
+  }
+
+  /* ---- map-entry wiring + dragon guard during arcs ---- */
+  const _oem63=onEnterMap;
+  onEnterMap=function(mid){
+    const a=arc63();
+    if(a==="west"&&mid==="wtown1"&&G.flags.westDone&&!departBusy63){
+      _oem63(mid);
+      setTimeout(function(){ if(mode==="field") sceneDepartWest63(); },200);
+      return;
+    }
+    if(a==="east"&&mid==="town3"){
+      /* keep the dragon awakening waiting until after the reunion */
+      const st=G.stage; G.stage=9;
+      try{ _oem63(mid); } finally { G.stage=st; }
+      return;
+    }
+    return _oem63(mid);
+  };
+  /* talking to Sora during east arc re-offers departure */
+  const _nt63=npcTalk;
+  npcTalk=async function(npc){
+    if(arc63()==="east"&&npc.id==="soraNpc"){ await sceneDepartEast63(); return; }
+    return _nt63(npc);
+  };
+  /* townsfolk rumors during arcs (no objective display) */
+  const _gl63=genericLine;
+  genericLine=function(npc){
+    const a=arc63();
+    if(a==="west"&&G.flags.westDone) return "北西の雪の町ユキハラへ向かう商船が、カーフの港から出るそうだよ。流れ着いた人の噂も、北で聞くかもね。";
+    if(a==="south"&&!G.flags.southDone) return "火山の噴煙が黒く染まってる。守護像イグニスは炎の体、氷の力が弱点だって言い伝えがあるよ。";
+    if(a==="east") return "北西の雪の町ユキハラへ向かう船があるよ。流れ着いた冒険者の噂も、あそこに集まるらしいね。";
+    return _gl63(npc);
+  };
 })();
 
 </script>
