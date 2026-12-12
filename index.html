@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD64="v64-20261212";
-  /* BUILD51="v64-20261212" BUILD52="v64-20261212" BUILD53="v64-20261212" BUILD54="v64-20261212" BUILD55="v64-20261212" BUILD56="v64-20261212" */
+  const BUILD65="v65-20261212";
+  /* BUILD51="v65-20261212" BUILD52="v65-20261212" BUILD53="v65-20261212" BUILD54="v65-20261212" BUILD55="v65-20261212" BUILD56="v65-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd64");
+      const done=sessionStorage.getItem("upd65");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD64){ sessionStorage.setItem("upd64","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD65){ sessionStorage.setItem("upd65","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD64;
+    lab.textContent=BUILD65;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -11434,7 +11434,7 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 
 </script>
 <script>
-/* ===== V64: final boss form 2 + ura bosses: double attack + meditation heal ===== */
+/* ===== V65: final boss form 2 + ura bosses: double attack + meditation heal ===== */
 (function(){
   "use strict";
   const TARGET64={b_ark2:1,b_abyss:1,b_shin1:1,b_shin2:1,b_shin3:1};
@@ -11461,7 +11461,7 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
       bmsg(e.name+"は めいそうした！");
       AU.se("heal");
       setTimeout(function(){
-        const heal=Math.max(1,Math.floor(e.hp/3));
+        const heal=Math.max(1,Math.floor(e.maxhp/3));
         e.hp=Math.min(e.maxhp,e.hp+heal);
         addDmgNum(e,"+"+heal,"#7fe08a");
         drawBStatus();
