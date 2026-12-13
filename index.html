@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD108="v108-20261212";
-  /* BUILD51="v108-20261212" BUILD52="v108-20261212" BUILD53="v108-20261212" BUILD54="v108-20261212" BUILD55="v108-20261212" BUILD56="v108-20261212" */
+  const BUILD109="v109-20261212";
+  /* BUILD51="v109-20261212" BUILD52="v109-20261212" BUILD53="v109-20261212" BUILD54="v109-20261212" BUILD55="v109-20261212" BUILD56="v109-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd108");
+      const done=sessionStorage.getItem("upd109");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD108){ sessionStorage.setItem("upd108","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD109){ sessionStorage.setItem("upd109","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD108;
+    lab.textContent=BUILD109;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -19437,6 +19437,44 @@ function guardParty78(){
   };
   window.__V108={maps:IDS108,lighthouse:IDS_LH108,rows:ROWS108,
     frontReady:function(){return !!(frontImg108&&frontImg108.complete&&frontImg108.naturalWidth);}};
+})();
+
+/* ===== V109: remove stair/exit triangle guide markers =====
+   User: 「塔内とドラゴン山内の階段を誘導する△はいらないです。」
+   The ▲/▼ portal markers drawn by the v84/v85 (lighthouse), v91
+   (old mountain map) and v92/v107 (竜牙峰) blocks are suppressed on
+   those maps only. Stairs/portals themselves keep working; markers
+   in every other area are untouched. */
+(function(){
+  "use strict";
+  var MAPS109={};
+  ["mt92_1","mt92_2","mt92_3","mt92_4","mt92_5","dragonmt91",
+   "in_lh84_1","in_lh84_2","in_lh84_3","in_lh84_4","in_lh84_5"]
+   .forEach(function(id){ MAPS109[id]=1; });
+  var suppressed109=0;
+  function isMarker109(t){
+    if(typeof t!=="string") return false;
+    t=t.trim();
+    return t==="▲"||t==="▼"||t==="△"||t==="▽";
+  }
+  var _render109=render;
+  render=function(){
+    var here=!!(typeof G!=="undefined"&&G&&MAPS109[G.map]);
+    if(!here) return _render109();
+    var origFillText=ctx.fillText, origStrokeText=ctx.strokeText;
+    ctx.fillText=function(t){
+      if(isMarker109(t)){ suppressed109++; return; }
+      return origFillText.apply(ctx,arguments);
+    };
+    ctx.strokeText=function(t){
+      if(isMarker109(t)){ suppressed109++; return; }
+      return origStrokeText.apply(ctx,arguments);
+    };
+    try{ return _render109(); }
+    finally{ ctx.fillText=origFillText; ctx.strokeText=origStrokeText; }
+  };
+  window.__V109={maps:Object.keys(MAPS109),
+    suppressed:function(){ return suppressed109; }};
 })();
 
 </script>
