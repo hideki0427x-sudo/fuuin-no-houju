@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD113="v113-20261212";
-  /* BUILD51="v113-20261212" BUILD52="v113-20261212" BUILD53="v113-20261212" BUILD54="v113-20261212" BUILD55="v113-20261212" BUILD56="v113-20261212" */
+  const BUILD114="v114-20261212";
+  /* BUILD51="v114-20261212" BUILD52="v114-20261212" BUILD53="v114-20261212" BUILD54="v114-20261212" BUILD55="v114-20261212" BUILD56="v114-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd113");
+      const done=sessionStorage.getItem("upd114");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD113){ sessionStorage.setItem("upd113","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD114){ sessionStorage.setItem("upd114","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD113;
+    lab.textContent=BUILD114;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -20467,6 +20467,124 @@ function guardParty78(){
       B.animating=false; B.menuFor=null;
       ownAction113(e,sid,true);
       return true;
+    }
+  };
+})();
+
+</script>
+<script>
+/* ===== V114: menu input must not leak into field movement =====
+   User: 「コマンドからクエストを選び、１つの項目を選択した後、そのまま
+   次の項目を選ぶ時に操作キーにフィールド上のキャラが動いてしまう。」
+
+   Root cause: fieldTick() has a self-heal that clears menuOpen when
+   none of mainmenu/subpanel/cmdmenu is visible. In the quest menu,
+   selecting a quest hides the list and shows a say() dialogue with
+   every panel hidden, so menuOpen was cleared mid-menu-session.
+   dlgOpen still blocked movement during the dialogue, but when the
+   quest list reopened, menuOpen was false and mode was "field", so
+   direction keys / the stick both moved the menu cursor AND walked
+   the character. The same gap existed for any menu flow that passes
+   through say() with panels hidden (e.g. dex reward message).
+
+   Fix (additive wrappers only; save format untouched):
+   - listMenu: entering a list menu on the field re-asserts
+     menuOpen=true, and closing a list does not drop the lock (the
+     outer flow — openMainMenu / quest loop — owns releasing it;
+     the fieldTick self-heal still clears a truly orphaned lock).
+   - say / waitOk: if the menu lock was held when the dialogue
+     started, restore it when the dialogue ends, so the self-heal
+     cannot drop it during the panel-less dialogue gap.
+   - Direction pre-input buffer (bufDir) is cleared when a list
+     menu / dialogue / main-menu session ends, so a direction tapped
+     inside a menu cannot fire one field step right after closing.
+   Battle / shop / title list menus run in non-field modes and are
+   not given the field menu lock. */
+(function(){
+  "use strict";
+  var depth114=0;
+  function clearBuf114(){ try{ bufDir=null; }catch(_){} }
+  function fieldMode114(){
+    try{ return typeof mode!=="undefined"&&mode==="field"; }catch(_){ return false; }
+  }
+  function lock114(){ try{ menuOpen=true; }catch(_){} }
+
+  var _list114=listMenu;
+  listMenu=function(el,items,opts){
+    depth114++;
+    var onField=fieldMode114();
+    if(onField) lock114();
+    var p;
+    try{ p=_list114(el,items,opts); }
+    catch(e){ depth114--; clearBuf114(); throw e; }
+    return Promise.resolve(p).then(function(r){
+      depth114--; clearBuf114();
+      /* Keep the lock while the outer menu session continues (quest
+         loop: list -> say -> list). openMainMenu releases it at the
+         end; fieldTick's self-heal clears an orphaned lock. */
+      if(onField&&fieldMode114()) lock114();
+      return r;
+    },function(e){
+      depth114--; clearBuf114(); throw e;
+    });
+  };
+
+  var _say114=say;
+  say=function(lines){
+    var was=false;
+    try{ was=!!menuOpen; }catch(_){}
+    var p;
+    try{ p=_say114(lines); }
+    catch(e){ if(was) lock114(); clearBuf114(); throw e; }
+    return Promise.resolve(p).then(function(r){
+      if(was) lock114();
+      clearBuf114();
+      return r;
+    },function(e){
+      if(was) lock114();
+      clearBuf114();
+      throw e;
+    });
+  };
+
+  if(typeof waitOk==="function"){
+    var _waitOk114=waitOk;
+    waitOk=function(){
+      var was=false;
+      try{ was=!!menuOpen; }catch(_){}
+      return Promise.resolve(_waitOk114()).then(function(r){
+        if(was) lock114();
+        clearBuf114();
+        return r;
+      },function(e){
+        if(was) lock114();
+        clearBuf114();
+        throw e;
+      });
+    };
+  }
+
+  if(typeof openMainMenu==="function"){
+    var _open114=openMainMenu;
+    openMainMenu=function(){
+      var p;
+      try{ p=_open114(); }
+      catch(e){ clearBuf114(); throw e; }
+      return Promise.resolve(p).then(function(r){
+        clearBuf114();
+        return r;
+      },function(e){
+        clearBuf114();
+        throw e;
+      });
+    };
+  }
+
+  window.__V114={
+    depth:function(){ return depth114; },
+    locked:function(){
+      try{ return {mode:mode,menuOpen:menuOpen,dlgOpen:dlgOpen,depth:depth114}; }
+      catch(_){ return null; }
     }
   };
 })();
