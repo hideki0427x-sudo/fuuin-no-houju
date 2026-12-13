@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD100="v100-20261212";
-  /* BUILD51="v100-20261212" BUILD52="v100-20261212" BUILD53="v100-20261212" BUILD54="v100-20261212" BUILD55="v100-20261212" BUILD56="v100-20261212" */
+  const BUILD101="v101-20261212";
+  /* BUILD51="v101-20261212" BUILD52="v101-20261212" BUILD53="v101-20261212" BUILD54="v101-20261212" BUILD55="v101-20261212" BUILD56="v101-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd100");
+      const done=sessionStorage.getItem("upd101");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD100){ sessionStorage.setItem("upd100","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD101){ sessionStorage.setItem("upd101","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD100;
+    lab.textContent=BUILD101;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -17009,6 +17009,68 @@ function guardParty78(){
     state:function(){ return (B&&B.d100)?{t:performance.now()-B.d100.t0}:null; },
     debris:function(){ return debris100.length; }
   };
+})();
+
+
+/* ===== V101: trailing shadow removed / duplicate 真咆哮 removed =====
+   User report: 「フィールド上を歩いていると後ろの影がついてきます。
+   消してください。オルドの真咆哮が２つあります。演出があまりない
+   古い方を消してください。」
+   1. Trailing shadow: V99 removed the V93 follower Ordo's body by
+      intercepting drawDragonTo, but V93's draw93() paints its ground
+      shadow ellipse (rx20 ry5.5) BEFORE that call, so a lone shadow
+      kept trailing ~54px behind the party on the field (and in the
+      竜牙峰 maps). Suppress exactly that ellipse signature during
+      field renders. The player's own small foot shadow (rx10 ry3.4,
+      attached under the feet) is untouched, as are the parked /
+      summon / flying dragon figures. (The V99 summon shadow uses
+      rx=20*sc/2.1 with sc>2.1 mid-flight, so it still shows; only
+      the exact endpoint frames coincide with the signature.)
+   2. Duplicate 『オルドの真咆哮』: the old awakening skill aw_gear
+      (pow120, plain magic) shares the name with the V100 summon
+      skill oroshin. Filter aw_gear out of Sora's skill list; the
+      awakening stat bonus and event are unchanged, and any direct
+      useSkill('aw_gear') is redirected to the V100 presentation.
+   Save format unchanged. */
+(function(){
+  "use strict";
+  var MT101=["mt92_1","mt92_2","mt92_3","mt92_4","mt92_5"];
+  function joined101(){ return !!(G&&G.flags&&(G.flags.dragon83||G.flags.ship)); }
+  function fieldScene101(){
+    return !!(G&&joined101()&&!G.flying&&!G.sailing&&
+      (G.map==="field"||MT101.indexOf(G.map)>=0)&&
+      (mode==="field"||mode==="event"));
+  }
+
+  /* ---- 1. drop the orphaned V93 follower shadow ---- */
+  var _render101=render;
+  render=function(){
+    if(!fieldScene101()) return _render101();
+    var _ell=ctx.ellipse;
+    ctx.ellipse=function(x,y,rx,ry){
+      if(rx===20&&ry===5.5) return; /* V93 follower ground shadow */
+      return _ell.apply(ctx,arguments);
+    };
+    try{ return _render101(); }
+    finally{ ctx.ellipse=_ell; }
+  };
+
+  /* ---- 2. remove the old plain 『オルドの真咆哮』 (aw_gear) ---- */
+  var _specialsOf101=specialsOf;
+  specialsOf=function(id){
+    var l=_specialsOf101(id);
+    if(id==="gear"&&Array.isArray(l)){
+      l=l.filter(function(s){ return s!=="aw_gear"; });
+    }
+    return l;
+  };
+  var _useSkill101=useSkill;
+  useSkill=async function(u,sid){
+    if(sid==="aw_gear") sid="oroshin"; /* old entry -> V100 summon */
+    return _useSkill101(u,sid);
+  };
+
+  window.__V101={fieldScene:fieldScene101};
 })();
 
 </script>
