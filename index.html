@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD115="v115-20261212";
-  /* BUILD51="v115-20261212" BUILD52="v115-20261212" BUILD53="v115-20261212" BUILD54="v115-20261212" BUILD55="v115-20261212" BUILD56="v115-20261212" */
+  const BUILD116="v116-20261212";
+  /* BUILD51="v116-20261212" BUILD52="v116-20261212" BUILD53="v116-20261212" BUILD54="v116-20261212" BUILD55="v116-20261212" BUILD56="v116-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd115");
+      const done=sessionStorage.getItem("upd116");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD115){ sessionStorage.setItem("upd115","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD116){ sessionStorage.setItem("upd116","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD115;
+    lab.textContent=BUILD116;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -21218,6 +21218,271 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     inCastle:inCastle115,
     banquetEnding:banquetEnding115,
     banquetActive:function(){return banquet115;}
+  };
+})();
+
+/* ===== V116: parked Ordo Y-sort depth vs field buildings =====
+   User: 「フィールド上でオルドが地上にいる時に建物より下にいるときは、
+   下にいる方が上(厚み)にしてください。」
+   The parked dragon is drawn in the base render, while field
+   buildings (landmarks: towns, castle, shrine, caves) are drawn
+   afterwards by drawLandmarks and again by the V88 depth pass, so a
+   building always covered Ordo even when he stood south (below) of
+   it. V88 never included the parked dragon in its entity list.
+
+   This block runs after the whole render chain and, only when the
+   parked dragon actually overlaps something, redraws the overlapping
+   cluster (Ordo + buildings / trees / mountains / chests / NPCs /
+   boat / player that overlap him or each other) in painter's order
+   by feet/base Y — the same rule as V88: lower on screen = in front.
+   So Ordo south of a building covers its base, Ordo north of it is
+   hidden behind it, and the player standing in front of Ordo still
+   covers him. Non-overlapping scenes are untouched (no double-draw).
+
+   Guards: field map only, dragon joined, not flying/sailing, not
+   during the summon fly-in (V99/V106 draw the airborne figure), and
+   never redraw anything inside the V115 fog bank (the fog must keep
+   hiding the last-orb isle). Save format unchanged. */
+(function(){
+  "use strict";
+
+  function joined116(){
+    return !!(typeof G!=="undefined"&&G&&G.flags&&(G.flags.dragon83||G.flags.ship));
+  }
+  function parked116(){
+    try{
+      if(window.__V99&&__V99.parked){ var p=__V99.parked(); if(p) return p; }
+    }catch(_){}
+    try{
+      var sp=G&&G.shipPos, map=curMap();
+      if(sp&&map&&!(sp.x===map.w-1&&sp.y===0)) return sp;
+    }catch(_){}
+    return null;
+  }
+  function summoning116(){
+    try{ if(window.__V99&&__V99.summon&&__V99.summon()) return true; }catch(_){}
+    try{ if(window.__V106&&__V106.summon&&__V106.summon()) return true; }catch(_){}
+    return false;
+  }
+  function inFog116(x,y){
+    try{
+      if(window.__V115&&__V115.inFog&&__V115.mountainClear&&!__V115.mountainClear())
+        return __V115.inFog(x,y);
+    }catch(_){}
+    return false;
+  }
+
+  /* parked dragon sprite geometry, identical to the V99 redraw:
+     drawDragonTo(ctx, sx-8, sy-2, 2.1, frame, 1, "down") resolves to
+     drawDragonSheet(ctx, sx+13.21, sy+27.4, "down", frame, 1, 106),
+     a 106x84 sprite whose feet sit at parked.y*TILE+27.4. */
+  function drawOrdo116(pk){
+    var sx=pk.x*TILE-camX, sy=pk.y*TILE-camY;
+    var frame=(Date.now()/450|0)%4;
+    if(typeof drawDragonSheet==="function"&&
+       drawDragonSheet(ctx,sx+13.21,sy+27.4,"down",frame,1,106)) return;
+    if(typeof drawDragonLegacy==="function")
+      drawDragonLegacy(ctx,sx-8,sy-2,2.1,frame,1);
+  }
+
+  function leader116(){
+    try{
+      var id=G&&G.flags&&G.flags.leader86;
+      if(id&&G.party.indexOf(id)>=0&&G.chars[id]&&G.chars[id].hp>0) return id;
+    }catch(_){}
+    for(var i=0;i<G.party.length;i++)
+      if(G.chars[G.party[i]].hp>0) return G.party[i];
+    return G.party[0];
+  }
+  function drawPlayer116(){
+    var leader=leader116();
+    var pfx=(window.__fx&&__fx.player)||{};
+    var bobY=pfx.jump? -Math.abs(Math.sin(Date.now()/90))*10 : 0;
+    var frame=(typeof moving!=="undefined"&&moving)?(walkFrame>>1)%4:0;
+    var alpha=G.chars[leader].translucent?0.6:1;
+    if(!(typeof SHEET4!=="undefined"&&SHEET4[leader]&&
+         drawSheetChara(ctx,leader,px-camX,py-camY+bobY,G.dir,frame,alpha)))
+      drawCharaTo(ctx,CHARLOOK[leader],px-camX,py-camY+bobY,2,G.dir,
+        (typeof moving!=="undefined"&&moving)?(walkFrame%2):0,alpha);
+  }
+  function drawNpc116(n){
+    var fx=(window.__fx&&__fx[n.id])||{};
+    var bobY=fx.jump? -Math.abs(Math.sin(Date.now()/90))*10
+                      : (fx.shake? Math.sin(Date.now()/40)*1.6 : 0);
+    var alpha=fx.alpha!=null?fx.alpha:(n.ghost?0.55:1);
+    if(typeof SHEET4!=="undefined"&&SHEET4[n.spr]&&
+       drawSheetChara(ctx,n.spr,n.x*TILE-camX,n.y*TILE-camY+bobY,
+         n.dir||"down", fx.walk? (Date.now()/130|0)%4 : 0, alpha)){}
+    else if(typeof CHARLOOK!=="undefined"&&CHARLOOK[n.spr])
+      drawCharaTo(ctx,CHARLOOK[n.spr],n.x*TILE-camX,n.y*TILE-camY+bobY,2,
+        n.dir||"down", fx.walk? (Date.now()/160|0)%2 : 0, alpha);
+    else
+      drawSprite(n.spr,n.x*TILE-camX,n.y*TILE-camY+bobY,32/12,alpha);
+    if(fx.down){ ctx.fillStyle="rgba(0,0,0,.25)";
+      ctx.fillRect(n.x*TILE-camX+4,n.y*TILE-camY+24,24,5); }
+  }
+  function drawBoat116(cx,bottomY,dir,frame){
+    if(typeof drawBoatSheet==="function"&&drawBoatSheet(cx,bottomY,dir,frame)) return;
+    var sx=cx-16, sy=bottomY-32;
+    ctx.fillStyle="#8a5a2a"; ctx.fillRect(sx+2,sy+16,28,9);
+    ctx.fillStyle="#6e4520"; ctx.fillRect(sx+2,sy+23,28,3);
+    ctx.fillStyle="#5a3a1a"; ctx.fillRect(sx+15,sy+2,2,15);
+    ctx.fillStyle="#f2ead8"; ctx.beginPath();
+    ctx.moveTo(sx+18,sy+3); ctx.lineTo(sx+18,sy+15); ctx.lineTo(sx+28,sy+15);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#c0273d"; ctx.fillRect(sx+15,sy+1,7,3);
+  }
+
+  function collect116(map,pk){
+    var ents=[];
+    function push(label,baseY,tie,x,y,w,h,draw){
+      ents.push({label:label,baseY:baseY,tie:tie,x:x,y:y,w:w,h:h,
+                 draw:draw,seq:ents.length});
+    }
+
+    /* field buildings: landmarks on portal tiles (towns / castle /
+       shrine / caves / ruins / tower), same geometry as V88 */
+    if(map.portals&&typeof landmarkCv==="function"){
+      map.portals.forEach(function(p){
+        var kind=(typeof LM_KIND!=="undefined")&&LM_KIND[p.to];
+        if(!kind) return;
+        if(inFog116(p.x,p.y)) return; /* fog keeps hiding the isle */
+        var cvv=landmarkCv(kind);
+        if(!cvv||cvv.width<=1||cvv.height<=1) return; /* castle not yet appeared */
+        push("building:"+p.to,p.y*TILE+33,1,
+          p.x*TILE+16-cvv.width/2,p.y*TILE+33-cvv.height,cvv.width,cvv.height,
+          function(){
+            ctx.drawImage(cvv,p.x*TILE-camX+16-cvv.width/2,
+                          p.y*TILE-camY+33-cvv.height);
+          });
+      });
+    }
+
+    /* trees / mountains near the parked dragon (visible tiles) */
+    var x0=Math.max(0,Math.floor(camX/TILE)-1), y0=Math.max(0,Math.floor(camY/TILE)-1);
+    var x1=Math.min(map.w-1,x0+17), y1=Math.min(map.h-1,y0+12);
+    for(var y=y0;y<=y1;y++) for(var x=x0;x<=x1;x++){
+      var c=tileAt(map,x,y);
+      if(c!=="T"&&c!=="M") continue;
+      (function(x,y,c){
+        push(c==="T"?"tree":"mountain",(y+1)*TILE,0,x*TILE,y*TILE,TILE,TILE,
+          function(){
+            var sx=x*TILE-camX, sy=y*TILE-camY;
+            if(c==="T"){
+              if(tileAt(map,x,y+1)==="T"){
+                var deep=tileAt(map,x,y-1)==="T";
+                ctx.drawImage(tileCv(deep?"canopyD":"canopy",TILEPIX.canopy.rows,
+                  deep?TILEPIX.canopyDeep.pal:TILEPIX.canopy.pal),sx,sy);
+              }else{
+                ctx.drawImage(tileCv("tree",TILEPIX.tree.rows,TILEPIX.tree.pal),sx,sy);
+              }
+            }else{
+              if(tileAt(map,x,y-1)==="M")
+                ctx.drawImage(tileCv("mface",TILEPIX.mountFace.rows,TILEPIX.mountFace.pal),sx,sy);
+              else
+                ctx.drawImage(tileCv("mpeak",TILEPIX.mountPeak.rows,TILEPIX.mountPeak.pal),sx,sy);
+            }
+          });
+      })(x,y,c);
+    }
+
+    /* chests */
+    (map.chests||[]).concat(
+      (typeof EXTRA_CHESTS!=="undefined"&&EXTRA_CHESTS[G.map])||[])
+      .forEach(function(ch){
+        if(G.chests[ch.id]) return;
+        push("chest",ch.y*TILE+26,1,ch.x*TILE+6,ch.y*TILE+12,20,14,function(){
+          var sx=ch.x*TILE-camX, sy=ch.y*TILE-camY;
+          ctx.fillStyle="#8a5a2a"; ctx.fillRect(sx+6,sy+12,20,14);
+          ctx.fillStyle="#5e3c1c"; ctx.fillRect(sx+6,sy+24,20,2);
+          ctx.fillStyle="#c9a86a"; ctx.fillRect(sx+6,sy+12,20,5);
+          ctx.fillRect(sx+14,sy+15,4,5);
+        });
+      });
+
+    /* NPCs */
+    (map.npcs||[]).forEach(function(n){
+      if(typeof npcVisible==="function"&&!npcVisible(n)) return;
+      var fx=(n._w?n._w.fx:n.x), fy=(n._w?n._w.fy:n.y);
+      push("npc:"+(n.id||n.spr),fy*TILE+34,2,fx*TILE-8,fy*TILE-22,48,56,
+        function(){ drawNpc116(n); });
+    });
+
+    /* parked boat */
+    if(G.flags.boat&&G.boatPos&&!G.sailing&&!G.flying){
+      var bp=G.boatPos;
+      push("boat",bp.y*TILE+34,2,bp.x*TILE-22,bp.y*TILE-23,76,57,function(){
+        var bob=Math.sin(Date.now()/520)*1.5;
+        drawBoat116(bp.x*TILE-camX+16,bp.y*TILE-camY+34+bob,"down",0);
+      });
+    }
+
+    /* the parked dragon himself */
+    push("ordo",pk.y*TILE+27.4,2,pk.x*TILE-40,pk.y*TILE-57,106,84,
+      function(){ drawOrdo116(pk); });
+
+    /* player (on foot; sailing/flying scenes are excluded above) */
+    push("player",py+34,3,px-8,py-22,48,56,function(){ drawPlayer116(); });
+
+    return ents;
+  }
+
+  function overlaps116(a,b){
+    return a.x<b.x+b.w-2&&b.x<a.x+a.w-2&&a.y<b.y+b.h-2&&b.y<a.y+a.h-2;
+  }
+
+  var lastOrder116=[];
+  var _render116=render;
+  render=function(){
+    var r=_render116();
+    try{
+      lastOrder116=[];
+      if(!joined116()||G.flying||G.sailing) return r;
+      if(typeof mode!=="undefined"&&mode!=="field"&&mode!=="event") return r;
+      if(summoning116()) return r;
+      var map=curMap();
+      if(!map||!map.field) return r;
+      var pk=parked116();
+      if(!pk) return r;
+      if(inFog116(pk.x,pk.y)) return r;
+      /* on screen (with sprite margin)? */
+      var sx=pk.x*TILE-camX, sy=pk.y*TILE-camY;
+      if(sx<-140||sy<-120||sx>VW+80||sy>VH+60) return r;
+
+      var ents=collect116(map,pk);
+      var ordo=null;
+      for(var i=0;i<ents.length;i++) if(ents[i].label==="ordo") ordo=ents[i];
+      if(!ordo) return r;
+      /* cluster: Ordo plus everything overlapping him, closed under
+         overlap so a redrawn building cannot wrongly cover a player
+         or NPC standing in front of that building */
+      var inCluster={}; inCluster[ordo.seq]=true;
+      var grew=true;
+      while(grew){
+        grew=false;
+        for(var a=0;a<ents.length;a++){
+          if(inCluster[ents[a].seq]) continue;
+          for(var b=0;b<ents.length;b++){
+            if(inCluster[ents[b].seq]&&overlaps116(ents[a],ents[b])){
+              inCluster[ents[a].seq]=true; grew=true; break;
+            }
+          }
+        }
+      }
+      var sel=ents.filter(function(e){ return inCluster[e.seq]; });
+      if(sel.length<2) return r; /* nothing overlaps Ordo: untouched */
+      sel.sort(function(a,b){
+        return (a.baseY-b.baseY)||(a.tie-b.tie)||(a.seq-b.seq);
+      });
+      lastOrder116=sel.map(function(e){ return e.label; });
+      for(var k=0;k<sel.length;k++) sel[k].draw();
+    }catch(_){}
+    return r;
+  };
+
+  window.__V116={
+    parked:parked116,
+    lastOrder:function(){ return lastOrder116.slice(); }
   };
 })();
 
