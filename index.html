@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD114="v114-20261212";
-  /* BUILD51="v114-20261212" BUILD52="v114-20261212" BUILD53="v114-20261212" BUILD54="v114-20261212" BUILD55="v114-20261212" BUILD56="v114-20261212" */
+  const BUILD115="v115-20261212";
+  /* BUILD51="v115-20261212" BUILD52="v115-20261212" BUILD53="v115-20261212" BUILD54="v115-20261212" BUILD55="v115-20261212" BUILD56="v115-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd114");
+      const done=sessionStorage.getItem("upd115");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD114){ sessionStorage.setItem("upd114","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD115){ sessionStorage.setItem("upd115","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD114;
+    lab.textContent=BUILD115;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -20586,6 +20586,638 @@ function guardParty78(){
       try{ return {mode:mode,menuOpen:menuOpen,dlgOpen:dlgOpen,depth:depth114}; }
       catch(_){ return null; }
     }
+  };
+})();
+
+</script>
+<script>
+/* ===== V115: fogged last-orb isle, rocky castle isle, grand demon castle =====
+   User: 「ドラゴン山をクリアするまでは、最後の宝珠の孤島に霧がかかって
+   はいれないようにする。最後の宝珠を入手した後に魔王城がある孤島が
+   現れる。それまでは、魔王城は現れず岩だらけのフィールドにする。
+   セリフなどでの説明はしないでください。」
+   User added: 「フィールド上の魔王城を立派にしてください。」
+
+   Last orb = 炉の宝珠 in the sky furnace (d4, field entrance 106,2;
+   the same isle also holds the 氷結の洞窟 entrance 103,1, so the whole
+   isle is fogged). Until 竜牙峰 is liberated (flags.home91done) a dense
+   fog bank covers the isle and nothing may enter it: not on foot, not
+   by ship, not by dragon flight, and landing inside it is refused.
+   No dialogue or text explains any of this.
+
+   The demon-castle isle (field entrance 56,9) does not exist as a
+   castle until the last orb is obtained (flags.bossDone_d4, or a save
+   already at stage>=12 / cleared): before that it is a rocky field —
+   rock tiles, no castle landmark, no entrance. Dragon flight may pass
+   over the rocks and ships may sail around them, but landing on the
+   rocks and entering are refused, again with no explanation.
+
+   Once the orb is obtained the castle appears, grand: a 192x176
+   landmark (central keep, twin towers, spires, banners, glowing
+   windows, dark aura) replacing the old 32x32 tower icon. It goes
+   through landmarkCv, so the existing drawLandmarks + V88 Y-sort
+   depth handling applies unchanged (player behind the castle is
+   hidden, player in front covers the gate). The isle ground turns
+   dark and scorched. Tile footprint and the entrance portal are
+   unchanged.
+
+   Compatibility: flags only, save format untouched. A save already
+   past these points (home91done / bossDone_d4 / stage>=12 / cleared)
+   sees the isle clear and the castle standing. A save standing
+   inside a gated area (e.g. inside the furnace before liberating
+   竜牙峰, or on the castle isle before the orb) can always walk /
+   sail / fly back out — entry is blocked, escape is not — and the
+   dragon can always be summoned to leave, so no softlock. */
+(function(){
+  "use strict";
+
+  function F115(){ return (typeof G!=="undefined"&&G&&G.flags)||{}; }
+  function mountainClear115(){ return !!F115().home91done; }
+  function castleAppeared115(){
+    var F=F115();
+    return !!(F.bossDone_d4||F.cleared||(typeof G!=="undefined"&&G&&G.stage>=12));
+  }
+  /* fog bank over the furnace isle (ellipse in tile coords) */
+  function inFog115(x,y){
+    var dx=(x-106)/5, dy=(y-2)/3.2;
+    return dx*dx+dy*dy<=1;
+  }
+  /* castle isle land (blob + rect: x52..60 on the gate row, tips at
+     (56,6) and (56,12)) */
+  function inCastle115(x,y){ return x>=52&&x<=60&&y>=6&&y<=12; }
+  function playerIn115(fn){
+    return typeof G!=="undefined"&&G&&G.map==="field"&&fn(G.x,G.y);
+  }
+  function hash115(x,y){
+    var h=(x*374761393+y*668265263)^0x5bf03635;
+    h=(h^(h>>13))*1274126177;
+    return ((h^(h>>16))>>>0)/4294967295;
+  }
+
+  /* ---------- movement: fog blocks entry, rocks block landing ---------- */
+  var _wk115=walkable;
+  walkable=function(map,x,y){
+    try{
+      if(map&&map.field&&typeof G!=="undefined"&&G){
+        if(!mountainClear115()&&inFog115(x,y)&&!playerIn115(inFog115))
+          return false;                    /* fog: no entry by any means */
+        if(!castleAppeared115()&&inCastle115(x,y)&&!G.flying&&
+           !playerIn115(inCastle115))
+          return false;                    /* rocks: no landing / ashore */
+      }
+    }catch(_){}
+    return _wk115(map,x,y);
+  };
+
+  /* ---------- portals: no entering the furnace / ice cave / castle
+     from the field while gated (leaving from inside still works) --- */
+  var _tt115=travelTo;
+  travelTo=function(mid,tx,ty){
+    try{
+      if(typeof G!=="undefined"&&G&&G.map==="field"){
+        if((mid==="d4"||mid==="hd1")&&!mountainClear115()) return;
+        if(mid==="d5"&&!castleAppeared115()) return;
+      }
+    }catch(_){}
+    return _tt115(mid,tx,ty);
+  };
+
+  /* ---------- dragon landing: not into the fog, not onto the rocks -- */
+  var _board115=boardShip;
+  boardShip=async function(){
+    try{
+      if(typeof G!=="undefined"&&G&&G.flying&&G.map==="field"){
+        if((!mountainClear115()&&inFog115(G.x,G.y))||
+           (!castleAppeared115()&&inCastle115(G.x,G.y))){
+          try{ toast("ここには降りられない"); }catch(_){}
+          return;
+        }
+      }
+    }catch(_){}
+    return _board115();
+  };
+
+  /* ---------- castle isle ground: rocks before, scorched earth after - */
+  function rockTile115(x,y,sx,sy){
+    var h=hash115(x,y);
+    ctx.fillStyle="#4c4a52"; ctx.fillRect(sx,sy,32,32);
+    ctx.fillStyle="#3a3840"; ctx.fillRect(sx,sy+24,32,8);
+    /* rock cluster */
+    var rocks=[[3,14,13,15],[15,8,15,21],[9,20,12,10],[21,19,10,11]];
+    for(var i=0;i<rocks.length;i++){
+      var r=rocks[i], jx=((h*(i+3)*7)%5)-2;
+      ctx.fillStyle=i%2?"#6a6772":"#7b7884";
+      ctx.beginPath();
+      ctx.moveTo(sx+r[0]+jx,sy+r[1]+r[3]);
+      ctx.lineTo(sx+r[0]+r[2]*0.35+jx,sy+r[1]);
+      ctx.lineTo(sx+r[0]+r[2]+jx,sy+r[1]+r[3]*0.55);
+      ctx.lineTo(sx+r[0]+r[2]*0.8+jx,sy+r[1]+r[3]);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.20)";
+      ctx.beginPath();
+      ctx.moveTo(sx+r[0]+r[2]*0.35+jx,sy+r[1]);
+      ctx.lineTo(sx+r[0]+r[2]*0.62+jx,sy+r[1]+r[3]*0.4);
+      ctx.lineTo(sx+r[0]+r[2]*0.3+jx,sy+r[1]+r[3]*0.55);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle="rgba(20,18,26,.55)"; ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(sx+6+h*8,sy+26); ctx.lineTo(sx+13+h*8,sy+30);
+    ctx.lineTo(sx+20+h*6,sy+27); ctx.stroke();
+  }
+  function scorchedTile115(x,y,sx,sy){
+    var h=hash115(x,y);
+    ctx.fillStyle=h>0.5?"#3d3542":"#362f3c"; ctx.fillRect(sx,sy,32,32);
+    ctx.fillStyle="rgba(120,90,160,.16)";
+    ctx.fillRect(sx+((h*23)|0),sy+((h*17)|0),9,5);
+    ctx.fillRect(sx+((h*11)|0)+8,sy+((h*29)|0)%24,7,4);
+    ctx.strokeStyle="rgba(255,120,60,.35)"; ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(sx+4+h*10,sy+24); ctx.lineTo(sx+12+h*10,sy+28);
+    ctx.lineTo(sx+22+h*6,sy+25); ctx.stroke();
+    if(h>0.72){ ctx.fillStyle="rgba(255,170,80,.8)";
+      ctx.fillRect(sx+8+((h*40)|0)%16,sy+10+((h*30)|0)%14,2,2); }
+  }
+  var _dt115=drawTile;
+  drawTile=function(c,x,y,px,py,map){
+    try{
+      if(map&&map.field&&inCastle115(x,y)&&c!=="W"&&c!=="r"){
+        if(!castleAppeared115()){ rockTile115(x,y,px,py); return; }
+        if(c==="."){ scorchedTile115(x,y,px,py); return; }
+      }
+    }catch(_){}
+    return _dt115(c,x,y,px,py,map);
+  };
+
+  /* ---------- the grand demon castle landmark (192x176) ---------- */
+  var _grand115=null, _empty115=null;
+  function grandCastle115(){
+    if(_grand115) return _grand115;
+    var c=document.createElement("canvas"); c.width=192; c.height=176;
+    var g=c.getContext("2d");
+    function R(col,x,y,w,h){ g.fillStyle=col; g.fillRect(x,y,w,h); }
+    function P(col,pts){ g.fillStyle=col; g.beginPath();
+      g.moveTo(pts[0][0],pts[0][1]);
+      for(var i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]);
+      g.closePath(); g.fill(); }
+    /* dark aura behind the castle */
+    var aura=g.createRadialGradient(96,92,18,96,92,104);
+    aura.addColorStop(0,"rgba(96,52,150,.55)");
+    aura.addColorStop(0.55,"rgba(64,32,110,.32)");
+    aura.addColorStop(1,"rgba(40,16,80,0)");
+    g.fillStyle=aura; g.fillRect(0,0,192,176);
+    /* ground shadow / rocky base */
+    g.fillStyle="rgba(0,0,0,.35)";
+    g.beginPath(); g.ellipse(96,170,88,9,0,0,7); g.fill();
+    P("#33313c",[[8,176],[22,158],[52,164],[78,156],[112,164],[142,157],[170,164],[184,176]]);
+    P("#45424f",[[22,158],[52,164],[40,172],[18,172]]);
+    P("#45424f",[[142,157],[170,164],[176,172],[148,172]]);
+
+    var stone="#4a4658", stoneD="#353240", stoneL="#5d5870",
+        roof="#7e2434", roofD="#5c1626", gold="#e8b34b", win="#ffd76a";
+
+    function tower(cx,topY,w,bodyH,roofH){
+      var x=cx-w/2;
+      R(stoneD,x,topY+roofH,w,bodyH);
+      R(stone,x+3,topY+roofH,w-6,bodyH);
+      R(stoneL,x+3,topY+roofH,5,bodyH);
+      /* brick lines */
+      g.fillStyle="rgba(0,0,0,.22)";
+      for(var yy=topY+roofH+9;yy<topY+roofH+bodyH-4;yy+=9)
+        g.fillRect(x+3,yy,w-6,1);
+      /* battlements */
+      for(var bx=x;bx<x+w-4;bx+=8) R(stoneD,bx,topY+roofH-5,5,6);
+      /* conical roof + spire + flag */
+      P(roofD,[[x-5,topY+roofH],[cx,topY],[x+w+5,topY+roofH]]);
+      P(roof,[[x-5,topY+roofH],[cx,topY],[cx,topY+roofH]]);
+      R(gold,cx-1,topY-9,2,10);
+      P("#c0273d",[[cx+1,topY-9],[cx+13,topY-6],[cx+1,topY-3]]);
+      /* windows */
+      R(win,cx-3,topY+roofH+14,6,9);
+      R(win,cx-3,topY+roofH+34,6,9);
+      g.fillStyle="rgba(255,215,106,.28)";
+      g.beginPath(); g.arc(cx,topY+roofH+18,10,0,7); g.fill();
+    }
+    /* side towers */
+    tower(30,52,34,104,34);
+    tower(162,52,34,104,34);
+    /* curtain walls between towers and keep */
+    R(stoneD,44,112,104,52); R(stone,47,112,98,52);
+    for(var wx=46;wx<142;wx+=10) R(stoneD,wx,105,6,8);
+    g.fillStyle="rgba(0,0,0,.22)";
+    for(var wy=122;wy<160;wy+=9) g.fillRect(47,wy,98,1);
+    R(win,58,128,6,9); R(win,128,128,6,9);
+    /* banners */
+    [66,120].forEach(function(bx){
+      R("#8e1f30",bx,116,11,34);
+      P("#8e1f30",[[bx,150],[bx+11,150],[bx+5,158]]);
+      g.fillStyle=gold; g.beginPath(); g.arc(bx+5,128,3.4,0,7); g.fill();
+      R(gold,bx+4,134,2,8);
+    });
+    /* central keep */
+    R(stoneD,62,58,68,106); R(stone,66,58,60,106); R(stoneL,66,58,7,106);
+    g.fillStyle="rgba(0,0,0,.22)";
+    for(var ky=70;ky<158;ky+=10) g.fillRect(66,ky,60,1);
+    for(var kx=62;kx<126;kx+=10) R(stoneD,kx,51,6,8);
+    /* keep roof: steep gable + tall central spire */
+    P(roofD,[[56,58],[96,22],[136,58]]);
+    P(roof,[[56,58],[96,22],[96,58]]);
+    R(stoneD,88,26,16,26); R(stone,90,26,12,26);
+    P(roofD,[[84,28],[96,2],[108,28]]);
+    P(roof,[[84,28],[96,2],[96,28]]);
+    R(gold,95,-2+2,2,6);
+    g.fillStyle=gold; g.beginPath(); g.arc(96,3,3,0,7); g.fill();
+    P("#c0273d",[[97,4],[112,8],[97,12]]);
+    /* rose window, glowing violet */
+    g.fillStyle="rgba(176,120,255,.35)";
+    g.beginPath(); g.arc(96,76,17,0,7); g.fill();
+    g.fillStyle="#2a1e44"; g.beginPath(); g.arc(96,76,12,0,7); g.fill();
+    g.strokeStyle="#b478ff"; g.lineWidth=2;
+    g.beginPath(); g.arc(96,76,12,0,7); g.stroke();
+    g.beginPath(); g.arc(96,76,5,0,7); g.stroke();
+    for(var a=0;a<6;a++){ var t=a*Math.PI/3;
+      g.beginPath(); g.moveTo(96,76);
+      g.lineTo(96+Math.cos(t)*12,76+Math.sin(t)*12); g.stroke(); }
+    /* keep windows */
+    R(win,76,98,6,10); R(win,110,98,6,10);
+    R(win,76,120,6,10); R(win,110,120,6,10);
+    /* gate arch (bottom centre = entrance tile) */
+    P("#17141f",[[80,176],[80,146],[86,136],[106,136],[112,146],[112,176]]);
+    g.strokeStyle="#8a8296"; g.lineWidth=3;
+    g.beginPath(); g.moveTo(80,176); g.lineTo(80,146);
+    g.quadraticCurveTo(96,128,112,146); g.lineTo(112,176); g.stroke();
+    g.strokeStyle="rgba(150,140,165,.6)"; g.lineWidth=1;
+    for(var gx=86;gx<=106;gx+=5){
+      g.beginPath(); g.moveTo(gx,142); g.lineTo(gx,174); g.stroke(); }
+    g.beginPath(); g.moveTo(81,156); g.lineTo(111,156); g.stroke();
+    g.fillStyle="rgba(255,150,60,.30)";
+    g.beginPath(); g.ellipse(96,168,15,7,0,0,7); g.fill();
+    /* torches flanking the gate */
+    [74,118].forEach(function(tx){
+      R("#3a2c1c",tx-1,150,3,12);
+      g.fillStyle="rgba(255,160,60,.35)";
+      g.beginPath(); g.arc(tx,146,9,0,7); g.fill();
+      g.fillStyle="#ffb84d";
+      g.beginPath(); g.ellipse(tx,146,3.4,5.4,0,0,7); g.fill();
+      g.fillStyle="#fff0b0";
+      g.beginPath(); g.ellipse(tx,147,1.6,2.8,0,0,7); g.fill();
+    });
+    _grand115=c;
+    return c;
+  }
+  var _lm115=landmarkCv;
+  landmarkCv=function(kind){
+    try{
+      if(kind==="tower"){
+        if(castleAppeared115()) return grandCastle115();
+        if(!_empty115){ _empty115=document.createElement("canvas");
+          _empty115.width=1; _empty115.height=1; }
+        return _empty115;      /* no castle before the last orb */
+      }
+    }catch(_){}
+    return _lm115(kind);
+  };
+
+  /* ---------- fog bank + castle aura, drawn over the field ---------- */
+  function drawFog115(){
+    var cx=106*TILE+16-camX, cy=2*TILE+16-camY;
+    if(cx<-260||cx>VW+260||cy<-220||cy>VH+220) return;
+    var t=Date.now()/1000;
+    ctx.save();
+    /* solid core so the isle and its landmarks are fully hidden */
+    var core=ctx.createRadialGradient(cx,cy,20,cx,cy,175);
+    core.addColorStop(0,"rgba(226,231,240,.99)");
+    core.addColorStop(0.62,"rgba(216,222,235,.97)");
+    core.addColorStop(0.85,"rgba(205,213,230,.82)");
+    core.addColorStop(1,"rgba(198,208,228,0)");
+    ctx.fillStyle=core;
+    ctx.beginPath(); ctx.ellipse(cx,cy,168,108,0,0,7); ctx.fill();
+    /* scalloped cloud edge so the bank reads as fog, not an ellipse */
+    for(var e=0;e<30;e++){
+      var ea=e/30*Math.PI*2, eh=hash115(e,63);
+      var ex2=cx+Math.cos(ea)*(150+eh*26)+Math.sin(t*0.3+e)*6;
+      var ey2=cy+Math.sin(ea)*(92+eh*20)+Math.cos(t*0.24+e*1.3)*4;
+      var er=24+eh*30;
+      var eg=ctx.createRadialGradient(ex2,ey2,2,ex2,ey2,er);
+      eg.addColorStop(0,"rgba(232,237,247,.92)");
+      eg.addColorStop(0.7,"rgba(222,229,242,.55)");
+      eg.addColorStop(1,"rgba(214,223,238,0)");
+      ctx.fillStyle=eg;
+      ctx.beginPath(); ctx.ellipse(ex2,ey2,er*1.3,er*0.74,0,0,7); ctx.fill();
+    }
+    /* drifting puffs */
+    for(var i=0;i<26;i++){
+      var h=hash115(i,77);
+      var ang=h*Math.PI*2, rad=0.25+hash115(i,78)*0.72;
+      var px2=cx+Math.cos(ang)*rad*150+Math.sin(t*0.35+i*1.7)*13;
+      var py2=cy+Math.sin(ang)*rad*88+Math.cos(t*0.28+i*2.3)*7;
+      var pr=30+hash115(i,79)*46;
+      var pg=ctx.createRadialGradient(px2,py2,2,px2,py2,pr);
+      var al=0.30+hash115(i,80)*0.30;
+      pg.addColorStop(0,"rgba(238,242,250,"+al+")");
+      pg.addColorStop(1,"rgba(226,231,242,0)");
+      ctx.fillStyle=pg;
+      ctx.beginPath(); ctx.ellipse(px2,py2,pr*1.35,pr*0.72,0,0,7); ctx.fill();
+    }
+    /* darker underside wisps */
+    for(var j=0;j<10;j++){
+      var hx=hash115(j,91);
+      var wx=cx+(hx-0.5)*260+Math.sin(t*0.5+j*2.1)*16;
+      var wy=cy+52+hash115(j,92)*52;
+      ctx.fillStyle="rgba(150,160,185,.20)";
+      ctx.beginPath(); ctx.ellipse(wx,wy,52,13,0,0,7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawCastleAura115(){
+    var cx=56*TILE+16-camX, baseY=9*TILE+33-camY;
+    if(cx<-220||cx>VW+220||baseY<-60||baseY>VH+240) return;
+    var t=Date.now()/1000;
+    ctx.save();
+    /* slow purple glow breathing around the keep */
+    var pulse=0.16+Math.sin(t*1.4)*0.045;
+    var gl=ctx.createRadialGradient(cx,baseY-88,14,cx,baseY-88,132);
+    gl.addColorStop(0,"rgba(150,90,230,"+pulse+")");
+    gl.addColorStop(1,"rgba(90,40,160,0)");
+    ctx.fillStyle=gl;
+    ctx.beginPath(); ctx.ellipse(cx,baseY-82,132,112,0,0,7); ctx.fill();
+    /* rising embers */
+    for(var i=0;i<22;i++){
+      var h=hash115(i,55);
+      var life=(t*0.14+h)%1;
+      var ex=cx+(h-0.5)*168+Math.sin(t*1.8+i*2.4)*7;
+      var ey=baseY-8-life*158;
+      ctx.fillStyle="rgba(255,"+(150+((h*70)|0))+",70,"+(0.75*(1-life))+")";
+      ctx.fillRect(ex,ey,2.4,2.4);
+    }
+    ctx.restore();
+  }
+  var _render115=render;
+  render=function(){
+    var r=_render115();
+    try{
+      if(typeof G!=="undefined"&&G&&G.flags&&typeof curMap==="function"){
+        var map=curMap();
+        if(map&&map.field&&typeof mode!=="undefined"&&mode!=="battle"){
+          if(!mountainClear115()) drawFog115();
+          if(castleAppeared115()) drawCastleAura115();
+        }
+        drawBanquet115();
+      }
+    }catch(_){}
+    return r;
+  };
+
+
+/* ================= V115 ura-boss ending: banquet in the first town ========
+   Every ura-boss victory (深淵の古魔神, and 真・深淵の古魔神 when beaten)
+   now ends the same way: the party returns to Minton, the first town, an
+   auto-progressing banquet with the townspeople plays out on the town map,
+   then the existing end roll (same CAST text, ending BGM, THE END last)
+   runs, and play resumes in Minton so the boss can be challenged again.
+   The existing victory / reward-drop flow runs first, untouched; the
+   banquet starts only after it, keyed on the kill counters increasing
+   (flags.uraKills34 / flags.shinKills), so a defeat or escape never
+   triggers it. Shin previously keyed its boss tile on the permanent
+   trueCleared flag, which made rematches impossible despite its
+   kill-scaled strength; it now keys on a per-run flag re-armed on entry,
+   exactly like the ura boss (trueCleared itself is untouched). */
+let banquet115=false;
+let banquetBusy115=false;
+const BANQUET_GUESTS115=[
+  /* party companions around the hero (player stands at 12,15) */
+  {id:"bq115_sera",name:"シオン",spr:"sera",x:10,y:15,dir:"right",lines:[]},
+  {id:"bq115_orban",name:"ガルド",spr:"orban",x:14,y:15,dir:"left",lines:[]},
+  {id:"bq115_pino",name:"ノア",spr:"pino",x:11,y:16,dir:"up",lines:[]},
+  {id:"bq115_gear",name:"ソラ",spr:"gear",x:13,y:16,dir:"up",lines:[]},
+  /* townspeople of Minton */
+  {id:"bq115_pat",name:"ギルド長パット",spr:"npc1",x:9,y:13,dir:"down",lines:[]},
+  {id:"bq115_inn",name:"宿屋の主人",spr:"npc2",x:15,y:13,dir:"down",lines:[]},
+  {id:"bq115_priest",name:"神父ミシェル",spr:"priest",x:12,y:12,dir:"down",lines:[]},
+  {id:"bq115_kid",name:"町の子",spr:"kid",x:10,y:16,dir:"up",lines:[]},
+  {id:"bq115_adv1",name:"冒険者",spr:"npc3",x:16,y:14,dir:"left",lines:[]},
+  {id:"bq115_adv2",name:"冒険者の先輩",spr:"npc3",x:8,y:15,dir:"right",lines:[]},
+  {id:"bq115_vil",name:"村人",spr:"npc2",x:16,y:16,dir:"left",lines:[]},
+  {id:"bq115_vil2",name:"村人",spr:"npc1",x:8,y:16,dir:"right",lines:[]}
+];
+function spawnBanquetGuests115(){
+  if(!MAPS.town1) return;
+  removeBanquetGuests115();
+  for(const g of BANQUET_GUESTS115) MAPS.town1.npcs.push(Object.assign({},g));
+}
+function removeBanquetGuests115(){
+  if(!MAPS.town1||!MAPS.town1.npcs) return;
+  MAPS.town1.npcs=MAPS.town1.npcs.filter(n=>!/^bq115_/.test(n.id||""));
+}
+function banquetCheer115(on){
+  window.__fx=window.__fx||{};
+  for(const g of BANQUET_GUESTS115){
+    if(on) window.__fx[g.id]={jump:true};
+    else delete window.__fx[g.id];
+  }
+}
+/* banquet staging drawn over the town map: bunting, feast tables, confetti */
+function drawBanquet115(){
+  if(!banquet115||!G||G.map!=="town1"||typeof ctx==="undefined") return;
+  const t=Date.now()/1000;
+  const ox=camX, oy=camY;
+  const X=wx=>wx*TILE-ox, Y=wy=>wy*TILE-oy;
+  ctx.save();
+  /* feast tables flanking the fountain, laden with dishes */
+  for(const tx of [8.4,13.6]){
+    const px0=X(tx), py0=Y(14.35), w=TILE*2.2, h=TILE*0.62;
+    ctx.fillStyle="rgba(60,30,16,.85)"; ctx.fillRect(px0,py0+h*0.55,w,h*0.45);
+    ctx.fillStyle="#f3ead8"; ctx.fillRect(px0,py0,w,h*0.6);
+    ctx.fillStyle="#c0392b"; ctx.fillRect(px0,py0+h*0.42,w,h*0.16);
+    const dishes=["#e8a33d","#b5542c","#7fae4c","#e8d44d","#c95d7b"];
+    for(let i=0;i<5;i++){
+      const dx=px0+w*(0.12+i*0.19), dy=py0+h*0.3;
+      ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.ellipse(dx,dy,TILE*0.16,TILE*0.09,0,0,7); ctx.fill();
+      ctx.fillStyle=dishes[i]; ctx.beginPath(); ctx.ellipse(dx,dy-TILE*0.03,TILE*0.11,TILE*0.07,0,0,7); ctx.fill();
+    }
+    /* lanterns at the table ends */
+    for(const lx of [px0+4,px0+w-4]){
+      const fl=0.75+0.25*Math.sin(t*7+lx);
+      ctx.fillStyle="rgba(255,190,80,"+(0.35*fl)+")";
+      ctx.beginPath(); ctx.arc(lx,py0-6,TILE*0.42,0,7); ctx.fill();
+      ctx.fillStyle="#ffd98a"; ctx.fillRect(lx-3,py0-11,6,9);
+    }
+  }
+  /* bunting strung across the plaza */
+  const cols=["#e74c3c","#f39c12","#f7dc6f","#58d68d","#5dade2","#af7ac5"];
+  for(const [ax,ay,bx,by] of [[7.6,11.6,16.4,11.6],[7.6,13.2,16.4,13.2]]){
+    ctx.strokeStyle="rgba(240,230,200,.8)"; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    for(let i=0;i<=24;i++){
+      const k=i/24, sag=Math.sin(k*Math.PI)*TILE*0.55;
+      const px0=X(ax+(bx-ax)*k), py0=Y(ay+(by-ay)*k)+sag;
+      if(i===0) ctx.moveTo(px0,py0); else ctx.lineTo(px0,py0);
+    }
+    ctx.stroke();
+    for(let i=0;i<12;i++){
+      const k=(i+0.5)/12, sag=Math.sin(k*Math.PI)*TILE*0.55;
+      const px0=X(ax+(bx-ax)*k), py0=Y(ay+(by-ay)*k)+sag;
+      ctx.fillStyle=cols[i%cols.length];
+      ctx.beginPath();
+      ctx.moveTo(px0-TILE*0.16,py0); ctx.lineTo(px0+TILE*0.16,py0);
+      ctx.lineTo(px0,py0+TILE*0.34); ctx.closePath(); ctx.fill();
+    }
+  }
+  /* falling confetti over the plaza */
+  for(let i=0;i<70;i++){
+    const seed=i*137.5;
+    const cx=X(7.5+((seed*7)%9.5))+Math.sin(t*2.2+seed)*8;
+    const cy=Y(11)+(((seed+t*TILE*1.15)%(TILE*6.5))+TILE*6.5)%(TILE*6.5);
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(t*3+seed);
+    ctx.fillStyle=cols[i%cols.length];
+    ctx.fillRect(-3,-1.6,6,3.2); ctx.restore();
+  }
+  ctx.restore();
+}
+/* the existing end roll, reused verbatim (CAST, ending BGM, THE END last);
+   afterwards play resumes in Minton instead of the main ending's wake-up */
+async function endRoll115(){
+  AU.play("ending",true);
+  const el=$("ending"), sc=$("endscroll");
+  sc.innerHTML=
+    "<div style='font-size:30px;letter-spacing:.3em;color:#ffe9a8;margin-bottom:60px'>The Sealed Orb</div>"+
+    "<div style='line-height:2.6;font-size:17px'>"+
+    "CAST<br><br>ユウ<br>シオン<br>ガルド<br>ノア<br>ソラ<br><br>"+
+    "ギルド長パット<br>宿屋の主人<br>神父ミシェル<br>"+
+    "騎士グレン<br>魔導師エルド<br>船大工ガンゾ<br>"+
+    "竜騎士アグニ<br>灯台守ガイ<br>長老オルフェ<br><br>"+
+    "そして、この世界を旅してくれた<br>あなたへ<br><br><br>"+
+    "THANK YOU FOR PLAYING</div>"+
+    "<div style='height:55vh'></div>"+
+    "<div class='theend'>THE END</div>";
+  el.style.display="block";
+  pressQ.length=0;
+  const total=sc.scrollHeight-innerHeight*0.5;
+  const t0=performance.now();
+  const DUR=Math.max(12000,total*16);
+  await new Promise(res=>{
+    (function fr(now){
+      const k=Math.min(1,((typeof now==="number"?now:performance.now())-t0)/DUR);
+      sc.style.transform="translateY("+(-total*k)+"px)";
+      if(k<1) requestAnimationFrame(fr); else res();
+    })(t0);
+  });
+  await wait(3000);
+  el.style.display="none";
+  AU._endingLock=false;
+}
+async function banquetEnding115(kind){
+  if(banquetBusy115) return;
+  banquetBusy115=true;
+  try{
+    mode="event"; pressQ.length=0;
+    const kills=(kind==="shin"?(G.flags.shinKills||0):(G.flags.uraKills34||0));
+    const bossName=(kind==="shin"?"真・深淵の古魔神":"深淵の古魔神");
+    /* the feast restores everyone */
+    for(const id of G.party){ const c=G.chars[id]; if(c){ c.hp=maxHp(id); c.mp=maxMp(id); } }
+    await fade(true);
+    G.flying=false; G.sailing=false;
+    spawnBanquetGuests115();
+    await travelTo("town1",12,15);
+    mode="event"; /* travelTo resets to field; banquet is auto-progressing */
+    G.dir="down"; syncPx();
+    banquet115=true;
+    render();
+    await fade(false);
+    AU.play("town");
+    banquetCheer115(true);
+    await sayAutoV28([
+      ["",bossName+"は倒れ、深淵の瘴気は晴れていった――"],
+      ["","一行が帰ってきたのは、旅の始まりの街、ミントン。広場では、街のみんなが宴の支度を整えて待っていた。"],
+      ["ギルド長パット","おかえり、ユウ！　"+bossName+"を倒したって聞いたぞ。通算"+kills+"度目の討伐だ。今夜は無礼講、思いっきり食って飲んでくれ！"],
+      ["町の子","勇者さまだー！　すごーい！"],
+      ["宿屋の主人","あんたたちのために、店の自慢の料理を全部並べたよ。遠慮はいらないからね！"]
+    ]);
+    banquetCheer115(false);
+    await sayAutoV28([
+      ["神父ミシェル","こうして皆で食卓を囲み、名前を呼び合える日常こそ、神の恵みです。ユウ、ありがとう。"],
+      ["ガルド","はっはっは！　ミントンの飯は世界一だな。ユウ、ほら、もっと食え！"],
+      ["ソラ","あたしの工作具も、今日はお休み。……ねえユウ、この景色、ずっと見ていたいね。"],
+      ["ノア","深淵の底で見た闇も、この灯りの前では遠い夢のようだ。"],
+      ["シオン","じゃあ、歌うよ。旅の歌を――みんなも一緒に！"]
+    ]);
+    banquetCheer115(true);
+    await sayAutoV28([
+      ["ユウ","みんな、ありがとう。ミントンのみんなも、シオンも、ガルドも、ノアも、ソラも。……乾杯！"],
+      ["","「乾杯ー！」"],
+      ["","笑い声と歌声が広場に満ち、提灯の灯りが夜風に揺れた。"],
+      ["","この平和な夜が、これからもずっと続きますように――"]
+    ]);
+    banquetCheer115(false);
+    await fade(true);
+    mode="event";
+    banquet115=false;
+    removeBanquetGuests115();
+    await endRoll115();
+    /* wake in Minton; the ura boss can be challenged again */
+    G.map="town1"; G.x=12; G.y=15; G.dir="down"; syncPx();
+    mode="field"; menuOpen=false;
+    render();
+    await fade(false);
+    AU.play("town");
+    toast("ミントンの街で目覚めた。記録を残すならセーブしておこう。");
+  }finally{
+    banquet115=false;
+    removeBanquetGuests115();
+    banquetBusy115=false;
+  }
+}
+/* hook the two ura-boss scenes: existing victory/reward flow first, then
+   the banquet ending whenever the kill counter actually increased.
+   Both boss-tile scenes are fire-and-forget (they do not return their
+   promise), so the ura scene is wrapped at its global function, and the
+   shin scene (not global) is watched for completion after firing. */
+if(typeof sceneUraBossV33==="function"){
+  const _uraScene115=sceneUraBossV33;
+  sceneUraBossV33=async function(){
+    const effBefore=(G&&G.flags&&G.flags.uraBossDone&&G.flags.uraKills34==null)
+      ?1:((G&&G.flags&&G.flags.uraKills34)||0);
+    await _uraScene115();
+    const after=(G&&G.flags&&G.flags.uraKills34)||0;
+    if(after>effBefore) await banquetEnding115("ura");
+  };
+}
+if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.scene==="function"){
+  /* per-run done flag so 真・深淵 can be rematched like the ura boss */
+  BOSS_FLOORS.shin.done="shinRunDone115";
+  const _shinScene115=BOSS_FLOORS.shin.scene;
+  BOSS_FLOORS.shin.scene=function(){
+    const before=(G&&G.flags&&G.flags.shinKills)||0;
+    _shinScene115();
+    (async function(){
+      /* wait for the fire-and-forget scene to finish: victory raises
+         shinKills and returns to field mode with no dialogue open */
+      for(let i=0;i<7200;i++){
+        await wait(500);
+        const after=(G&&G.flags&&G.flags.shinKills)||0;
+        if(after>before&&mode==="field"&&!dlgOpen){
+          G.flags.shinRunDone115=true;
+          await banquetEnding115("shin");
+          return;
+        }
+        if(i>4&&after===before&&mode==="field"&&!dlgOpen) return; /* defeat / escape */
+      }
+    })();
+  };
+  const _oem115=onEnterMap;
+  onEnterMap=function(mid){
+    _oem115(mid);
+    if(mid==="shin"&&G&&G.flags&&G.flags.uraBossDone) G.flags.shinRunDone115=false;
+  };
+}
+
+  window.__V115={
+    mountainClear:mountainClear115,
+    castleAppeared:castleAppeared115,
+    inFog:inFog115,
+    inCastle:inCastle115,
+    banquetEnding:banquetEnding115,
+    banquetActive:function(){return banquet115;}
   };
 })();
 
