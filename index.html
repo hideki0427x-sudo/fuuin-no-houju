@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD109="v109-20261212";
-  /* BUILD51="v109-20261212" BUILD52="v109-20261212" BUILD53="v109-20261212" BUILD54="v109-20261212" BUILD55="v109-20261212" BUILD56="v109-20261212" */
+  const BUILD110="v110-20261212";
+  /* BUILD51="v110-20261212" BUILD52="v110-20261212" BUILD53="v110-20261212" BUILD54="v110-20261212" BUILD55="v110-20261212" BUILD56="v110-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd109");
+      const done=sessionStorage.getItem("upd110");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD109){ sessionStorage.setItem("upd109","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD110){ sessionStorage.setItem("upd110","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD109;
+    lab.textContent=BUILD110;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -19475,6 +19475,117 @@ function guardParty78(){
   };
   window.__V109={maps:Object.keys(MAPS109),
     suppressed:function(){ return suppressed109; }};
+})();
+
+/* ===== V110: no full heal after mountain dragons; save point only at summit =====
+   User: 「ドラゴン山内でドラゴンを倒した後、味方パーティを全回復しない。
+   ボスのエリア以外はセーブポイントいらない。」
+   - The v91 scenes heal the party fully after freeing each NPC dragon
+     and the mountain lord, and again when talking to a freed dragon.
+     All of that dragon-provided healing is removed: party HP/MP/status
+     are restored to their exact post-battle state (battle damage stays),
+     and the 「全回復した！」 dialogue lines are scrubbed. Items/inn
+     healing is untouched. The liberation heal after defeating the boss
+     ヴェルゼ (not a dragon) is a story reward and stays.
+   - Save points: removed from mt92_1..mt92_4 (and the legacy
+     dragonmt91); the only mountain save point is in the boss area,
+     the summit mt92_5 plaza south of the altar. */
+(function(){
+  "use strict";
+  try{
+    if(typeof SAVEPOINTS!=="undefined"){
+      SAVEPOINTS.mt92_1=[]; SAVEPOINTS.mt92_2=[];
+      SAVEPOINTS.mt92_3=[]; SAVEPOINTS.mt92_4=[];
+      SAVEPOINTS.dragonmt91=[];
+      SAVEPOINTS.mt92_5=[{x:13,y:12}];
+    }
+  }catch(_){}
+
+  var DRAGONS110={drag91a:1,drag91b:1,drag91c:1,drag91d:1,lord91:1};
+  var active110=false, battleEnd110=null, battleOk110=false;
+
+  function snap110(){
+    var s={};
+    try{
+      G.party.forEach(function(id){
+        var c=G.chars[id]; if(!c) return;
+        s[id]={hp:c.hp,mp:c.mp,poison:!!c.poison,
+               blind:!!c.blind,silence:!!c.silence};
+      });
+    }catch(_){}
+    return s;
+  }
+  function restore110(s){
+    if(!s) return;
+    try{
+      Object.keys(s).forEach(function(id){
+        var c=G.chars[id]; if(!c) return;
+        c.hp=s[id].hp; c.mp=s[id].mp;
+        c.poison=s[id].poison; c.blind=s[id].blind;
+        c.silence=s[id].silence;
+      });
+    }catch(_){}
+  }
+
+  /* scrub heal claims from dragon-scene dialogue */
+  var _say110=say;
+  say=function(lines){
+    if(active110&&Array.isArray(lines)){
+      lines=lines.map(function(l){
+        if(!Array.isArray(l)||typeof l[1]!=="string") return l;
+        var t=l[1]
+          .replace("竜の息吹で、全回復した！","")
+          .replace("山の主の息吹で、全回復した！","")
+          .replace(/[^。！]*全回復した！/g,"")
+          .replace("……我が息吹で、傷を癒そう。","")
+          .trim();
+        return [l[0],t];
+      }).filter(function(l){
+        return !Array.isArray(l)||typeof l[1]!=="string"||l[1].length>0;
+      });
+      if(!lines.length) return Promise.resolve();
+    }
+    return _say110(lines);
+  };
+
+  /* remember the exact party state when a dragon battle ends */
+  var _sb110=storyBattle;
+  storyBattle=async function(ids,opts){
+    var ok=await _sb110(ids,opts);
+    if(active110){ battleOk110=!!ok; battleEnd110=snap110(); }
+    return ok;
+  };
+
+  var _nt110=npcTalk;
+  npcTalk=async function(npc){
+    if(!npc||!DRAGONS110[npc.id]) return _nt110(npc);
+    var pre=snap110();
+    active110=true; battleEnd110=null; battleOk110=false;
+    try{
+      return await _nt110(npc);
+    }finally{
+      active110=false;
+      /* undo healFull91: keep battle damage, drop the free heal.
+         On a lost/fled battle the scene never heals, so leave the
+         game-over/retreat state exactly as the battle left it. */
+      if(battleEnd110){ if(battleOk110) restore110(battleEnd110); }
+      else restore110(pre);
+      battleEnd110=null;
+      try{ render(); }catch(_){}
+    }
+  };
+
+  window.__V110={
+    savepoints:function(){
+      var o={};
+      ["mt92_1","mt92_2","mt92_3","mt92_4","mt92_5","dragonmt91"]
+        .forEach(function(id){
+          o[id]=(typeof SAVEPOINTS!=="undefined"&&SAVEPOINTS[id])||[];
+        });
+      return o;
+    },
+    active:function(){ return active110; }
+  };
 })();
 
 </script>
