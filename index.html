@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD103="v103-20261212";
-  /* BUILD51="v103-20261212" BUILD52="v103-20261212" BUILD53="v103-20261212" BUILD54="v103-20261212" BUILD55="v103-20261212" BUILD56="v103-20261212" */
+  const BUILD104="v104-20261212";
+  /* BUILD51="v104-20261212" BUILD52="v104-20261212" BUILD53="v104-20261212" BUILD54="v104-20261212" BUILD55="v104-20261212" BUILD56="v104-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd103");
+      const done=sessionStorage.getItem("upd104");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD103){ sessionStorage.setItem("upd103","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD104){ sessionStorage.setItem("upd104","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD103;
+    lab.textContent=BUILD104;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -17785,6 +17785,374 @@ function guardParty78(){
       {t:performance.now()-B.d103.t0,landed:!!B.d103.landed,
        bottom:B.d103.bottom,cx:B.d103.cx,size:DSIZE}:null; },
     debris:function(){ return debris103.length; },
+    timeline:{land:T_LAND,roar:T_ROAR,hit:T_HIT,depart:T_DEPART,end:T_END}
+  };
+})();
+
+
+/* ===== V104: 『オルドの真咆哮』 descent must be seen on device =====
+   User device video (landscape): skill selected, next moment the
+   dragon was already landed and roaring; the descent from the sky
+   was never visible. Root cause: the tap that confirms the skill
+   bubbles to window AFTER roarSkill registers its pointerdown skip
+   listener, so the selection tap itself skipped the descent (and
+   settle) instantly. Fixes: skip input is ignored for the first
+   1100ms and any event timestamped at/before presentation start is
+   ignored; one deliberate tap fast-forwards only one phase.
+   Descent lengthened to 2300ms with a smoothstep entry that is
+   visibly entering from the top edge early, wings flapping, in
+   both portrait and landscape. DOM overlays that can cover the
+   top of the canvas (bmsg/cmdmenu/objective/placename/hud) are
+   hidden during the presentation and restored after.
+   Damage / MP / stun unchanged. Save format unchanged. */
+(function(){
+  "use strict";
+  function joined104(){ return !!(G&&G.flags&&(G.flags.dragon83||G.flags.ship)); }
+  function liberated104(){ return !!(G&&G.flags&&G.flags.home91done); }
+
+  /* timeline (ms): 0-2300 descend from off-screen / 2300 landing /
+     2300-3100 settle + inhale / 3100-5500 roar (damage at 3450) /
+     5500-7300 takeoff, exit off-screen top */
+  var T_LAND=2300, T_ROAR=3100, T_HIT=3450, T_DEPART=5500, T_END=7300;
+  var GROUND=214; /* dragon feet on the battle ground */
+
+  var debris104=[], cracks104=null, last104=0;
+  function makeCracks104(){
+    var arr=[], seed=987654;
+    var rnd=function(){ seed=(seed*1104515245+12345)&0x7fffffff; return seed/0x7fffffff; };
+    for(var i=0;i<11;i++){
+      var x=30+rnd()*420, y=180+rnd()*22, pts=[[x,y]];
+      var dir=rnd()<0.5?-1:1;
+      for(var j=0;j<7;j++){
+        x+=dir*(18+rnd()*34); y+=(rnd()-0.35)*14;
+        pts.push([x,Math.max(162,Math.min(220,y))]);
+        if(rnd()<0.4) dir=-dir;
+      }
+      arr.push(pts);
+    }
+    return arr;
+  }
+  function easeOut104(p){ return 1-Math.pow(1-p,3); }
+  function easeIn104(p){ return p*p*p; }
+  function easeInOut104(p){ return p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2; }
+  var DSIZE=250; /* one size smaller than V102's 300 */
+  function clamp104(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+  function spawnDust104(cx,n,power){
+    for(var i=0;i<n;i++){
+      if(debris104.length>320) break;
+      var a=Math.random()*Math.PI; /* sideways/up fan */
+      debris104.push({
+        x:cx+(Math.random()-0.5)*190, y:GROUND-2-Math.random()*8,
+        vx:Math.cos(a)*(60+Math.random()*190)*power,
+        vy:-(30+Math.random()*150)*power,
+        t:0, life:0.9+Math.random()*1.1,
+        size:2.5+Math.random()*5.5,
+        col:Math.random()<0.3?"#ffb35a":(Math.random()<0.5?"#8a7a66":"#5e5244"),
+        dust:Math.random()<0.55});
+    }
+  }
+
+  function drawRoar104(st,now){
+    var t=now-st.t0;
+    var dt=last104?Math.min(0.05,(now-last104)/1000):0.016;
+    last104=now;
+    var dark=0, cx=240, bottom=-30, frame=((now/80)|0)%4; /* wings flapping */
+    if(t<T_LAND){
+      var pr=clamp104(t/T_LAND,0,1); var p=pr*pr*(3-2*pr); /* smoothstep: visibly entering early, gentle landing */
+      dark=0.58*clamp104(t/1200,0,1);
+      bottom=-2+(GROUND+2)*p; /* feet just above top edge -> ground,
+        entering frame gradually from above */
+      cx=252-12*p+Math.sin(now/260)*4*(1-p);
+    }else if(t<T_ROAR){
+      var p2=(t-T_LAND)/(T_ROAR-T_LAND);
+      dark=0.58;
+      /* landing settle: dip, recover, then rear back to inhale */
+      bottom=GROUND+5*Math.sin(Math.min(1,p2*3)*Math.PI)
+             -16*Math.sin(clamp104((p2-0.45)/0.55,0,1)*Math.PI*0.5);
+      cx=240+12*clamp104((p2-0.45)/0.55,0,1);
+      frame=((now/280)|0)%4; /* wings folding / settling */
+    }else if(t<T_DEPART){
+      dark=0.58;
+      bottom=GROUND-16+Math.sin(now/46)*2.4;
+      cx=252+Math.sin(now/38)*2.2;
+      frame=((now/170)|0)%4;
+    }else{
+      var p3=clamp104((t-T_DEPART)/(T_END-T_DEPART),0,1);
+      dark=0.58*(1-clamp104((p3-0.25)/0.75,0,1));
+      /* crouch, then climb out through the top of the screen */
+      bottom=p3<0.16 ? GROUND-16+10*Math.sin(p3/0.16*Math.PI*0.5)
+                     : (GROUND-6)-(GROUND)*easeIn104((p3-0.16)/0.84);
+      cx=252-30*p3;
+      frame=((now/90)|0)%4;
+    }
+    /* landing impact burst, once */
+    if(t>=T_LAND&&!st.landed){
+      st.landed=true;
+      spawnDust104(cx,70,1);
+    }
+    if(t>=T_DEPART&&!st.tookOff){
+      st.tookOff=true;
+      spawnDust104(cx,46,0.8);
+    }
+    /* darkened sky over the whole screen */
+    if(dark>0.01){
+      ctx.save();
+      ctx.fillStyle="rgba(8,10,34,"+dark.toFixed(3)+")";
+      ctx.fillRect(0,0,VW,VH);
+      var vg=ctx.createRadialGradient(240,140,60,240,160,340);
+      vg.addColorStop(0,"rgba(0,0,0,0)");
+      vg.addColorStop(1,"rgba(0,0,16,"+(dark*0.75).toFixed(3)+")");
+      ctx.fillStyle=vg; ctx.fillRect(0,0,VW,VH);
+      ctx.restore();
+    }
+    /* wind streaks while descending / departing */
+    if(t<T_LAND||t>=T_DEPART){
+      ctx.save(); ctx.strokeStyle="rgba(220,238,255,.55)"; ctx.lineWidth=2;
+      for(var i=0;i<10;i++){
+        var wx=((i*67+((now/2.4)|0))%560)-40;
+        var wy=16+((i*41)%220);
+        ctx.beginPath(); ctx.moveTo(wx,wy); ctx.lineTo(wx-36,wy+10); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    /* ground shadow: grows on approach, full once landed */
+    var shP=t<T_LAND?clamp104(t/T_LAND,0,1)
+          :(t<T_DEPART?1:Math.max(0,1-(t-T_DEPART)/900));
+    if(shP>0.02){
+      ctx.save(); ctx.fillStyle="rgba(0,0,0,"+(0.38*shP).toFixed(3)+")";
+      ctx.beginPath();
+      ctx.ellipse(cx,GROUND+2,60+70*shP,7+7*shP,0,0,7); ctx.fill();
+      ctx.restore();
+    }
+    /* landing / takeoff dust ring racing outward along the ground */
+    var ringT=(t>=T_LAND&&t<T_LAND+650)?(t-T_LAND)/650
+             :((t>=T_DEPART&&t<T_DEPART+650)?(t-T_DEPART)/650:-1);
+    if(ringT>=0){
+      ctx.save();
+      ctx.strokeStyle="rgba(201,184,150,"+(0.8*(1-ringT)).toFixed(3)+")";
+      ctx.lineWidth=7*(1-ringT)+2;
+      ctx.beginPath();
+      ctx.ellipse(cx,GROUND+2,50+300*easeOut104(ringT),10+34*ringT,0,0,7);
+      ctx.stroke();
+      ctx.restore();
+    }
+    /* the dragon himself: huge, left-facing */
+    if(bottom>0){
+      drawDragonSheet(ctx,cx,bottom,"left",frame,1,DSIZE);
+    }
+    st.bottom=bottom; st.cx=cx;
+    var mx=cx-115, my=bottom-117; /* mouth, left side of the head */
+    /* inhale glow gathering at the mouth */
+    if(t>=T_ROAR-500&&t<T_ROAR){
+      var gp=clamp104((t-(T_ROAR-500))/500,0,1);
+      ctx.save(); ctx.globalCompositeOperation="lighter";
+      var gg=ctx.createRadialGradient(mx,my,2,mx,my,16+38*gp);
+      gg.addColorStop(0,"rgba(255,250,220,"+(0.95*gp).toFixed(3)+")");
+      gg.addColorStop(0.4,"rgba(255,190,90,"+(0.55*gp).toFixed(3)+")");
+      gg.addColorStop(1,"rgba(255,120,40,0)");
+      ctx.fillStyle=gg;
+      ctx.beginPath(); ctx.arc(mx,my,16+38*gp,0,7); ctx.fill();
+      ctx.restore();
+    }
+    /* ===== the roar: full-screen earthquake, held longer ===== */
+    if(t>=T_ROAR&&t<T_DEPART+250){
+      var rt=t-T_ROAR;
+      if(rt<190){
+        ctx.save();
+        ctx.fillStyle="rgba(255,246,214,"+(0.78*(1-rt/190)).toFixed(3)+")";
+        ctx.fillRect(0,0,VW,VH); ctx.restore();
+      }
+      ctx.save(); ctx.globalCompositeOperation="lighter";
+      for(var r=0;r<5;r++){
+        var rp=((rt/700)+r*0.2)%1;
+        var rad=30+rp*600;
+        ctx.strokeStyle="rgba(255,"+(210-90*rp|0)+",120,"+
+          (0.78*(1-rp)*Math.min(1,rt/150)).toFixed(3)+")";
+        ctx.lineWidth=14*(1-rp)+2.5;
+        ctx.beginPath(); ctx.ellipse(mx,my,rad,rad*0.62,0,0,7); ctx.stroke();
+      }
+      var coneA=0.36*Math.min(1,rt/170)*(rt>1850?Math.max(0,1-(rt-1850)/450):1);
+      if(coneA>0.01){
+        var cg=ctx.createLinearGradient(mx,0,0,0);
+        cg.addColorStop(0,"rgba(255,236,190,"+coneA.toFixed(3)+")");
+        cg.addColorStop(1,"rgba(255,160,70,0)");
+        ctx.fillStyle=cg;
+        ctx.beginPath();
+        ctx.moveTo(mx,my);
+        ctx.lineTo(-30,my-160+Math.sin(now/29)*9);
+        ctx.lineTo(-30,my+180+Math.cos(now/33)*9);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      if(cracks104){
+        var cp=Math.min(1,rt/650);
+        var fade=rt>2100?Math.max(0,1-(rt-2100)/500):1;
+        ctx.save(); ctx.globalAlpha=fade;
+        for(var c=0;c<cracks104.length;c++){
+          var pts=cracks104[c];
+          var n=Math.max(2,Math.ceil(pts.length*cp));
+          ctx.strokeStyle="rgba(20,12,8,.92)"; ctx.lineWidth=4.4;
+          ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+          for(var j=1;j<n;j++) ctx.lineTo(pts[j][0],pts[j][1]);
+          ctx.stroke();
+          ctx.strokeStyle="rgba(255,140,50,"+(0.8*cp).toFixed(3)+")";
+          ctx.lineWidth=1.8;
+          ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+          for(var j2=1;j2<n;j2++) ctx.lineTo(pts[j2][0],pts[j2][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if(rt<2200) spawnDust104(240,4,1.15);
+    }
+    if(debris104.length){
+      var keep=[];
+      for(var d=0;d<debris104.length;d++){
+        var q=debris104[d];
+        q.t+=dt;
+        if(q.t>=q.life) continue;
+        q.vy+=560*dt;
+        q.x+=q.vx*dt; q.y+=q.vy*dt;
+        if(q.y>222){ q.y=222; q.vy*=-0.35; q.vx*=0.7; }
+        keep.push(q);
+        ctx.save();
+        ctx.globalAlpha=Math.max(0,1-q.t/q.life)*(q.dust?0.4:0.95);
+        ctx.fillStyle=q.dust?"#c9b896":q.col;
+        if(q.dust){
+          ctx.beginPath(); ctx.arc(q.x,q.y,q.size*(2.4+q.t*3),0,7); ctx.fill();
+        }else{
+          ctx.fillRect(q.x-q.size/2,q.y-q.size/2,q.size,q.size*0.8);
+        }
+        ctx.restore();
+      }
+      debris104=keep;
+    }
+  }
+
+  var _db104=drawBattle;
+  drawBattle=function(){
+    _db104();
+    try{
+      if(B&&B.d104) drawRoar104(B.d104,performance.now());
+      else last104=performance.now();
+    }catch(_){}
+  };
+
+  /* wait until an absolute point on the timeline; a tap fast-forwards
+     the clock to that point instead of freezing the presentation */
+  function waitUntil104(st,target){
+    return new Promise(function(res){
+      (function chk(){
+        var el=performance.now()-st.t0;
+        if(el>=target){ res(); return; }
+        if(st.skip){ st.skip=false; st.t0=performance.now()-target; res(); return; }
+        setTimeout(chk,40);
+      })();
+    });
+  }
+
+  async function roarSkill104(u){
+    var sk=SKILLS.oroshin;
+    sk.pow=liberated104()?320:260;
+    sk.desc=liberated104()?
+      "故郷を取り戻したオルドの真咆哮が大地震を起こし、敵全体を打ち砕く":
+      "上空から現れたオルドの咆哮が大地震を起こし、敵全体を打ち砕く";
+    if(u.mp<sk.mp){
+      try{ toast("MPが足りない"); }catch(_){}
+      if(B) B.ready.unshift(u);
+      return false;
+    }
+    u.mp-=sk.mp; u.gauge=0;
+    if(!B) return false;
+    B.animating=true;
+    var lv=(G.chars[u.id]&&G.chars[u.id].lv)||1;
+    var pow=sk.pow+lv*2;
+    var st={t0:performance.now(),skip:false,landed:false,tookOff:false,
+            bottom:-2,cx:252};
+    B.d104=st;
+    /* no text during the presentation: hide the message bar (it also
+       covered the top of the frame, hiding the descent entry) */
+    var hidden104=[];
+    try{ ["bmsg","cmdmenu","objective","placename","hud"].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el){ hidden104.push([el,el.style.display]); el.style.display="none"; }
+    }); }catch(_){}
+    cracks104=makeCracks104();
+    debris104=[];
+    var startStamp104=performance.now();
+    var onSkip=function(ev){
+      /* ignore the very tap/key that selected the skill (it bubbles
+         to window after this listener is registered) and anything
+         in the first 1100ms, so the descent is always seen */
+      if(ev&&ev.timeStamp&&ev.timeStamp<=startStamp104+30) return;
+      if(performance.now()-st.t0<1100) return;
+      st.skip=true;
+    };
+    try{
+      window.addEventListener("pointerdown",onSkip);
+      window.addEventListener("keydown",onSkip);
+    }catch(_){}
+    try{
+      try{ AU.se("roar"); }catch(_){}
+      await waitUntil104(st,T_LAND); /* descent from off-screen */
+      if(B){
+        try{ AU.se("boom"); }catch(_){}
+        shake(9);
+      }
+      await waitUntil104(st,T_ROAR); /* settle + inhale */
+      if(B){
+        try{ AU.se("roar"); }catch(_){}
+        try{ AU.se("boom"); }catch(_){}
+        shake(12);
+      }
+      await waitUntil104(st,T_HIT); /* shockwave hits */
+      if(B){
+        shake(10);
+        aliveEnemies().slice().forEach(function(tg){
+          burst(tg.x+40,tg.y+44,"#ffb35a",18);
+          burst(tg.x+40,tg.y+44,"#8a7a66",12);
+          magicDamage(u,tg,pow,"none");
+          if(!tg.dead&&Math.random()<0.5){
+            tg.gauge=0;
+            addDmgNum(tg,"ひるんだ！","#ffe95a");
+          }
+        });
+        drawBStatus();
+      }
+      st.skip=false; /* departure always plays after a skip to the hit */
+      await waitUntil104(st,T_DEPART); /* quake rolls on */
+      await waitUntil104(st,T_END); /* exits off-screen top */
+    }catch(_){}
+    finally{
+      try{ hidden104.forEach(function(h){ h[0].style.display=h[1]; }); }catch(_){}
+      try{
+        window.removeEventListener("pointerdown",onSkip);
+        window.removeEventListener("keydown",onSkip);
+      }catch(_){}
+      if(B){ B.d104=null; B.animating=false;
+        try{ drawBStatus(); }catch(_){} checkEnd(); }
+    }
+    return true;
+  }
+
+  var _useSkill104=useSkill;
+  useSkill=async function(u,sid){
+    if(u&&u.id==="gear"&&(sid==="oroshin"||sid==="aw_gear")){
+      if(!joined104()){
+        try{ toast("オルドとの絆が断たれている……その特技は封印されている"); }catch(_){}
+        return false;
+      }
+      if(B) return roarSkill104(u);
+    }
+    return _useSkill104(u,sid);
+  };
+
+  window.__V104={
+    state:function(){ return (B&&B.d104)?
+      {t:performance.now()-B.d104.t0,landed:!!B.d104.landed,
+       bottom:B.d104.bottom,cx:B.d104.cx,size:DSIZE}:null; },
+    debris:function(){ return debris104.length; },
     timeline:{land:T_LAND,roar:T_ROAR,hit:T_HIT,depart:T_DEPART,end:T_END}
   };
 })();
