@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD93="v93-20261212";
-  /* BUILD51="v93-20261212" BUILD52="v93-20261212" BUILD53="v93-20261212" BUILD54="v93-20261212" BUILD55="v93-20261212" BUILD56="v93-20261212" */
+  const BUILD94="v94-20261212";
+  /* BUILD51="v94-20261212" BUILD52="v94-20261212" BUILD53="v94-20261212" BUILD54="v94-20261212" BUILD55="v94-20261212" BUILD56="v94-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd93");
+      const done=sessionStorage.getItem("upd94");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD93){ sessionStorage.setItem("upd93","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD94){ sessionStorage.setItem("upd94","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD93;
+    lab.textContent=BUILD94;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -15363,6 +15363,111 @@ function guardParty78(){
     return r;
   };
   window.__V93={active:active93,pos:function(){ return {x:ox93,y:oy93,dir:dir93}; }};
+})();
+
+
+/* ===== V94: imprisoned Ordo visible in the prison depths =====
+   User clarification: 「オルドが幽閉している件ですよ」
+   The missing figure was the imprisoned Ordo (V83, 霧の孤島・地下2階):
+   his dialogue played at the boss trigger but no dragon was drawn on
+   the map. Fix: draw the chained ancient dragon large at the north
+   end of drag83_2 before the battle (chains + seal circle, struggling),
+   during the pre-boss dialogue, and freed (chains broken on the
+   ground) during the rescue dialogue after the boss falls.
+   The V93 field follower only activates after joining and never in
+   this dungeon, so there is no duplicate; on a later revisit the
+   prison is empty (the freed figure shows only on the rescue visit).
+   Save format unchanged. */
+(function(){
+  "use strict";
+  function joined94(){ return !!(G&&G.flags&&(G.flags.dragon83||G.flags.ship)); }
+  var armed94=false, freed94=false;
+
+  function chain94(x1,y1,x2,y2,sag){
+    var mx=(x1+x2)/2, my=(y1+y2)/2+sag;
+    ctx.save();
+    ctx.lineCap="round";
+    ctx.strokeStyle="#1d2129"; ctx.lineWidth=8;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.quadraticCurveTo(mx,my,x2,y2); ctx.stroke();
+    ctx.strokeStyle="#aeb9ca"; ctx.lineWidth=3;
+    ctx.setLineDash([4,5]);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.quadraticCurveTo(mx,my,x2,y2); ctx.stroke();
+    ctx.setLineDash([]);
+    /* anchor ring */
+    ctx.strokeStyle="#565f6e"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(x1,y1,5,0,7); ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw94(){
+    var t=Date.now();
+    /* dragon stands at the north end of the chamber, facing the party */
+    var cx=8.5*32-camX, bottom=3.9*32-camY;
+    if(!freed94) cx+=Math.sin(t/140)*1.6; /* struggling against chains */
+    else bottom-=4+Math.sin(t/420)*3;     /* freed: gentle hover */
+    ctx.save();
+    /* seal circle / freed light under the dragon */
+    var pulse=0.55+Math.sin(t/300)*0.18;
+    ctx.globalAlpha=freed94?0.35:pulse;
+    ctx.strokeStyle=freed94?"#ffe9a8":"#b06ee8";
+    ctx.lineWidth=4;
+    ctx.beginPath(); ctx.ellipse(cx,bottom-2,74,16,0,0,7); ctx.stroke();
+    ctx.globalAlpha*=0.6;
+    ctx.beginPath(); ctx.ellipse(cx,bottom-2,56,11,0,0,7); ctx.stroke();
+    ctx.restore();
+    /* shadow */
+    ctx.fillStyle="rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.ellipse(cx,bottom-2,52,10,0,0,7); ctx.fill();
+    /* the dragon himself, large */
+    var frame=freed94?((t/260|0)%4):((t/520|0)%2);
+    var ok=false;
+    try{ ok=drawDragonSheet(ctx,cx,bottom,"down",frame,1,148); }catch(_){}
+    if(!ok){ try{ drawDragonTo(ctx,cx-16,bottom-44,2.6,frame,1,"down"); }catch(_){} }
+    if(!freed94){
+      /* chains from the side walls and the back wall to his body */
+      chain94(4.6*32-camX,2.4*32-camY,cx-26,bottom-58,24);
+      chain94(12.4*32-camX,2.4*32-camY,cx+26,bottom-58,24);
+      chain94(6.2*32-camX,1.6*32-camY,cx-16,bottom-78,10);
+      chain94(10.8*32-camX,1.6*32-camY,cx+16,bottom-78,10);
+      /* miasma wisps */
+      ctx.save();
+      ctx.fillStyle="rgba(150,80,220,.35)";
+      for(var i=0;i<5;i++){
+        var a=t/700+i*1.256;
+        var wx=cx+Math.cos(a)*58, wy=bottom-46+Math.sin(a*1.7)*26;
+        ctx.beginPath(); ctx.arc(wx,wy,5+((i*7)%4),0,7); ctx.fill();
+      }
+      ctx.restore();
+    }else{
+      /* broken chains lying on the ground */
+      chain94(4.6*32-camX,2.4*32-camY,6.4*32-camX,3.9*32-camY,22);
+      chain94(12.4*32-camX,2.4*32-camY,10.6*32-camX,3.9*32-camY,22);
+    }
+  }
+
+  var _render94=render;
+  render=function(){
+    var show=false;
+    try{
+      if(G&&G.map==="drag83_2"){
+        if(!joined94()){ armed94=true; freed94=false; show=true; }
+        else if(armed94){ freed94=true; show=true; }
+        /* later revisit: prison empty, Ordo is with the party */
+      }else{
+        armed94=false; freed94=false;
+      }
+      if(mode!=="field"&&mode!=="event") show=false;
+    }catch(_){}
+    var r=_render94();
+    try{ if(show&&G&&G.map==="drag83_2") draw94(); }catch(_){}
+    return r;
+  };
+  setInterval(function(){
+    try{
+      if(G&&G.map==="drag83_2"&&mode==="event") render();
+    }catch(_){}
+  },140);
+  window.__V94={state:function(){ return {armed:armed94,freed:freed94}; }};
 })();
 
 </script>
