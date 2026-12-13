@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD95="v95-20261212";
-  /* BUILD51="v95-20261212" BUILD52="v95-20261212" BUILD53="v95-20261212" BUILD54="v95-20261212" BUILD55="v95-20261212" BUILD56="v95-20261212" */
+  const BUILD96="v96-20261212";
+  /* BUILD51="v96-20261212" BUILD52="v96-20261212" BUILD53="v96-20261212" BUILD54="v96-20261212" BUILD55="v96-20261212" BUILD56="v96-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd95");
+      const done=sessionStorage.getItem("upd96");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD95){ sessionStorage.setItem("upd95","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD96){ sessionStorage.setItem("upd96","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD95;
+    lab.textContent=BUILD96;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -15513,6 +15513,269 @@ function guardParty78(){
     }catch(_){}
     if(tries95>60) clearInterval(iv95); /* sheet never loaded: keep fallback */
   },200);
+})();
+
+</script>
+<script>
+/* ===== V96: enemy dragons attack far more often, with breath + dash =====
+   User request: 「敵オルドの攻撃回数が少ない。全体攻撃の炎のブレス
+   (炎のエフェクト)と右に移動して画面外へ突進の全体攻撃。上から元の
+   位置に戻る。」「他の敵ドラゴンもお願いします。」
+   Every enemy dragon — 幽閉の古竜オルド, the four manipulated 竜牙峰
+   dragons and 山の主ガルガンド — now acts TWICE per gauge turn (and
+   with raised speed), rotating:
+     炎のブレス: whole party, flame cone sweeping right across the
+       party side (mirror of the ally V87 breath).
+     通常攻撃: single target.
+     突進: dashes right, exits the screen, whole-party damage as it
+       passes through the party, afterimages trailing, then descends
+       from above back to its home position.
+     通常攻撃.
+   Damage is scaled by tier (NPC dragons weakest, ガルガンド strongest)
+   so one turn (one AoE + one single hit) pressures a Lv24-26 party
+   without wiping it. 竜縛の魔導将ヴェルゼ is not a dragon and is
+   untouched. Save format unchanged. */
+(function(){
+  "use strict";
+  /* tier: breath pow (magicDamage), dash phys multiplier, speed bonus */
+  var DRAG96={
+    b_ordo83:{pow:60,mul:1.65,spd:4},
+    b_lord91:{pow:68,mul:1.80,spd:4},
+    e_drag91a:{pow:34,mul:1.35,spd:4},
+    e_drag91b:{pow:34,mul:1.35,spd:4},
+    e_drag91c:{pow:34,mul:1.35,spd:5},
+    e_drag91d:{pow:34,mul:1.35,spd:4}
+  };
+  Object.keys(DRAG96).forEach(function(id){
+    if(ENEMIES[id]) ENEMIES[id].spd+=DRAG96[id].spd;
+  });
+  window.__V96={log:[]};
+
+  function size96(e){
+    var cv=null;
+    try{ cv=enemyCanvas(e.spr,null); }catch(_){}
+    var cw=(cv&&cv.width)||161, ch=(cv&&cv.height)||128;
+    var bw=e.boss?218:136, bh=e.boss?196:136;
+    var sc=Math.min(bw/cw,bh/ch);
+    return {w:Math.round(cw*sc),h:Math.round(ch*sc)};
+  }
+  function state96(){
+    if(!B) return null;
+    if(!B.d96) B.d96={mode:"idle",t0:0,unit:null,trail:[],label:null,home:null};
+    return B.d96;
+  }
+
+  /* ---- effects drawn over the battle (flame cone, afterimages, label) ---- */
+  function drawFx96(){
+    if(!B||!B.d96) return;
+    var d=B.d96, e=d.unit;
+    if(!e||d.mode==="idle") return;
+    var now=performance.now(), t=now-d.t0, sz=size96(e);
+    /* afterimages while dashing / returning */
+    if(d.mode==="dash"&&e.x<520){
+      d.trail.push({x:e.x,y:e.y,t:now});
+    }
+    d.trail=d.trail.filter(function(tr){ return now-tr.t<420; });
+    for(var i=0;i<d.trail.length;i++){
+      var tr=d.trail[i], a=0.34*(1-(now-tr.t)/420);
+      if(a<=0.02) continue;
+      try{
+        ctx.save(); ctx.globalAlpha=a;
+        ctx.drawImage(enemyCanvas(e.spr,null),tr.x,tr.y,sz.w,sz.h);
+        ctx.restore();
+      }catch(_){}
+    }
+    /* wind streaks while passing through the party */
+    if(d.mode==="dash"&&t>=300&&t<950){
+      ctx.save(); ctx.strokeStyle="rgba(223,244,255,.75)"; ctx.lineWidth=2.4;
+      for(var j=0;j<5;j++){
+        var yy=e.y+18+j*(sz.h/5)+rnd(-4,4);
+        ctx.beginPath(); ctx.moveTo(e.x-70-rnd(0,50),yy);
+        ctx.lineTo(e.x+6,yy+rnd(-3,3)); ctx.stroke();
+      }
+      ctx.restore();
+      for(var k=0;k<4;k++){
+        B.parts.push({x:e.x+rnd(-30,40),y:e.y+rnd(10,sz.h-10),
+          vx:rnd(-4.5,-2),vy:rnd(0.4,1.6),t:0,life:irnd(12,22),color:"#dff4ff"});
+      }
+    }
+    /* flame cone sweeping right across the party side */
+    if(d.mode==="breath"){
+      var mx=e.x+sz.w-34, my=e.y+Math.round(sz.h*0.30); /* mouth, right of head */
+      if(t>=350&&t<1350){
+        var p=Math.min(1,(t-350)/260);
+        var fade=t>1150?Math.max(0,1-(t-1150)/200):1;
+        var reach=(VW-mx+60)*p;
+        ctx.save();
+        var layers=[
+          {col:"rgba(224,58,42,",half:118},
+          {col:"rgba(255,122,58,",half:88},
+          {col:"rgba(255,185,90,",half:58},
+          {col:"rgba(255,243,176,",half:30}
+        ];
+        for(var L=0;L<layers.length;L++){
+          ctx.fillStyle=layers[L].col+(0.78*fade).toFixed(3)+")";
+          ctx.beginPath();
+          ctx.moveTo(mx,my);
+          ctx.lineTo(mx+reach,my-layers[L].half+Math.sin(now/31)*7);
+          ctx.lineTo(mx+reach,my+layers[L].half+Math.cos(now/27)*7);
+          ctx.closePath(); ctx.fill();
+        }
+        /* flame wash over the whole party side (right) */
+        var grd=ctx.createLinearGradient(0,30,0,275);
+        grd.addColorStop(0,"rgba(255,150,60,0)");
+        grd.addColorStop(0.45,"rgba(255,120,45,"+(0.34*fade*p).toFixed(3)+")");
+        grd.addColorStop(1,"rgba(224,58,42,0)");
+        ctx.fillStyle=grd; ctx.fillRect(300,30,VW-300,245);
+        ctx.restore();
+        for(var q=0;q<7;q++){
+          B.parts.push({x:mx+rnd(-4,10),y:my+rnd(-14,14),
+            vx:rnd(5.5,9.5),vy:rnd(-1.1,1.6),t:0,life:irnd(16,30),
+            color:["#ff7a3a","#ffb35a","#fff3b0","#e03a2a"][q%4]});
+        }
+        if(Math.random()<0.7) shake(2);
+      }else if(t<350){
+        ctx.save(); ctx.globalAlpha=0.35+0.4*(t/350);
+        ctx.fillStyle="#ffb35a"; ctx.beginPath(); ctx.arc(mx,my,7+9*(t/350),0,7); ctx.fill();
+        ctx.fillStyle="#fff3b0"; ctx.beginPath(); ctx.arc(mx,my,3+4*(t/350),0,7); ctx.fill();
+        ctx.restore();
+      }
+    }
+    /* skill name label above the dragon's home position */
+    if(d.label&&d.home&&now-d.label.t0<1100){
+      var la=now-d.label.t0<850?1:Math.max(0,1-(now-d.label.t0-850)/250);
+      ctx.save(); ctx.globalAlpha=la;
+      ctx.font="bold 19px 'DotGothic16',sans-serif"; ctx.textAlign="center";
+      var lx=d.home.x+sz.w/2, ly=Math.max(24,d.home.y-8);
+      ctx.fillStyle="#000"; ctx.fillText(d.label.name,lx+1,ly+1);
+      ctx.fillStyle=d.label.color; ctx.fillText(d.label.name,lx,ly);
+      ctx.restore(); ctx.textAlign="left";
+    }
+  }
+  var _db96=drawBattle;
+  drawBattle=function(){ _db96(); try{ drawFx96(); }catch(_){} };
+
+  /* ---- one dragon action ---- */
+  function act96(e,kind,done){
+    var cfg=DRAG96[e.id];
+    e.gauge=0; e.turns++; B.animating=true;
+    var home={x:e.x,y:e.y};
+    var d=state96();
+    var finished=false;
+    function finish(){
+      if(finished) return; finished=true;
+      e.x=home.x; e.y=home.y;
+      if(B){ var dd=state96(); if(dd){ dd.mode="idle"; dd.trail=[]; dd.unit=null; }
+        B.animating=false; try{ drawBStatus(); }catch(_){} checkEnd(); }
+      if(done) done();
+    }
+    window.__V96.log.push({id:e.id,kind:kind,turns:e.turns});
+    try{
+      if(kind==="basic"){
+        var allies=aliveAllies();
+        if(!allies.length){ finish(); return; }
+        var tgt=choice(allies);
+        bmsg(e.name+"の こうげき！");
+        lunge(e);
+        setTimeout(function(){
+          try{
+            if(B&&!e.dead&&!tgt.dead){
+              if(Math.random()<(tgt.blind?0.55:0.92)) physDamage(e,tgt,1);
+              else { addDmgNum(tgt,"ミス！","#ccc"); AU.se("miss"); }
+            }
+          }catch(_){}
+          setTimeout(finish,240);
+        },300);
+        return;
+      }
+      if(kind==="breath"){
+        bmsg(e.name+"の 炎のブレス！ 大きく息を吸い込んだ！");
+        try{ AU.se("roar"); }catch(_){}
+        d.mode="breath"; d.t0=performance.now(); d.unit=e; d.home=home; d.trail=[];
+        d.label={name:"炎のブレス",color:"#ffb35a",t0:performance.now()};
+        var hit=false;
+        var iv=setInterval(function(){
+          if(!B||e.dead){ clearInterval(iv); finish(); return; }
+          var t=performance.now()-d.t0;
+          if(t<350){ var p=t/350; e.x=home.x-14*p; e.y=home.y-16*p; }
+          else if(t<1250){ e.x=home.x-14+Math.sin(performance.now()/22)*2; e.y=home.y-16; }
+          else{ var p2=Math.min(1,(t-1250)/350);
+            e.x=home.x-14+14*p2; e.y=home.y-16+16*p2; }
+          if(!hit&&t>=620){
+            hit=true;
+            try{
+              AU.se("boom"); shake(6);
+              aliveAllies().slice().forEach(function(u){
+                burst(u.x+16,u.y+26,"#ff7a3a",16);
+                burst(u.x+16,u.y+26,"#fff3b0",8);
+                magicFx(u,"fire");
+                magicDamage(e,u,cfg.pow,"fire");
+              });
+              drawBStatus();
+            }catch(_){}
+          }
+          if(t>=1600){ clearInterval(iv); finish(); }
+        },16);
+        return;
+      }
+      /* dash: right, off-screen, return from above */
+      bmsg(e.name+"の 突進！ 右へ飛びかかった！");
+      try{ AU.se("roar"); }catch(_){}
+      d.mode="dash"; d.t0=performance.now(); d.unit=e; d.home=home; d.trail=[];
+      d.label={name:"突進",color:"#dff4ff",t0:performance.now()};
+      var hit2=false;
+      var iv2=setInterval(function(){
+        if(!B||e.dead){ clearInterval(iv2); finish(); return; }
+        var t=performance.now()-d.t0;
+        if(t<300){ var p=t/300; e.x=home.x-12*p; e.y=home.y-34*p; }
+        else if(t<950){ var p2=(t-300)/650;
+          e.x=(home.x-12)+(580-(home.x-12))*p2;
+          e.y=home.y-34+Math.sin(p2*Math.PI)*54-p2*26; }
+        else if(t<1250){ e.x=580; e.y=-220; } /* off-screen, circling above */
+        else{ var p3=Math.min(1,(t-1250)/600);
+          var ease=1-Math.pow(1-p3,2);
+          e.x=home.x; e.y=-220+(home.y+220)*ease; }
+        if(!hit2&&t>=700){
+          hit2=true;
+          try{
+            AU.se("boom"); shake(7);
+            aliveAllies().slice().forEach(function(u){
+              burst(u.x+16,u.y+26,"#dff4ff",14);
+              physDamage(e,u,cfg.mul);
+            });
+            drawBStatus();
+          }catch(_){}
+        }
+        if(t>=1850){ clearInterval(iv2); finish(); }
+      },16);
+    }catch(_){ finish(); }
+  }
+
+  /* ---- two actions per gauge turn, rotating breath/basic/dash/basic ---- */
+  var _ea96=enemyAct;
+  enemyAct=function(e){
+    if(!e||!DRAG96[e.id]||e.dead||!B||B.over){ return _ea96(e); }
+    if(B.animating){ e.gauge=900; return; }
+    var battle=B;
+    var nextKind=function(){
+      e._n96=(e._n96||0)+1;
+      return (e._n96%4===1)?"breath":(e._n96%4===3)?"dash":"basic";
+    };
+    act96(e,nextKind(),function(){
+      /* second action once the field is free (not during a player menu) */
+      var n=0;
+      var iv=setInterval(function(){
+        n++;
+        if(B!==battle||!B||B.over||e.dead||!aliveAllies().length){
+          clearInterval(iv); return;
+        }
+        if(!B.animating&&!B.menuFor){
+          clearInterval(iv);
+          act96(e,nextKind(),null);
+        }else if(n>600){ clearInterval(iv); }
+      },100);
+    });
+  };
 })();
 
 </script>
