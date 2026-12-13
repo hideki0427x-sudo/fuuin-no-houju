@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD111="v111-20261212";
-  /* BUILD51="v111-20261212" BUILD52="v111-20261212" BUILD53="v111-20261212" BUILD54="v111-20261212" BUILD55="v111-20261212" BUILD56="v111-20261212" */
+  const BUILD112="v112-20261212";
+  /* BUILD51="v112-20261212" BUILD52="v112-20261212" BUILD53="v112-20261212" BUILD54="v112-20261212" BUILD55="v112-20261212" BUILD56="v112-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd111");
+      const done=sessionStorage.getItem("upd112");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD111){ sessionStorage.setItem("upd111","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD112){ sessionStorage.setItem("upd112","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD111;
+    lab.textContent=BUILD112;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -19732,6 +19732,52 @@ function guardParty78(){
     summoned:function(){
       var d=null; try{ d=summoned111(); }catch(_){}
       return d?{id:d.id,name:d.name,spr:d.spr,x:d.x,y:d.y,hp:d.hp}:null;
+    }
+  };
+})();
+
+
+/* ===== V112: random encounters in 竜牙峰 even after liberation =====
+   User: 「ドラゴン山でヴェルゼを倒した後も敵は出現するように
+   してください。」
+   The five 竜牙峰 maps (mt92_1..5, and the legacy dragonmt91) were
+   created with zone:null, so onArrive() never rolled a random
+   encounter there — before or after Velze. Give them a proper
+   encounter zone so enemies keep appearing after the mountain is
+   liberated (flags.home91done), and while climbing it too.
+   Enemy groups are tuned around the neighbouring late-game zones
+   (drag83 / nwcave86: HP 175-330, atk 29-39) in pairs/triples,
+   fitting a Lv26 party without rivalling the NPC dragons.
+   NPC dragons stay friendly after liberation; only wild monsters
+   appear. Save format unchanged. */
+(function(){
+  "use strict";
+  var IDS112=["mt92_1","mt92_2","mt92_3","mt92_4","mt92_5","dragonmt91"];
+  try{
+    if(typeof ZONES!=="undefined"&&!ZONES.mt112){
+      ZONES.mt112={bg:"mount",list:[
+        ["mistharpy","mistharpy"],
+        ["bluewraith","mistharpy"],
+        ["snowwolf","snowwolf"],
+        ["yeti","snowwolf"],
+        ["sandgolem","mistharpy"],
+        ["bluewraith","bluewraith","mistharpy"]
+      ]};
+    }
+    IDS112.forEach(function(id){
+      if(typeof MAPS!=="undefined"&&MAPS[id]) MAPS[id].zone="mt112";
+    });
+  }catch(_){}
+  window.__V112={
+    zones:function(){
+      var o={};
+      IDS112.forEach(function(id){
+        o[id]=(typeof MAPS!=="undefined"&&MAPS[id])?MAPS[id].zone:null;
+      });
+      return o;
+    },
+    list:function(){
+      return (typeof ZONES!=="undefined"&&ZONES.mt112)?ZONES.mt112.list:null;
     }
   };
 })();
