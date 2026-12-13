@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD118="v118-20261212";
-  /* BUILD51="v118-20261212" BUILD52="v118-20261212" BUILD53="v118-20261212" BUILD54="v118-20261212" BUILD55="v118-20261212" BUILD56="v118-20261212" */
+  const BUILD119="v119-20261212";
+  /* BUILD51="v119-20261212" BUILD52="v119-20261212" BUILD53="v119-20261212" BUILD54="v119-20261212" BUILD55="v119-20261212" BUILD56="v119-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd118");
+      const done=sessionStorage.getItem("upd119");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD118){ sessionStorage.setItem("upd118","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD119){ sessionStorage.setItem("upd119","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD118;
+    lab.textContent=BUILD119;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -22122,6 +22122,146 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
       try{ MAPS.town1.npcs.forEach(function(n){
         if(/^bq115_/.test(n.id||"")) out[n.id]={x:n.x,y:n.y,dir:n.dir};
       }); }catch(_){}
+      return out;
+    }
+  };
+})();
+
+
+/* ===== V119: banquet cast fix — no duplicate Sora, whole party,
+   illustrated NPCs only =====
+   User: 「裏ボスクリア後の宴ですが、ソラが2人います。主人公パーティ
+   全員参加してください。クオリティの低い白い爺さんがいます。
+   イラスト画像でないNPCはいりません。」
+
+   Causes found in V118:
+   1. Duplicate Sora / missing Yu: the banquet spawns the four companions
+      as guests around the player, but the player sprite follows the
+      field-leader choice (V86 flags.leader86). With Sora as leader the
+      plaza showed Sora twice (player + guest) and Yu nowhere.
+      Fix: during the banquet the player is Yu (leader forced to "jin"
+      for the render only, restored right after; the saved choice is
+      untouched), so all five party members are present exactly once.
+      Permanent town NPCs using party sprites (shionNpc/gardNpc etc.)
+      are also hidden while the banquet runs, so no companion doubles.
+   2. Low-quality white old man / non-illustrated NPCs: the banquet
+      guests were spawned after the V43 illustrated-NPC conversion had
+      already run, so their generic dot sprites (npc1/npc2/npc3/priest/
+      kid — npc3 is the white-bearded elder) were never upgraded.
+      Fix: banquet townsfolk guests use the illustrated w43 sheets
+      (guildMaster/innMan/priest/child/adventurer/villagerWoman/
+      villagerMan), with a synced _w state so they keep smooth float
+      positions, facing and walk frames while wandering (V118 walker).
+      Any other non-illustrated NPC is hidden during the banquet.
+   Save format untouched. */
+(function(){
+  "use strict";
+
+  var PARTY_SPR119={jin:1,sera:1,orban:1,pino:1,gear:1};
+  /* banquet townsfolk guest -> illustrated sheet (V43 w43 keys) */
+  var GUEST_SPR119={
+    bq115_pat:"w43_guildMaster",
+    bq115_inn:"w43_innMan",
+    bq115_priest:"w43_priest",
+    bq115_kid:"w43_child",
+    bq115_adv1:"w43_adventurer",
+    bq115_adv2:"w43_adventurer",
+    bq115_vil:"w43_villagerWoman",
+    bq115_vil2:"w43_villagerMan"
+  };
+  var _ph119=null;
+  function banquetOn119(){
+    try{ return !!(window.__V115&&__V115.banquetActive()&&
+                   typeof G!=="undefined"&&G&&G.map==="town1"); }
+    catch(_){ return false; }
+  }
+  function isIllustrated119(n){
+    var spr=(n&&n.spr)||"";
+    return spr.indexOf("w43_")===0||!!PARTY_SPR119[spr];
+  }
+
+  /* hide party-sprite doubles and non-illustrated NPCs during banquet */
+  if(typeof npcVisible==="function"){
+    var _nv119=npcVisible;
+    npcVisible=function(n){
+      try{
+        if(banquetOn119()&&n&&!/^bq115_/.test(n.id||"")){
+          if(PARTY_SPR119[n.spr]) return false;   /* companion double */
+          if(!isIllustrated119(n)) return false;  /* generic dot NPC */
+        }
+      }catch(_){}
+      return _nv119(n);
+    };
+  }
+
+  /* upgrade guest sprites to illustrated sheets + sync walk state,
+     and pin the player sprite to Yu for this render only */
+  function prepGuests119(){
+    var m=MAPS.town1; if(!m||!m.npcs) return;
+    m.npcs.forEach(function(n){
+      if(!/^bq115_/.test(n.id||"")) return;
+      var want=GUEST_SPR119[n.id];
+      if(want&&n.spr!==want){
+        n._spr0=n.spr; n.spr=want; n._k43=want.slice(4);
+        try{
+          if(typeof SHEET4!=="undefined"&&!SHEET4[want]){
+            if(!_ph119){ _ph119=new Image();
+              _ph119.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="; }
+            SHEET4[want]={img:_ph119,cw:32,ch:48};
+          }
+          if(typeof CHARLOOK!=="undefined"&&!CHARLOOK[want]&&CHARLOOK[n._spr0])
+            CHARLOOK[want]=CHARLOOK[n._spr0];
+        }catch(_){}
+      }
+      if(want){
+        /* the w43 draw branch reads _w for float pos/facing/walk frame;
+           the V118 walker moves guests via guestState, so mirror it */
+        var prev=n._p119;
+        var moved=!!(prev&&Math.hypot(n.x-prev.x,n.y-prev.y)>0.001);
+        if(!n._w) n._w={hx:n.x,hy:n.y,fx:n.x,fy:n.y,tx:n.x,ty:n.y,
+                        dir:n.dir||"down",mode:"idle",t:1,
+                        spd:1.1,R:2,wander:false};
+        n._w.fx=n.x; n._w.fy=n.y; n._w.tx=n.x; n._w.ty=n.y;
+        n._w.dir=n.dir||n._w.dir||"down";
+        n._w.mode=moved?"walk":"idle";
+        n._p119={x:n.x,y:n.y};
+      }
+    });
+  }
+
+  var _render119=render;
+  render=function(){
+    var restoreLeader=null, hadLeader=false;
+    try{
+      if(banquetOn119()){
+        prepGuests119();
+        if(G.party&&G.party.indexOf("jin")>=0&&G.flags&&
+           G.flags.leader86&&G.flags.leader86!=="jin"){
+          hadLeader=true; restoreLeader=G.flags.leader86;
+          G.flags.leader86="jin";
+        }
+      }
+    }catch(_){}
+    try{
+      return _render119();
+    }finally{
+      if(hadLeader){ try{ G.flags.leader86=restoreLeader; }catch(_){} }
+    }
+  };
+
+  window.__V119={
+    banquetCast:function(){
+      var out={player:null,guests:[],hidden:[]};
+      try{
+        out.player=(G.flags&&G.flags.leader86&&G.party.indexOf(G.flags.leader86)>=0)
+          ?G.flags.leader86:G.party[0];
+        if(banquetOn119()&&G.party.indexOf("jin")>=0) out.player="jin";
+        MAPS.town1.npcs.forEach(function(n){
+          var rec={id:n.id,name:n.name,spr:n.spr,visible:npcVisible(n)};
+          if(/^bq115_/.test(n.id||"")) out.guests.push(rec);
+          else if(!rec.visible) out.hidden.push(rec);
+        });
+      }catch(_){}
       return out;
     }
   };
