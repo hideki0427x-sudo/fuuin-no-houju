@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD121="v121-20261212";
-  /* BUILD51="v121-20261212" BUILD52="v121-20261212" BUILD53="v121-20261212" BUILD54="v121-20261212" BUILD55="v121-20261212" BUILD56="v121-20261212" */
+  const BUILD122="v122-20261212";
+  /* BUILD51="v122-20261212" BUILD52="v122-20261212" BUILD53="v122-20261212" BUILD54="v122-20261212" BUILD55="v122-20261212" BUILD56="v122-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd121");
+      const done=sessionStorage.getItem("upd122");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD121){ sessionStorage.setItem("upd121","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD122){ sessionStorage.setItem("upd122","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD121;
+    lab.textContent=BUILD122;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -22660,6 +22660,129 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
         inDom:el121?document.body.contains(el121):false};
     },
     element:function(){ return el121; }
+  };
+})();
+
+/* ===== V122: skills/magic still unusable after 魔力水 =====
+   User: 「特技を消費して、使えなくなってから魔力水で回復しても
+   特技が使えない」→「魔法も」.
+
+   Reproduced headless on V121: MP drained to 0 with 沈黙 (silence)
+   on the unit, 魔力水 used in battle -> unit MP restored 0 -> 60,
+   yet every MP skill in the とくぎ menu stayed disabled, because
+   the menu disable condition is (mp < cost) OR (silence), and
+   魔力水 only restored MP. Silence from base-game enemies
+   (wraith / ark etc.) also had NO expiry inside a battle (only
+   the V113 boss skills auto-cleared it after 14s), so one silence
+   could lock a character's skills AND magic for the whole fight,
+   with 魔力水 appearing to do nothing.
+
+   Fix:
+   1. 魔力水 clears silence as well as restoring MP (battle and
+      field), so using it always makes skills/magic usable again.
+      Item description updated to say so.
+   2. Silence/blind auto-expire in battle after 14s regardless of
+      source (same as V113 boss-inflicted status), so they can
+      never lock a character for an entire battle.
+   3. Battle MP is sanitised (integer, clamped 0..maxmp) when a
+      command menu opens, and ether use syncs the unit MP back to
+      the saved character immediately, so unit/char MP can never
+      disagree about whether a skill is usable.
+   Save format unchanged. */
+(function(){
+  "use strict";
+
+  try{
+    if(typeof ITEMS!=="undefined"&&ITEMS.ether)
+      ITEMS.ether.desc="MPを60回復し、沈黙を治す";
+  }catch(_){}
+
+  function syncChar122(u){
+    try{
+      if(u&&u.id&&typeof G!=="undefined"&&G.chars&&G.chars[u.id]){
+        var c=G.chars[u.id];
+        if(isFinite(u.mp)) c.mp=Math.max(0,Math.round(u.mp));
+        c.silence=false;
+      }
+    }catch(_){}
+  }
+
+  /* battle item use: ether also cures silence */
+  if(typeof useItem==="function"){
+    var _useItem122=useItem;
+    useItem=async function(u,itemId,t){
+      var wasSilenced=!!(t&&t.silence);
+      var r=await _useItem122(u,itemId,t);
+      try{
+        if(itemId==="ether"&&t){
+          t.silence=false;
+          if(!isFinite(t.mp)) t.mp=0;
+          t.mp=Math.max(0,Math.min(t.maxmp||t.mp,Math.round(t.mp)));
+          syncChar122(t);
+          if(wasSilenced&&typeof addDmgNum==="function")
+            addDmgNum(t,"沈黙回復","#a8c8ff");
+          if(typeof drawBStatus==="function") drawBStatus();
+        }
+      }catch(_){}
+      return r;
+    };
+  }
+
+  /* field item use: silence is a battle-only ailment and must never
+     persist on the saved character; clear any stale flag */
+  if(typeof fieldItems==="function"){
+    var _fieldItems122=fieldItems;
+    fieldItems=async function(){
+      var r=await _fieldItems122();
+      try{
+        if(typeof G!=="undefined"&&G.chars)
+          for(var id in G.chars) if(G.chars[id]) G.chars[id].silence=false;
+      }catch(_){}
+      return r;
+    };
+  }
+
+  /* command menu: sanitise MP so the disable check always agrees
+     with the MP the player sees */
+  if(typeof openCmdMenu==="function"){
+    var _openCmd122=openCmdMenu;
+    openCmdMenu=function(u){
+      try{
+        if(u){
+          if(!isFinite(u.mp)){
+            var c=(typeof G!=="undefined"&&G.chars)?G.chars[u.id]:null;
+            u.mp=(c&&isFinite(c.mp))?c.mp:0;
+          }
+          u.mp=Math.max(0,Math.min(u.maxmp||u.mp,Math.round(u.mp)));
+        }
+      }catch(_){}
+      return _openCmd122(u);
+    };
+  }
+
+  /* silence/blind expiry: 14s from first observed, any source */
+  var expiry122=(typeof WeakMap!=="undefined")?new WeakMap():null;
+  setInterval(function(){
+    try{
+      if(typeof B==="undefined"||!B||!B.party||!expiry122) return;
+      var now=Date.now(), changed=false;
+      B.party.forEach(function(u){
+        ["silence","blind"].forEach(function(k){
+          var key=u; /* per-unit record below */
+          var rec=expiry122.get(key);
+          if(u[k]){
+            if(!rec){ rec={}; expiry122.set(key,rec); }
+            if(!rec[k]) rec[k]=now+14000;
+            else if(now>=rec[k]){ u[k]=false; delete rec[k]; changed=true; }
+          }else if(rec&&rec[k]) delete rec[k];
+        });
+      });
+      if(changed&&typeof drawBStatus==="function") drawBStatus();
+    }catch(_){}
+  },500);
+
+  window.__V122={
+    etherDesc:function(){ try{return ITEMS.ether.desc;}catch(_){return null;} }
   };
 })();
 
