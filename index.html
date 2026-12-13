@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD99="v99-20261212";
-  /* BUILD51="v99-20261212" BUILD52="v99-20261212" BUILD53="v99-20261212" BUILD54="v99-20261212" BUILD55="v99-20261212" BUILD56="v99-20261212" */
+  const BUILD100="v100-20261212";
+  /* BUILD51="v100-20261212" BUILD52="v100-20261212" BUILD53="v100-20261212" BUILD54="v100-20261212" BUILD55="v100-20261212" BUILD56="v100-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd99");
+      const done=sessionStorage.getItem("upd100");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD99){ sessionStorage.setItem("upd99","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD100){ sessionStorage.setItem("upd100","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD99;
+    lab.textContent=BUILD100;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -16674,6 +16674,340 @@ function guardParty78(){
     parked:function(){ return parked99; },
     parts:function(){ return parts99.length; },
     summon:function(){ return summon99; }
+  };
+})();
+
+
+/* ===== V100: Sora's 『オルドの真咆哮』 summon presentation =====
+   User request: 「ソラの特技でオルドの新咆哮の演出ですが、左向きの
+   オルドが上空から現れて大地震が起こる咆哮を全画面エフェクトで
+   特大演出。そしてオルドが上空に去る。」
+   Skill name corrected by the user to exactly 『オルドの真咆哮』.
+   New Sora skill (learned Lv24, sealed until Ordo joins like the other
+   dragon-bond skills; 竜牙峰 liberation strengthens it). Sequence:
+   the sky darkens, a huge left-facing Ordo descends from above,
+   roars — full-screen shockwave rings, ground cracks, flying debris,
+   dust and a great earthquake shake — dealing heavy damage to all
+   enemies (some are stunned, gauge reset), then Ordo ascends and
+   departs into the sky and the light returns. Tap / key skips ahead.
+   V99's removal of the standing ally-dragon figure is untouched:
+   Ordo appears only for this summon. Save format unchanged. */
+(function(){
+  "use strict";
+  function joined100(){ return !!(G&&G.flags&&(G.flags.dragon83||G.flags.ship)); }
+  function liberated100(){ return !!(G&&G.flags&&G.flags.home91done); }
+
+  SKILLS.oroshin={name:"オルドの真咆哮",kind:"magicAll",pow:260,mp:45,elem:"none",
+    desc:"上空から現れたオルドの咆哮が大地震を起こし、敵全体を打ち砕く"};
+  try{
+    var up=CHARS.gear.specialsUp;
+    if(up&&!up.some(function(p){ return p[1]==="oroshin"; })) up.push([24,"oroshin"]);
+  }catch(_){}
+
+  /* sealed until Ordo joins, like 癒しの鈴/炎のブレス/はばたき */
+  var _listMenu100=listMenu;
+  listMenu=function(el,items,opts){
+    try{
+      if(!joined100()&&opts&&opts.head==="とくぎ"&&Array.isArray(items)){
+        items=items.map(function(it){
+          if(it&&it.label==="オルドの真咆哮"){
+            return {label:"オルドの真咆哮（封印中）",sub:"封印中",dis:true};
+          }
+          return it;
+        });
+      }
+    }catch(_){}
+    return _listMenu100(el,items,opts);
+  };
+
+  /* ---- presentation state ---- */
+  var debris100=[], cracks100=null, last100=0;
+  function makeCracks100(){
+    var arr=[], seed=1234567;
+    var rnd=function(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
+    for(var i=0;i<9;i++){
+      var x=40+rnd()*400, y=196+rnd()*22, pts=[[x,y]];
+      var dir=rnd()<0.5?-1:1;
+      for(var j=0;j<6;j++){
+        x+=dir*(16+rnd()*30); y+=(rnd()-0.35)*13;
+        pts.push([x,Math.max(178,Math.min(232,y))]);
+        if(rnd()<0.4) dir=-dir;
+      }
+      arr.push(pts);
+    }
+    return arr;
+  }
+  function easeOut100(p){ return 1-Math.pow(1-p,3); }
+  function easeIn100(p){ return p*p*p; }
+
+  function drawRoar100(st,now){
+    var t=now-st.t0;
+    var dt=last100?Math.min(0.05,(now-last100)/1000):0.016;
+    last100=now;
+    /* phases: 0-950 descend / 950-1250 inhale / 1250-2750 roar /
+       2750-3750 depart */
+    var dark=0, cx=238, bottom=-70, frame=((now/130)|0)%4;
+    if(t<950){
+      var p=easeOut100(t/950);
+      dark=0.58*p; bottom=-70+(212+70)*p;
+      cx=238+Math.sin(now/240)*5;
+    }else if(t<1250){
+      var p2=(t-950)/300;
+      dark=0.58; bottom=212-14*Math.sin(p2*Math.PI*0.5);
+      cx=238+10*p2;
+    }else if(t<2750){
+      dark=0.58; bottom=198+Math.sin(now/46)*2.4;
+      cx=248+Math.sin(now/38)*2.2;
+    }else{
+      var p3=Math.min(1,(t-2750)/1000);
+      dark=0.58*(1-p3); bottom=198-(198+90)*easeIn100(p3);
+      cx=248-36*p3;
+    }
+    /* darkened sky over the whole screen */
+    if(dark>0.01){
+      ctx.save();
+      ctx.fillStyle="rgba(8,10,34,"+dark.toFixed(3)+")";
+      ctx.fillRect(0,0,VW,VH);
+      var vg=ctx.createRadialGradient(240,140,60,240,160,340);
+      vg.addColorStop(0,"rgba(0,0,0,0)");
+      vg.addColorStop(1,"rgba(0,0,16,"+(dark*0.75).toFixed(3)+")");
+      ctx.fillStyle=vg; ctx.fillRect(0,0,VW,VH);
+      ctx.restore();
+    }
+    /* wind streaks while descending / departing */
+    if(t<950||t>=2750){
+      ctx.save(); ctx.strokeStyle="rgba(220,238,255,.55)"; ctx.lineWidth=2;
+      for(var i=0;i<9;i++){
+        var wx=((i*67+((now/2.4)|0))%560)-40;
+        var wy=20+((i*41)%210);
+        ctx.beginPath(); ctx.moveTo(wx,wy); ctx.lineTo(wx-34,wy+9); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    /* ground shadow grows as he descends */
+    var shA=t<2750?0.34:Math.max(0,0.34*(1-(t-2750)/700));
+    if(shA>0.02){
+      ctx.save(); ctx.fillStyle="rgba(0,0,0,"+shA.toFixed(3)+")";
+      ctx.beginPath(); ctx.ellipse(cx,230,118,13,0,0,7); ctx.fill(); ctx.restore();
+    }
+    /* the dragon himself: huge, left-facing */
+    if(bottom>-40){
+      drawDragonSheet(ctx,cx,bottom,"left",frame,1,300);
+    }
+    var mx=cx-138, my=bottom-140; /* mouth, left side of the head */
+    /* inhale glow gathering at the mouth */
+    if(t>=800&&t<1250){
+      var gp=Math.min(1,(t-800)/450);
+      ctx.save(); ctx.globalCompositeOperation="lighter";
+      var gg=ctx.createRadialGradient(mx,my,2,mx,my,16+34*gp);
+      gg.addColorStop(0,"rgba(255,250,220,"+(0.95*gp).toFixed(3)+")");
+      gg.addColorStop(0.4,"rgba(255,190,90,"+(0.55*gp).toFixed(3)+")");
+      gg.addColorStop(1,"rgba(255,120,40,0)");
+      ctx.fillStyle=gg;
+      ctx.beginPath(); ctx.arc(mx,my,16+34*gp,0,7); ctx.fill();
+      ctx.restore();
+    }
+    /* ===== the roar: full-screen earthquake ===== */
+    if(t>=1250&&t<2900){
+      var rt=t-1250;
+      /* opening flash */
+      if(rt<170){
+        ctx.save();
+        ctx.fillStyle="rgba(255,246,214,"+(0.75*(1-rt/170)).toFixed(3)+")";
+        ctx.fillRect(0,0,VW,VH); ctx.restore();
+      }
+      /* shockwave rings expanding past the screen edges */
+      ctx.save(); ctx.globalCompositeOperation="lighter";
+      for(var r=0;r<4;r++){
+        var rp=((rt/620)+r*0.25)%1;
+        var rad=30+rp*560;
+        ctx.strokeStyle="rgba(255,"+(210-90*rp|0)+",120,"+
+          (0.75*(1-rp)*Math.min(1,rt/140)).toFixed(3)+")";
+        ctx.lineWidth=13*(1-rp)+2.5;
+        ctx.beginPath(); ctx.ellipse(mx,my,rad,rad*0.62,0,0,7); ctx.stroke();
+      }
+      /* roar cone blasting left across the enemy side */
+      var coneA=0.34*Math.min(1,rt/160)*(rt>1250?Math.max(0,1-(rt-1250)/300):1);
+      if(coneA>0.01){
+        var cg=ctx.createLinearGradient(mx,0,0,0);
+        cg.addColorStop(0,"rgba(255,236,190,"+coneA.toFixed(3)+")");
+        cg.addColorStop(1,"rgba(255,160,70,0)");
+        ctx.fillStyle=cg;
+        ctx.beginPath();
+        ctx.moveTo(mx,my);
+        ctx.lineTo(-30,my-150+Math.sin(now/29)*8);
+        ctx.lineTo(-30,my+170+Math.cos(now/33)*8);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      /* ground cracks tearing open, glowing from within */
+      if(cracks100){
+        var cp=Math.min(1,rt/520);
+        ctx.save();
+        for(var c=0;c<cracks100.length;c++){
+          var pts=cracks100[c];
+          var n=Math.max(2,Math.ceil(pts.length*cp));
+          ctx.strokeStyle="rgba(20,12,8,.92)"; ctx.lineWidth=4.2;
+          ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+          for(var j=1;j<n;j++) ctx.lineTo(pts[j][0],pts[j][1]);
+          ctx.stroke();
+          ctx.strokeStyle="rgba(255,140,50,"+(0.75*cp).toFixed(3)+")";
+          ctx.lineWidth=1.7;
+          ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+          for(var j2=1;j2<n;j2++) ctx.lineTo(pts[j2][0],pts[j2][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      /* debris and dust thrown up across the whole field */
+      if(rt<1400){
+        for(var s=0;s<5;s++){
+          if(debris100.length>260) break;
+          debris100.push({
+            x:Math.random()*VW, y:204+Math.random()*28,
+            vx:(Math.random()-0.5)*150, vy:-(120+Math.random()*230),
+            t:0, life:0.8+Math.random()*0.9,
+            size:2+Math.random()*5,
+            col:Math.random()<0.3?"#ffb35a":(Math.random()<0.5?"#8a7a66":"#5e5244"),
+            dust:Math.random()<0.35});
+        }
+      }
+    }
+    if(debris100.length){
+      var keep=[];
+      for(var d=0;d<debris100.length;d++){
+        var q=debris100[d];
+        q.t+=dt;
+        if(q.t>=q.life) continue;
+        q.vy+=560*dt;
+        q.x+=q.vx*dt; q.y+=q.vy*dt;
+        if(q.y>234){ q.y=234; q.vy*=-0.35; q.vx*=0.7; }
+        keep.push(q);
+        ctx.save();
+        ctx.globalAlpha=Math.max(0,1-q.t/q.life)*(q.dust?0.4:0.95);
+        ctx.fillStyle=q.dust?"#c9b896":q.col;
+        if(q.dust){
+          ctx.beginPath(); ctx.arc(q.x,q.y,q.size*(2.4+q.t*3),0,7); ctx.fill();
+        }else{
+          ctx.fillRect(q.x-q.size/2,q.y-q.size/2,q.size,q.size*0.8);
+        }
+        ctx.restore();
+      }
+      debris100=keep;
+    }
+    /* skill name, extra large */
+    if(t<2400){
+      var la=t<300?t/300:(t>2050?Math.max(0,1-(t-2050)/350):1);
+      ctx.save(); ctx.globalAlpha=la;
+      ctx.font="bold 30px 'DotGothic16',sans-serif"; ctx.textAlign="center";
+      ctx.fillStyle="#000"; ctx.fillText("オルドの真咆哮",241,224);
+      ctx.fillStyle="#ffe95a"; ctx.fillText("オルドの真咆哮",240,223);
+      ctx.restore(); ctx.textAlign="left";
+    }
+  }
+
+  var _db100=drawBattle;
+  drawBattle=function(){
+    _db100();
+    try{
+      if(B&&B.d100) drawRoar100(B.d100,performance.now());
+      else last100=performance.now();
+    }catch(_){}
+  };
+
+  function waitSkip100(ms,st){
+    return new Promise(function(res){
+      var t0=performance.now();
+      (function chk(){
+        if(st.skip||performance.now()-t0>=ms) res();
+        else setTimeout(chk,40);
+      })();
+    });
+  }
+
+  async function roarSkill100(u){
+    var sk=SKILLS.oroshin;
+    sk.pow=liberated100()?320:260;
+    sk.desc=liberated100()?
+      "故郷を取り戻したオルドの真咆哮が大地震を起こし、敵全体を打ち砕く":
+      "上空から現れたオルドの咆哮が大地震を起こし、敵全体を打ち砕く";
+    if(u.mp<sk.mp){
+      try{ toast("MPが足りない"); }catch(_){}
+      if(B) B.ready.unshift(u);
+      return false;
+    }
+    u.mp-=sk.mp; u.gauge=0;
+    if(!B) return false;
+    B.animating=true;
+    var lv=(G.chars[u.id]&&G.chars[u.id].lv)||1;
+    var pow=sk.pow+lv*2;
+    var st={t0:performance.now(),skip:false};
+    B.d100=st;
+    cracks100=makeCracks100();
+    debris100=[];
+    var onSkip=function(){ st.skip=true; };
+    try{
+      window.addEventListener("pointerdown",onSkip);
+      window.addEventListener("keydown",onSkip);
+    }catch(_){}
+    try{
+      bmsg("ソラの オルドの真咆哮！ 空が暗くなり、翼の音が近づく……！");
+      try{ AU.se("roar"); }catch(_){}
+      await waitSkip100(1250,st); /* descent + inhale */
+      if(B){
+        bmsg("オルドの真咆哮！！ 大地が震え、裂けていく！");
+        try{ AU.se("roar"); }catch(_){}
+        try{ AU.se("boom"); }catch(_){}
+        shake(11);
+      }
+      await waitSkip100(330,st); /* shockwave hits */
+      if(B){
+        shake(9);
+        aliveEnemies().slice().forEach(function(tg){
+          burst(tg.x+40,tg.y+44,"#ffb35a",18);
+          burst(tg.x+40,tg.y+44,"#8a7a66",12);
+          magicDamage(u,tg,pow,"none");
+          if(!tg.dead&&Math.random()<0.5){
+            tg.gauge=0;
+            addDmgNum(tg,"ひるんだ！","#ffe95a");
+          }
+        });
+        drawBStatus();
+      }
+      /* let the quake roll on, then he departs */
+      var remain=2750-(performance.now()-st.t0);
+      if(remain>0) await waitSkip100(remain,st);
+      if(st.skip) st.t0=performance.now()-2750; /* jump to departure */
+      st.skip=false;
+      if(B) bmsg("オルドは上空へ去っていった。");
+      await waitSkip100(1050,st);
+    }catch(_){}
+    finally{
+      try{
+        window.removeEventListener("pointerdown",onSkip);
+        window.removeEventListener("keydown",onSkip);
+      }catch(_){}
+      if(B){ B.d100=null; B.animating=false;
+        try{ drawBStatus(); }catch(_){} checkEnd(); }
+    }
+    return true;
+  }
+
+  var _useSkill100=useSkill;
+  useSkill=async function(u,sid){
+    if(u&&u.id==="gear"&&sid==="oroshin"){
+      if(!joined100()){
+        try{ toast("オルドとの絆が断たれている……その特技は封印されている"); }catch(_){}
+        return false;
+      }
+      if(B) return roarSkill100(u);
+    }
+    return _useSkill100(u,sid);
+  };
+
+  window.__V100={
+    state:function(){ return (B&&B.d100)?{t:performance.now()-B.d100.t0}:null; },
+    debris:function(){ return debris100.length; }
   };
 })();
 
