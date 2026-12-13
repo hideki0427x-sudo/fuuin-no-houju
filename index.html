@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD125="v125-20261212";
-  /* BUILD51="v125-20261212" BUILD52="v125-20261212" BUILD53="v125-20261212" BUILD54="v125-20261212" BUILD55="v125-20261212" BUILD56="v125-20261212" */
+  const BUILD126="v126-20261212";
+  /* BUILD51="v126-20261212" BUILD52="v126-20261212" BUILD53="v126-20261212" BUILD54="v126-20261212" BUILD55="v126-20261212" BUILD56="v126-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd125");
+      const done=sessionStorage.getItem("upd126");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD125){ sessionStorage.setItem("upd125","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD126){ sessionStorage.setItem("upd126","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD125;
+    lab.textContent=BUILD126;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -23035,6 +23035,111 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     openingPos:function(){
       var o=document.querySelector("#openingKv img");
       return o?getComputedStyle(o).objectPosition:null;
+    }
+  };
+})();
+
+
+/* ===== V126: old protagonist avatar remains at the very start =====
+   User 2026-12-14: 「何で主人公の古いアバターが残っているのでしょう？
+   起動してオープニングムービーのあとの始まりの時だけ。
+   セリフ後は通常アバターに戻る。」
+
+   Root cause (reproduced headless by making SHEET4.jin not-yet-loaded
+   at はじめから, then loaded during the movie/still): the opening
+   sequence calls render() ONCE, before the movie, while mode="event".
+   fieldTick() returns early whenever mode!=="field" or a dialogue is
+   open, so the canvas is never redrawn through the movie, the still,
+   the narration and Yu's dialogue. That single pre-movie frame is
+   frozen on screen the whole time. On iPhone the illustrated Yu walk
+   sheet (one of many embedded images in a 61MB page) may not be
+   decoded yet at that first render, so drawSheetChara() returns
+   false and the leader falls back to drawCharaTo(CHARLOOK.jin) —
+   the OLD chibi avatar (orange hair, teal clothes). It stays there
+   through the narration/dialogue even though
+   the sheet finishes loading during the 37s movie, because nothing
+   redraws. The moment the dialogue ends, mode becomes "field",
+   fieldTick renders again, and the normal illustrated Yu appears.
+   Hence: old avatar only at the start, normal after the dialogue.
+
+   Fix (opening-scoped, save format unchanged):
+   1. Redraw the field during the opening event (stage 0, town1,
+      mode="event", dialogue visible) so the map behind the narration
+      is always current — the same render() free movement uses.
+   2. Never draw the old chibi fallback for party members at all;
+      if their illustrated frames are still loading, skip until ready
+      (the redraw above then shows the normal sprite as soon as they
+      decode). NPC dot looks are untouched.
+   3. Ask the browser to decode the party sheets up front. */
+(function(){
+  "use strict";
+  var redraws126=0, skippedOld126=0;
+
+  /* 2. no old avatar while an illustrated sheet is loading */
+  try{
+    if(typeof drawCharaTo==="function"&&typeof CHARLOOK!=="undefined"){
+      var _drawChara126=drawCharaTo;
+      drawCharaTo=function(g,look,x,y,u,dir,frame,alpha){
+        try{
+          var PARTY126={jin:1,sera:1,orban:1,pino:1,gear:1};
+          for(var id in CHARLOOK){
+            if(CHARLOOK[id]!==look) continue;
+            if(PARTY126[id]){ skippedOld126++; return; }
+            break;
+          }
+        }catch(_){}
+        return _drawChara126(g,look,x,y,u,dir,frame,alpha);
+      };
+    }
+  }catch(_){}
+  try{
+    if(typeof drawSprite==="function"){
+      var _drawSprite126=drawSprite;
+      drawSprite=function(spr,px,py,scale,alpha,flip){
+        try{
+          if(spr==="jin"||spr==="sera"||spr==="orban"||
+             spr==="pino"||spr==="gear"){ skippedOld126++; return; }
+        }catch(_){}
+        return _drawSprite126(spr,px,py,scale,alpha,flip);
+      };
+    }
+  }catch(_){}
+
+  /* 3. decode party sheets early */
+  try{
+    ["jin","sera","orban","pino","gear"].forEach(function(id){
+      try{
+        var s=(typeof SHEET4!=="undefined")?SHEET4[id]:null;
+        if(s&&s.img&&s.img.decode) s.img.decode().catch(function(){});
+      }catch(_){}
+    });
+  }catch(_){}
+
+  /* 1. keep the opening map redrawn behind narration/dialogue */
+  function opening126(){
+    try{
+      if(typeof G==="undefined"||!G) return false;
+      if(typeof mode==="undefined"||mode!=="event") return false;
+      if(G.stage!==0||G.map!=="town1") return false;
+      var dlg=document.getElementById("dlg");
+      if(!dlg||dlg.style.display==="none") return false;
+      return true;
+    }catch(_){ return false; }
+  }
+  try{
+    setInterval(function(){
+      if(!opening126()) return;
+      try{ render(); redraws126++; }catch(_){}
+    },250);
+  }catch(_){}
+
+  window.__V126={
+    opening:opening126,
+    redraws:function(){ return redraws126; },
+    skippedOld:function(){ return skippedOld126; },
+    jinReady:function(){
+      try{ var s=SHEET4.jin; return !!(s&&s.img&&s.img.complete&&s.img.naturalWidth); }
+      catch(_){ return false; }
     }
   };
 })();
