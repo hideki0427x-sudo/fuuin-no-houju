@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD122="v122-20261212";
-  /* BUILD51="v122-20261212" BUILD52="v122-20261212" BUILD53="v122-20261212" BUILD54="v122-20261212" BUILD55="v122-20261212" BUILD56="v122-20261212" */
+  const BUILD123="v123-20261212";
+  /* BUILD51="v123-20261212" BUILD52="v123-20261212" BUILD53="v123-20261212" BUILD54="v123-20261212" BUILD55="v123-20261212" BUILD56="v123-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd122");
+      const done=sessionStorage.getItem("upd123");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD122){ sessionStorage.setItem("upd122","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD123){ sessionStorage.setItem("upd123","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD122;
+    lab.textContent=BUILD123;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -22783,6 +22783,126 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
 
   window.__V122={
     etherDesc:function(){ try{return ITEMS.ether.desc;}catch(_){return null;} }
+  };
+})();
+
+</script>
+<script>
+/* ===== V123: protagonist "changes" at the start of the game =====
+   User (video): 「RPGですが、最初始める時に主人公がかわります。」
+   Opening in ミントン: Yu stands on the map as the illustrated walk
+   sprite during the narration, then when Yu speaks a second, much
+   larger standing portrait of Yu pops up at the lower-left of the
+   map, then vanishes and the small walk sprite is playable again.
+   It reads as the protagonist changing into another person.
+
+   Root cause: the dialogue standing portrait (#dlgPortrait) is shown
+   for every party-member speaker, even when that same character is
+   already standing on the map in front of the player (the field
+   leader, or a party member present as a town NPC before joining:
+   シオン / ガルド in the first town, ノア, ソラ). The map sprite and
+   the portrait are the same person drawn twice at two sizes.
+
+   Fix: while the speaker is visibly on the map, do not show the
+   large portrait — the character on the map (the same illustrated
+   walk sprite used in normal play) is the one speaking, from the
+   opening narration through the dialogue into free movement, with
+   no appearance swap. Portraits are kept for party members who are
+   NOT on the map (not the leader, not present as an NPC), and while
+   sailing / flying (leader sprite replaced by ship / dragon), in
+   battle, or behind a black fade.
+   Covers both dialogue paths (say / sayAutoV28) via one observer on
+   the speaker-name element; the class toggles in a microtask before
+   paint, so the portrait never flashes. Save format unchanged. */
+(function(){
+  "use strict";
+
+  var NAME123={"ユウ":"jin","シオン":"sera","ノア":"pino",
+               "ガルド":"orban","ソラ":"gear"};
+
+  try{
+    var st=document.createElement("style");
+    st.textContent="#dlgPortrait.v123hide{display:none!important;}";
+    document.head.appendChild(st);
+  }catch(_){}
+
+  function leader123(){
+    try{
+      if(typeof G==="undefined"||!G||!G.party||!G.chars) return null;
+      var id=G.flags&&G.flags.leader86;
+      if(id&&G.party.indexOf(id)>=0&&G.chars[id]&&G.chars[id].hp>0)
+        return id;
+      for(var i=0;i<G.party.length;i++){
+        var p=G.party[i];
+        if(G.chars[p]&&G.chars[p].hp>0) return p;
+      }
+      return G.party[0]||null;
+    }catch(_){ return null; }
+  }
+
+  function speakerOnMap123(name){
+    try{
+      var id=NAME123[name];
+      if(!id) return false;
+      if(typeof G==="undefined"||!G) return false;
+      /* map must actually be visible behind the dialogue */
+      if(typeof mode!=="undefined"&&mode!=="field"&&mode!=="event")
+        return false;
+      var fade=document.getElementById("fade");
+      if(fade&&parseFloat(fade.style.opacity||"0")>=0.9) return false;
+      /* leader standing on the map as the walk sprite */
+      if(id===leader123()&&!G.flying&&!G.sailing) return true;
+      /* party member present on this map as an NPC (pre-join scenes,
+         banquet guests, etc.) */
+      var map=(typeof curMap==="function")?curMap():null;
+      if(map&&map.npcs){
+        for(var i=0;i<map.npcs.length;i++){
+          var n=map.npcs[i];
+          if(!n||n.spr!==id) continue;
+          var vis=true;
+          try{ if(typeof npcVisible==="function") vis=!!npcVisible(n); }
+          catch(_){ vis=true; }
+          if(vis) return true;
+        }
+      }
+      return false;
+    }catch(_){ return false; }
+  }
+
+  function sync123(){
+    try{
+      var port=document.getElementById("dlgPortrait");
+      var who=document.querySelector("#dlg .who");
+      if(!port||!who) return;
+      var hide=speakerOnMap123((who.textContent||"").trim());
+      if(hide) port.classList.add("v123hide");
+      else port.classList.remove("v123hide");
+    }catch(_){}
+  }
+
+  try{
+    var whoEl=document.querySelector("#dlg .who");
+    var portEl=document.getElementById("dlgPortrait");
+    if(whoEl&&typeof MutationObserver!=="undefined"){
+      new MutationObserver(sync123).observe(whoEl,
+        {childList:true,characterData:true,subtree:true});
+    }
+    if(portEl&&typeof MutationObserver!=="undefined"){
+      /* portrait display toggles in the same synchronous block as the
+         speaker name; re-check so a stale hide never lingers */
+      new MutationObserver(sync123).observe(portEl,
+        {attributes:true,attributeFilter:["style"]});
+    }
+  }catch(_){}
+
+  window.__V123={
+    speakerOnMap:speakerOnMap123,
+    leader:leader123,
+    sync:sync123,
+    hidden:function(){
+      var p=document.getElementById("dlgPortrait");
+      return !!(p&&p.classList.contains("v123hide"));
+    }
   };
 })();
 
