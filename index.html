@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD98="v98-20261212";
-  /* BUILD51="v98-20261212" BUILD52="v98-20261212" BUILD53="v98-20261212" BUILD54="v98-20261212" BUILD55="v98-20261212" BUILD56="v98-20261212" */
+  const BUILD99="v99-20261212";
+  /* BUILD51="v99-20261212" BUILD52="v99-20261212" BUILD53="v99-20261212" BUILD54="v99-20261212" BUILD55="v99-20261212" BUILD56="v99-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd98");
+      const done=sessionStorage.getItem("upd99");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD98){ sessionStorage.setItem("upd98","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD99){ sessionStorage.setItem("upd99","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD98;
+    lab.textContent=BUILD99;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -16281,6 +16281,399 @@ function guardParty78(){
     var ms=performance.now()-tStart;
     frameMs98=frameMs98?frameMs98*0.92+ms*0.08:ms;
     if((src||alive98)&&ms>drawMax98) drawMax98=ms;
+  };
+})();
+
+
+/* ===== V99: Ordo no longer shown in battle / no field follower =====
+   User request: 「オルドが仲間になって、戦闘中の表示いらない。
+   フィールド上もついてくるのではなく、立っていた時に戻してください。」
+   - Battle: the V87 ally-dragon formation sprite (and its shadow /
+     afterimages) is not drawn. Sora's 『炎のブレス』『はばたき』 stay
+     usable with the same MP/damage, but the effects now come from
+     Sora's side of the field with no dragon body: a particle flame
+     jet sweeping across the enemy side (party stands on the right,
+     enemies on the left), and a wind gust sweeping the same way.
+   - Field: the V93 follower is removed. Ordo stands parked at
+     G.shipPos where he was left / dismounted, exactly as before V93;
+     boarding is by standing on his tile (menu) or facing him and
+     pressing confirm, as before. Inside the 竜牙峰 maps he likewise
+     does not follow; he waits parked at the landing plateau.
+   - The imprisoned Ordo (V94) and enemy dragons (V96/V98) are
+     unchanged.
+   Save format unchanged. */
+(function(){
+  "use strict";
+  var MT99=["mt92_1","mt92_2","mt92_3","mt92_4","mt92_5"];
+  function joined99(){ return !!(G&&G.flags&&(G.flags.dragon83||G.flags.ship)); }
+
+  /* ================= field: parked, not following ================= */
+  var parked99=null;
+  function corner99(){
+    var fm=(typeof MAPS!=="undefined"&&MAPS.field)||{};
+    return {x:Math.max(0,(fm.w||120)-1),y:0};
+  }
+  function isCorner99(p){
+    if(!p) return true;
+    var c=corner99();
+    return p.x===c.x&&p.y===c.y;
+  }
+  function fieldScene99(){
+    return !!(G&&joined99()&&!G.flying&&!G.sailing&&
+      (G.map==="field"||MT99.indexOf(G.map)>=0)&&
+      (mode==="field"||mode==="event"));
+  }
+  function syncParked99(){
+    if(!joined99()) return;
+    if(G.shipPos&&!isCorner99(G.shipPos)){
+      parked99={x:G.shipPos.x,y:G.shipPos.y};
+    }else if(!parked99){
+      /* a V93-era save/render left shipPos in the far corner:
+         Ordo stands beside the party, as V93's load did */
+      parked99={x:G.x,y:G.y};
+    }
+  }
+
+  /* Intercept the scale-2.1 dragon drawing used by both the parked
+     dragon (base render, at shipPos) and the V93 follower (after
+     render, beside the party). V93 parks shipPos in the far corner
+     before the base render, so the parked call arrives far
+     off-screen: redraw it at the real parked tile instead (keeping
+     the original layering, before NPCs/player). The follower call
+     arrives on-screen beside the party: drop it. Flying (2.3),
+     imprisoned fallback (2.6) and NPC dragons are untouched. */
+  var _ddt99=drawDragonTo;
+  drawDragonTo=function(g,x,y,u,frame,alpha,dir){
+    try{
+      if(u===2.1&&fieldScene99()){
+        if(summon99) return true; /* parked figure is airborne now */
+        if(G.map==="field"&&parked99&&
+           (x>VW+200||x<-260||y>VH+200||y<-260)){
+          var sx=parked99.x*TILE-camX, sy=parked99.y*TILE-camY;
+          return _ddt99(g,sx-8,sy-2,2.1,(Date.now()/450|0)%4,1,"down");
+        }
+        return true; /* follower: not drawn */
+      }
+    }catch(_){}
+    return _ddt99.apply(this,arguments);
+  };
+
+  var summon99=null;
+  var _render99=render;
+  render=function(){
+    try{ if(fieldScene99()) syncParked99(); }catch(_){}
+    var r=_render99();
+    try{
+      if(summon99&&G.map==="field"){
+        var sx=summon99.x-camX, sy=summon99.y-camY;
+        ctx.save(); ctx.fillStyle="rgba(0,0,0,.28)";
+        ctx.beginPath();
+        ctx.ellipse(sx+16,sy+30,20*summon99.sc/2.1,5.5,0,0,7); ctx.fill();
+        ctx.restore();
+        drawDragonTo(ctx,sx-8,sy-2-summon99.alt,summon99.sc,
+          (Date.now()/140|0)%4,1,summon99.dir);
+      }
+    }catch(_){}
+    try{
+      /* V93 moved shipPos to the far corner during the render;
+         restore the real parked tile so boarding, the menu and
+         saves all see Ordo standing where he was left. */
+      if(joined99()&&G.map==="field"&&parked99&&isCorner99(G.shipPos)){
+        G.shipPos={x:parked99.x,y:parked99.y};
+      }
+    }catch(_){}
+    return r;
+  };
+
+  var _load99=loadData;
+  loadData=function(d){
+    /* V93's load puts shipPos beside the party; remember the saved
+       parked tile first so Ordo stays where he was left */
+    var saved=(d&&d.shipPos&&!isCorner99(d.shipPos))?
+      {x:d.shipPos.x,y:d.shipPos.y}:null;
+    if(saved){
+      try{
+        var c=tileAt(MAPS.field,saved.x,saved.y);
+        if(c==="W"||(typeof BLOCKED!=="undefined"&&BLOCKED.has(c))) saved=null;
+      }catch(_){}
+    }
+    var r=_load99(d);
+    try{
+      parked99=null;
+      if(joined99()){
+        if(saved){ parked99=saved; G.shipPos={x:saved.x,y:saved.y}; }
+        else if(G.shipPos&&!isCorner99(G.shipPos)) parked99={x:G.shipPos.x,y:G.shipPos.y};
+        else if(G.map==="field"){ parked99={x:G.x,y:G.y}; G.shipPos={x:G.x,y:G.y}; }
+      }
+    }catch(_){}
+    return r;
+  };
+
+
+  /* ---- summon: Ordo flies in from where he was parked ---- */
+  var _listMenu99=listMenu;
+  listMenu=function(el,items,opts){
+    try{
+      if(Array.isArray(items)){
+        items=items.map(function(it){
+          if(it&&it.label==="ドラゴンに乗る"&&it.dis){
+            return {label:it.label,sub:it.sub,dis:false};
+          }
+          return it;
+        });
+      }
+    }catch(_){}
+    return _listMenu99(el,items,opts);
+  };
+  var _board99=boardShip;
+  boardShip=async function(){
+    try{
+      if(summon99) return;
+      if(!joined99()||G.flying||G.sailing||G.map!=="field"||mode==="battle"){
+        return _board99();
+      }
+      syncParked99();
+      var from=parked99||G.shipPos||{x:G.x,y:G.y};
+      var distT=Math.hypot(from.x-G.x,from.y-G.y);
+      if(distT<0.5) return _board99(); /* already standing on him */
+      var prevMode=mode;
+      mode="event"; menuOpen=false;
+      try{ toast("オルドを呼んだ！"); AU.se("roar"); }catch(_){}
+      var ex=px, ey=py;
+      /* start at the parked tile, clamped to just off-screen so the
+         approach is visible even from across the world */
+      var sx=Math.max(ex-VW*0.78,Math.min(ex+VW*0.78,from.x*TILE));
+      var sy=Math.max(ey-VH*0.78,Math.min(ey+VH*0.78,from.y*TILE));
+      var dist=Math.hypot(ex-sx,ey-sy);
+      var dur=distT<=1.6?480:Math.max(900,Math.min(2800,dist/ (9*TILE) *1000));
+      var dir=(Math.abs(ex-sx)>=Math.abs(ey-sy))?
+        (ex>=sx?"right":"left"):(ey>=sy?"down":"up");
+      summon99={x:sx,y:sy,alt:0,sc:2.1,dir:dir};
+      var skipped=false;
+      var onSkip=function(){ skipped=true; };
+      try{
+        window.addEventListener("pointerdown",onSkip);
+        window.addEventListener("keydown",onSkip);
+      }catch(_){}
+      await new Promise(function(res){
+        var t0=performance.now();
+        (function fr(now){
+          var t=(typeof now==="number"?now:performance.now())-t0;
+          var k=skipped?1:Math.min(1,t/dur);
+          var e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+          summon99.x=sx+(ex-sx)*e;
+          summon99.y=sy+(ey-sy)*e;
+          summon99.alt=Math.sin(k*Math.PI)*44;
+          summon99.sc=2.1+Math.sin(k*Math.PI)*0.45;
+          render();
+          if(k<1) requestAnimationFrame(fr); else res();
+        })(t0);
+      });
+      try{
+        window.removeEventListener("pointerdown",onSkip);
+        window.removeEventListener("keydown",onSkip);
+      }catch(_){}
+      summon99=null;
+      parked99={x:G.x,y:G.y};
+      G.shipPos={x:G.x,y:G.y};
+      mode=(prevMode==="event")?"field":prevMode;
+      return _board99(); /* sets flying + arrival toast */
+    }catch(_){
+      summon99=null;
+      try{ if(mode==="event") mode="field"; }catch(__){}
+      return _board99();
+    }
+  };
+
+  /* ================= battle: no ally dragon figure ================= */
+  function makeSprite99(stops){
+    var c=document.createElement("canvas"); c.width=c.height=64;
+    var g=c.getContext("2d");
+    var gr=g.createRadialGradient(32,32,2,32,32,31);
+    for(var i=0;i<stops.length;i++) gr.addColorStop(stops[i][0],stops[i][1]);
+    g.fillStyle=gr; g.fillRect(0,0,64,64);
+    return c;
+  }
+  var SPR99=null;
+  function sprites99(){
+    if(SPR99) return SPR99;
+    SPR99={
+      core:makeSprite99([[0,"rgba(255,255,240,1)"],[0.35,"rgba(255,224,130,.85)"],[1,"rgba(255,180,60,0)"]]),
+      mid:makeSprite99([[0,"rgba(255,190,90,.95)"],[0.45,"rgba(255,122,40,.75)"],[1,"rgba(230,70,20,0)"]]),
+      outer:makeSprite99([[0,"rgba(255,110,40,.8)"],[0.5,"rgba(210,50,20,.55)"],[1,"rgba(140,20,10,0)"]]),
+      smoke:makeSprite99([[0,"rgba(60,55,60,.5)"],[0.6,"rgba(50,45,50,.28)"],[1,"rgba(40,38,42,0)"]]),
+      wind:makeSprite99([[0,"rgba(235,250,255,.85)"],[0.5,"rgba(190,230,250,.45)"],[1,"rgba(160,210,240,0)"]])
+    };
+    return SPR99;
+  }
+  var parts99=[], last99=0, emitAcc99=0;
+  function emit99(spr,x,y,vx,vy,life,size,grow,add){
+    if(parts99.length>520) return;
+    parts99.push({spr:spr,x:x,y:y,vx:vx,vy:vy,t:0,life:life,
+      size:size,grow:grow,add:add});
+  }
+  function spawnBreath99(st,dt,inten){
+    var S=sprites99();
+    emitAcc99+=dt*380*inten;
+    while(emitAcc99>=1){
+      emitAcc99-=1;
+      var sp=300+Math.random()*220;
+      var spread=(Math.random()+Math.random()-1)*0.30;
+      var r=Math.random();
+      emit99(r<0.16?S.core:(r<0.62?S.mid:S.outer),
+        st.ox+(Math.random()-0.5)*8, st.oy+(Math.random()-0.5)*10,
+        -Math.cos(spread)*sp, Math.sin(spread)*sp+(118-st.oy)*0.55,
+        0.5+Math.random()*0.55, 12+Math.random()*16, 44+Math.random()*52, true);
+      if(Math.random()<0.16){ /* embers */
+        emit99(S.core,st.ox,st.oy,
+          -(340+Math.random()*260),(Math.random()-0.6)*130,
+          0.7+Math.random()*0.6,3+Math.random()*3,0,true);
+      }
+      if(Math.random()<0.10){ /* smoke riding the top of the jet */
+        emit99(S.smoke,st.ox-120-Math.random()*220,st.oy-24-Math.random()*30,
+          -(90+Math.random()*80),-26-Math.random()*22,
+          0.9+Math.random()*0.7,20+Math.random()*18,34,false);
+      }
+    }
+  }
+  function spawnWind99(st,dt){
+    var S=sprites99();
+    emitAcc99+=dt*300;
+    while(emitAcc99>=1){
+      emitAcc99-=1;
+      emit99(S.wind,
+        st.ox+(Math.random()-0.5)*16, st.oy-64+(Math.random()-0.5)*96,
+        -(380+Math.random()*260),(Math.random()-0.5)*36,
+        0.55+Math.random()*0.4, 16+Math.random()*22, 30,true);
+    }
+  }
+  function drawParts99(st,now){
+    var dt=last99?Math.min(0.05,(now-last99)/1000):0.016;
+    last99=now;
+    if(st){
+      var t=now-st.t0;
+      if(st.mode==="breath"&&t>=350&&t<1250){
+        var inten=Math.min(1,(t-350)/180)*(t>1080?Math.max(0.25,1-(t-1080)/170):1);
+        spawnBreath99(st,dt,inten);
+      }else if(st.mode==="flap"&&t<950){
+        spawnWind99(st,dt);
+      }
+    }
+    if(!parts99.length) return;
+    var keep=[];
+    for(var i=0;i<parts99.length;i++){
+      var p=parts99[i];
+      p.t+=dt;
+      if(p.t>=p.life) continue;
+      var drag=Math.pow(0.32,dt);
+      p.vx*=drag; p.vy=p.vy*drag-14*dt; /* slight buoyancy */
+      p.x+=p.vx*dt+Math.sin((now/90)+i)*0.7;
+      p.y+=p.vy*dt;
+      p.size+=p.grow*dt;
+      keep.push(p);
+      var a=1-p.t/p.life;
+      ctx.save();
+      ctx.globalCompositeOperation=p.add?"lighter":"source-over";
+      ctx.globalAlpha=Math.min(1,a*(p.add?1.05:1.4));
+      ctx.drawImage(p.spr,p.x-p.size/2,p.y-p.size/2,p.size,p.size);
+      ctx.restore();
+    }
+    parts99=keep;
+    /* skill name label above Sora */
+    if(st&&st.label&&now-st.label.t0<950){
+      var la=now-st.label.t0<750?1:Math.max(0,1-(now-st.label.t0-750)/200);
+      ctx.save(); ctx.globalAlpha=la;
+      ctx.font="bold 19px 'DotGothic16',sans-serif"; ctx.textAlign="center";
+      ctx.fillStyle="#000"; ctx.fillText(st.label.name,301,49);
+      ctx.fillStyle=st.label.color; ctx.fillText(st.label.name,300,48);
+      ctx.restore(); ctx.textAlign="left";
+    }
+  }
+
+  var _db99=drawBattle;
+  drawBattle=function(){
+    var _dds=drawDragonSheet;
+    var _ell=ctx.ellipse;
+    /* suppress the V87 ally dragon (sheet + ground shadow) in battle;
+       enemy dragons use enemyCanvas, not drawDragonSheet */
+    drawDragonSheet=function(){ return true; };
+    ctx.ellipse=function(x,y,rx,ry){
+      if(rx===44&&ry===8) return; /* V87 ally-dragon shadow */
+      return _ell.apply(ctx,arguments);
+    };
+    try{ _db99(); }
+    finally{ drawDragonSheet=_dds; ctx.ellipse=_ell; }
+    try{
+      var st=(B&&B.d99)?B.d99:null;
+      if(st||parts99.length) drawParts99(st,performance.now());
+      else last99=performance.now();
+    }catch(_){}
+  };
+
+  /* Sora's dragon skills, same MP/damage, effects from her side */
+  async function skill99(u,sid){
+    var sk=SKILLS[sid];
+    if(u.mp<sk.mp){ try{ toast("MPが足りない"); }catch(_){} if(B) B.ready.unshift(u); return false; }
+    u.mp-=sk.mp; u.gauge=0;
+    if(!B) return false;
+    B.animating=true;
+    var lv=(G.chars[u.id]&&G.chars[u.id].lv)||1;
+    var pow=sk.pow+lv*2;
+    var ox=(u.x||384)+6, oy=(u.y||204)+16;
+    try{
+      if(sid==="ryuibuki"){
+        bmsg("ソラの 炎のブレス！");
+        try{ AU.se("roar"); }catch(_){}
+        B.d99={mode:"breath",t0:performance.now(),ox:ox,oy:oy,
+          label:{name:"炎のブレス",color:"#ffb35a",t0:performance.now()}};
+        await wait(620);
+        if(B){
+          try{ AU.se("boom"); }catch(_){}
+          shake(6);
+          aliveEnemies().slice().forEach(function(t){
+            burst(t.x+40,t.y+40,"#ff7a3a",16);
+            burst(t.x+40,t.y+40,"#fff3b0",8);
+            magicDamage(u,t,pow,"fire");
+          });
+          drawBStatus();
+        }
+        await wait(980);
+      }else{
+        bmsg("ソラの はばたき！");
+        try{ AU.se("roar"); }catch(_){}
+        B.d99={mode:"flap",t0:performance.now(),ox:ox,oy:oy,
+          label:{name:"はばたき",color:"#dff4ff",t0:performance.now()}};
+        await wait(560);
+        if(B){
+          try{ AU.se("boom"); }catch(_){}
+          shake(7);
+          aliveEnemies().slice().forEach(function(t){
+            burst(t.x+40,t.y+40,"#dff4ff",14);
+            magicDamage(u,t,pow,"none");
+          });
+          drawBStatus();
+        }
+        await wait(760);
+      }
+    }catch(_){}
+    finally{
+      if(B){ B.d99=null; B.animating=false;
+        try{ drawBStatus(); }catch(_){} checkEnd(); }
+    }
+    return true;
+  }
+  var _useSkill99=useSkill;
+  useSkill=async function(u,sid){
+    if(u&&u.id==="gear"&&(sid==="ryuibuki"||sid==="ororoar")&&joined99()&&B){
+      return skill99(u,sid);
+    }
+    return _useSkill99(u,sid);
+  };
+
+  window.__V99={
+    parked:function(){ return parked99; },
+    parts:function(){ return parts99.length; },
+    summon:function(){ return summon99; }
   };
 })();
 
