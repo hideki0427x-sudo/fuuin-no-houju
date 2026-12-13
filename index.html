@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD120="v120-20261212";
-  /* BUILD51="v120-20261212" BUILD52="v120-20261212" BUILD53="v120-20261212" BUILD54="v120-20261212" BUILD55="v120-20261212" BUILD56="v120-20261212" */
+  const BUILD121="v121-20261212";
+  /* BUILD51="v121-20261212" BUILD52="v121-20261212" BUILD53="v121-20261212" BUILD54="v121-20261212" BUILD55="v121-20261212" BUILD56="v121-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd120");
+      const done=sessionStorage.getItem("upd121");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD120){ sessionStorage.setItem("upd120","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD121){ sessionStorage.setItem("upd121","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD120;
+    lab.textContent=BUILD121;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -22408,6 +22408,259 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   }
 
   window.__V120={ audioStats:function(){ return stats120; } };
+})();
+
+/* ===== V121: MP3 cuts out MID-TRACK on iPhone (all tracks) =====
+   User: 「やはり途切れます。mp3音源全て」→「曲の途中」.
+
+   Measured facts: all 8 tracks are ordinary MP3, 96kbps / 44.1kHz /
+   stereo, 100-196s, 1.2-2.4MB each (13.9MB total). Nothing exotic
+   in the files. V120 fixed the 4 wrong-MIME tracks, yet playback
+   still dies mid-song on the device.
+
+   Why the old architecture stalls mid-track on iOS:
+   1. Every track played from a giant data: URI (1.6-3.1M base64
+      chars). iOS Safari/WKWebView media pipeline handles huge
+      data-URI media poorly: it cannot range/seek/stream it like a
+      real resource, buffers unpredictably, and under the memory
+      pressure of this 76MB page the decoder silently stalls —
+      currentTime freezes, no error/ended (already observed in the
+      V73 notes for the Documents WKWebView).
+   2. EIGHT Audio elements were retained forever (one per track),
+      and unlockAll() primed (muted-played) ALL of them on every
+      first gesture, so up to 8 decoders/buffers of data-URI media
+      competed for memory. iOS stops/evicts media under pressure.
+   3. Two watchdogs (V73 1s + V118 700ms) plus pause/stalled/waiting
+      handlers constantly poked the elements: pausing "competing"
+      elements, play() retries, and _mp3Recover reloads that reset
+      src to the giant data URI and re-decoded ~2MB mid-song —
+      recovery churn that itself causes audible cut-outs.
+
+   New architecture (single shared playback engine):
+   - ONE Audio element for all MP3 BGM, appended to the DOM (not
+     GC-able), gesture-unlocked once and reused forever, so iOS
+     never needs a new gesture for a track switch.
+   - The current track only is converted from base64 to a Blob and
+     played via a blob: URL — a real seekable resource the media
+     pipeline streams/decodes reliably, instead of a data URI.
+     The previous track's blob URL is revoked on switch, so only
+     ~1 track (<=2.4MB) of media is resident, not 8.
+   - Old per-track elements are paused, src-released and dropped;
+     AU._els is emptied so the V73/V118 watchdogs become no-ops
+     for MP3 and can no longer interfere mid-track.
+   - unlockAll no longer primes 8 elements; it only resumes the
+     SE AudioContext and ensures the current track.
+   - One gentle 1s monitor: ended -> loop restart; unexpected
+     pause -> play() same position; currentTime frozen 4s ->
+     play() nudge; frozen 8s -> reload same blob src at the same
+     position on the SAME element (rate-limited). No element
+     rebuilds, no competing-element pauses.
+   - Track positions are remembered per track (returning to a
+     track resumes where it left off, as before); battle/boss/
+     ending restarts still start at 0 via _mp3Restart.
+   - Fallback: if Blob/object-URL is unavailable, the same single
+     element plays the (MIME-corrected) data URI.
+   Chiptune songs, volume (0.65), BGM OFF, ending loop and the
+   save format are untouched. */
+(function(){
+  "use strict";
+  if(typeof AU==="undefined"||typeof MP3_BGM==="undefined") return;
+  var stats121={switches:0,blobs:0,revokes:0,plays:0,playRejects:0,
+    pauseRecoveries:0,stallNudges:0,reloads:0,endedLoops:0,fallback:0};
+  var el121=null, loaded121=null, blobUrl121=null, pendingSeek121=null;
+  var pos121={}, lastT121=null, frozen121=0, lastReload121=0;
+
+  function dataUri121(track){
+    var u=MP3_BGM[track]||"";
+    if(u.indexOf("data:application/octet-stream;base64,")===0)
+      u="data:audio/mpeg;base64,"+u.slice("data:application/octet-stream;base64,".length);
+    return u;
+  }
+  function blobUrlFor121(track){
+    try{
+      var u=dataUri121(track), comma=u.indexOf(",");
+      if(comma<0) return null;
+      var b64=u.slice(comma+1), bin=atob(b64), len=bin.length;
+      var bytes=new Uint8Array(len);
+      for(var i=0;i<len;i++) bytes[i]=bin.charCodeAt(i);
+      var url=URL.createObjectURL(new Blob([bytes],{type:"audio/mpeg"}));
+      stats121.blobs++;
+      return url;
+    }catch(_){ return null; }
+  }
+  function ensureEl121(){
+    if(el121) return el121;
+    el121=new Audio();
+    el121.loop=true; el121.preload="auto"; el121.volume=0.65;
+    el121.setAttribute("playsinline","");
+    el121.style.display="none";
+    try{ document.body.appendChild(el121); }catch(_){}
+    el121.addEventListener("ended",function(){
+      if(!AU.bgmOn||!AU._track||loaded121!==AU._track) return;
+      stats121.endedLoops++;
+      try{ el121.currentTime=0; }catch(_){}
+      play121();
+    });
+    el121.addEventListener("error",function(){
+      if(AU.bgmOn&&AU._track&&loaded121===AU._track) reload121("error");
+    });
+    el121.addEventListener("loadedmetadata",function(){
+      if(pendingSeek121!=null){
+        var t=pendingSeek121; pendingSeek121=null;
+        try{ if(t>0&&isFinite(el121.duration)&&t<el121.duration-0.3)
+          el121.currentTime=t; }catch(_){}
+      }
+    });
+    return el121;
+  }
+  function play121(){
+    if(!el121) return;
+    el121.muted=false; el121.loop=true;
+    if(el121.volume!==0.65) el121.volume=0.65;
+    if(el121.paused){
+      stats121.plays++;
+      var p=el121.play();
+      if(p&&p.catch) p.catch(function(){ stats121.playRejects++; });
+    }
+  }
+  function loadTrack121(track,restart){
+    var a=ensureEl121();
+    if(loaded121===track&&a.src){
+      if(restart){ pendingSeek121=null;
+        try{ a.currentTime=0; }catch(_){ pendingSeek121=0; } }
+      return a;
+    }
+    /* remember where the outgoing track stopped */
+    if(loaded121&&loaded121!==track){
+      try{ pos121[loaded121]=a.currentTime||0; }catch(_){}
+    }
+    var oldUrl=blobUrl121;
+    var url=blobUrlFor121(track);
+    if(url){ blobUrl121=url; a.src=url; }
+    else{ stats121.fallback++; blobUrl121=null; a.src=dataUri121(track); }
+    loaded121=track; stats121.switches++;
+    a.loop=true; a.preload="auto"; a.volume=0.65; a.muted=false;
+    pendingSeek121=restart?0:(pos121[track]||0);
+    if(pendingSeek121===0){ try{ a.currentTime=0; }catch(_){} }
+    try{ a.load(); }catch(_){}
+    if(oldUrl){ stats121.revokes++;
+      setTimeout(function(){ try{ URL.revokeObjectURL(oldUrl); }catch(_){} },1000); }
+    lastT121=null; frozen121=0;
+    return a;
+  }
+  function reload121(reason){
+    var now=performance.now();
+    if(now-lastReload121<8000) return;
+    if(!AU._track||loaded121!==AU._track) return;
+    lastReload121=now; stats121.reloads++;
+    var a=ensureEl121(), t=0;
+    try{ t=a.currentTime||0; }catch(_){}
+    /* same element, same blob resource, same position */
+    var src=a.src;
+    try{ a.pause(); }catch(_){}
+    a.src=src; a.loop=true; a.volume=0.65; a.muted=false;
+    pendingSeek121=t;
+    try{ a.load(); }catch(_){}
+    if(AU.bgmOn) play121();
+    lastT121=null; frozen121=0;
+  }
+
+  /* retire the 8 retained data-URI elements and their decoders */
+  try{
+    var curTrack=AU._track, curPos=0;
+    if(AU._els){
+      for(var k in AU._els){
+        var old=AU._els[k];
+        if(!old) continue;
+        if(k===curTrack){ try{ curPos=old.currentTime||0; }catch(_){} }
+        try{ old.pause(); old.removeAttribute("src"); old.load(); }catch(_){}
+      }
+    }
+    AU._els={}; /* V73/V118 MP3 watchdogs now find nothing to poke */
+    if(curTrack&&MP3_BGM[curTrack]){
+      pos121[curTrack]=curPos;
+      loadTrack121(curTrack,false);
+      if(AU.bgmOn) play121();
+    }
+  }catch(_){}
+
+  AU._mp3El=function(track){ return loadTrack121(track,false); };
+  AU._mp3Ensure=function(track){
+    if(!track||!MP3_BGM[track]) return;
+    loadTrack121(track,false);
+    if(AU.bgmOn) play121();
+  };
+  AU._mp3Restart=function(track){
+    if(!track||!MP3_BGM[track]) return;
+    loadTrack121(track,true);
+    if(AU.bgmOn) play121();
+  };
+  AU._mp3PauseAll=function(except){
+    if(el121&&except!==loaded121){ try{ el121.pause(); }catch(_){} }
+  };
+  AU._mp3Recover=function(track){
+    if(track===AU._track) reload121("recover-call");
+  };
+  /* old watchdogs off; one gentle monitor below replaces them */
+  AU._watchStart=function(){};
+  AU._watchStop=function(){ lastT121=null; frozen121=0; };
+  AU._watchTick=function(){};
+  try{ if(AU._watch){ clearInterval(AU._watch); AU._watch=null; } }catch(_){}
+
+  /* gesture unlock: SE context + current track only. Priming all
+     8 tracks was part of the memory/decoder pile-up. */
+  AU.unlockAll=function(){
+    try{
+      if(AU.ctx&&AU.ctx.state!=="running"){
+        var rp=AU.ctx.resume(); if(rp&&rp.catch) rp.catch(function(){});
+      }
+      if(AU.bgmOn&&AU._track) AU._mp3Ensure(AU._track);
+    }catch(_){}
+  };
+
+  setInterval(function(){
+    try{
+      if(document.hidden) return;
+      if(AU.ctx&&AU.ctx.state!=="running"&&AU._unlocked){
+        var rp=AU.ctx.resume(); if(rp&&rp.catch) rp.catch(function(){});
+      }
+      if(!AU.bgmOn||!AU._track||loaded121!==AU._track||!el121) return;
+      if(el121.ended){
+        stats121.endedLoops++;
+        try{ el121.currentTime=0; }catch(_){}
+        play121(); lastT121=null; frozen121=0; return;
+      }
+      if(el121.paused){
+        /* intentional pauses clear _track or bgmOn first, so a
+           paused current track here is an interruption/stall */
+        stats121.pauseRecoveries++;
+        play121(); lastT121=null; frozen121=0; return;
+      }
+      var t=el121.currentTime;
+      if(lastT121!=null&&el121.readyState>=2&&Math.abs(t-lastT121)<0.05)
+        frozen121++;
+      else frozen121=0;
+      lastT121=t;
+      if(frozen121===4){ stats121.stallNudges++; play121(); }
+      else if(frozen121>=8){ frozen121=0; reload121("frozen"); }
+    }catch(_){}
+  },1000);
+
+  window.__V121={
+    audioStats:function(){ return stats121; },
+    state:function(){
+      return {loaded:loaded121,track:AU._track||null,
+        srcKind:el121?(el121.src.slice(0,5)==="blob:"?"blob":"data"):"none",
+        paused:el121?el121.paused:null,
+        t:el121?el121.currentTime:null,
+        dur:el121?el121.duration:null,
+        ready:el121?el121.readyState:null,
+        err:el121&&el121.error?el121.error.code:null,
+        elsCount:AU._els?Object.keys(AU._els).length:-1,
+        inDom:el121?document.body.contains(el121):false};
+    },
+    element:function(){ return el121; }
+  };
 })();
 
 </script>
