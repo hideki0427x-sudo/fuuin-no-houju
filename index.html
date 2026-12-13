@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD124="v124-20261212";
-  /* BUILD51="v124-20261212" BUILD52="v124-20261212" BUILD53="v124-20261212" BUILD54="v124-20261212" BUILD55="v124-20261212" BUILD56="v124-20261212" */
+  const BUILD125="v125-20261212";
+  /* BUILD51="v125-20261212" BUILD52="v125-20261212" BUILD53="v125-20261212" BUILD54="v125-20261212" BUILD55="v125-20261212" BUILD56="v125-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd124");
+      const done=sessionStorage.getItem("upd125");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD124){ sessionStorage.setItem("upd124","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD125){ sessionStorage.setItem("upd125","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD124;
+    lab.textContent=BUILD125;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -22995,6 +22995,47 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     toBlob:toBlob124,
     blobUrl:function(){ return blobUrl124; },
     rename:rename124
+  };
+})();
+
+
+/* ===== V125: protagonist "changes" when starting the game (again) =====
+   User 2026-12-14: 「RPGですが、最初始める時に主人公がかわります。」
+   V123 hid the duplicate dialogue portrait, but the opening still
+   showed a different protagonist: the title key visual and the
+   opening still (#titleKv / #openingKv, same 1280x548 illustration)
+   depict a boy in a hat with a red scarf, seen from behind,
+   overlooking the town with a dragon. He is not Yu: Yu on the map
+   (and in the new opening movie) has brown spiky hair, no hat, a
+   blue tunic and red scarf. Sequence was: hat boy (title) -> Yu
+   (movie) -> hat boy again (opening still) -> map Yu. That is the
+   protagonist changing.
+
+   Fix: crop both key visuals to the right-hand scenery (town,
+   mountains, dragon) so the hat boy is out of frame in both
+   orientations. The first protagonist the player sees is Yu in the
+   movie, then the same Yu walk sprite on the map through the
+   narration, his dialogue (portrait already hidden by V123) and
+   into free movement — one consistent protagonist, no swap.
+   Movie untouched. Save format unchanged. */
+(function(){
+  "use strict";
+  try{
+    var st125=document.createElement("style");
+    st125.textContent=
+      "#titleKv{object-position:100% 32%!important;}"+
+      "#openingKv img{object-position:100% 50%!important;}";
+    document.head.appendChild(st125);
+  }catch(_){}
+  window.__V125={
+    titlePos:function(){
+      var t=document.getElementById("titleKv");
+      return t?getComputedStyle(t).objectPosition:null;
+    },
+    openingPos:function(){
+      var o=document.querySelector("#openingKv img");
+      return o?getComputedStyle(o).objectPosition:null;
+    }
   };
 })();
 
