@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD96="v96-20261212";
-  /* BUILD51="v96-20261212" BUILD52="v96-20261212" BUILD53="v96-20261212" BUILD54="v96-20261212" BUILD55="v96-20261212" BUILD56="v96-20261212" */
+  const BUILD97="v97-20261212";
+  /* BUILD51="v97-20261212" BUILD52="v97-20261212" BUILD53="v97-20261212" BUILD54="v97-20261212" BUILD55="v97-20261212" BUILD56="v97-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd96");
+      const done=sessionStorage.getItem("upd97");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD96){ sessionStorage.setItem("upd96","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD97){ sessionStorage.setItem("upd97","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD96;
+    lab.textContent=BUILD97;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -15776,6 +15776,152 @@ function guardParty78(){
       },100);
     });
   };
+})();
+
+</script>
+<script>
+/* ===== V97: HP/MP are always integers (no decimal display) =====
+   User report: 「戦闘中にダメージを受けた後にシオンの全体回復魔法を
+   使いましたが、小数点表示してます。」
+   Root cause: battle healAll computed sk.pow+u.mag*1.6 without rounding
+   (the field version rounds), so healUnit added a fractional amount
+   (e.g. 213.4) and both the floating number and u.hp became decimal
+   (556.4/643 in the status bar). Audit: every other HP/MP mutation
+   already rounds (hurtUnit, revive, level-up, items, pray, meditation);
+   healAll was the only fractional source. This block rounds at every
+   boundary anyway — heal/damage amounts, floating numbers, battle
+   status display, and loaded saves — so no path can show decimals.
+   Save format unchanged. */
+(function(){
+  "use strict";
+  function clamp97(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+
+  /* one battle unit (party or enemy) */
+  function fixUnit97(u){
+    if(!u||typeof u!=="object") return;
+    if(isFinite(u.maxhp)) u.maxhp=Math.max(1,Math.round(u.maxhp));
+    if(isFinite(u.maxmp)) u.maxmp=Math.max(0,Math.round(u.maxmp));
+    if(isFinite(u.hp)){
+      var alive97=!u.dead&&u.hp>0;
+      u.hp=Math.round(u.hp);
+      if(!alive97) u.hp=0;
+      else u.hp=isFinite(u.maxhp)?clamp97(u.hp,1,u.maxhp):Math.max(1,u.hp);
+    }
+    if(isFinite(u.mp)){
+      u.mp=Math.round(u.mp);
+      u.mp=isFinite(u.maxmp)?clamp97(u.mp,0,u.maxmp):Math.max(0,u.mp);
+    }
+  }
+
+  /* persistent party state (saves written by older versions may carry
+     fractional HP/MP from the healAll bug) */
+  function fixChars97(){
+    try{
+      if(typeof G==="undefined"||!G||!G.chars) return;
+      for(var id in G.chars){
+        var c=G.chars[id];
+        if(!c||typeof c!=="object") continue;
+        var mh,mm;
+        try{ mh=maxHp(id); }catch(_){}
+        try{ mm=maxMp(id); }catch(_){}
+        if(isFinite(c.hp)){
+          var alive97=c.hp>0;
+          c.hp=Math.round(c.hp);
+          if(!alive97) c.hp=0;
+          else c.hp=isFinite(mh)?clamp97(c.hp,1,mh):Math.max(1,c.hp);
+        }
+        if(isFinite(c.mp)){
+          c.mp=Math.round(c.mp);
+          c.mp=isFinite(mm)?clamp97(c.mp,0,mm):Math.max(0,c.mp);
+        }
+      }
+    }catch(_){}
+  }
+
+  function fixBattle97(){
+    try{
+      if(typeof B!=="undefined"&&B){
+        (B.party||[]).forEach(fixUnit97);
+        (B.enemies||[]).forEach(fixUnit97);
+      }
+    }catch(_){}
+  }
+  window.__V97={fixUnit:fixUnit97,fixChars:fixChars97,fixBattle:fixBattle97};
+
+  /* heal: round the amount (fixes healAll's pow+mag*1.6) and the result */
+  var _heal97=healUnit;
+  healUnit=function(u,amt){
+    amt=isFinite(amt)?Math.max(0,Math.round(amt)):0;
+    fixUnit97(u);
+    var r=_heal97(u,amt);
+    fixUnit97(u);
+    return r;
+  };
+
+  /* damage: already rounded inside, keep the boundary integer too */
+  var _hurt97=hurtUnit;
+  hurtUnit=function(u,dmg,label,noAnim){
+    dmg=isFinite(dmg)?Math.max(1,Math.round(dmg)):1;
+    fixUnit97(u);
+    var r=_hurt97(u,dmg,label,noAnim);
+    fixUnit97(u);
+    return isFinite(r)?Math.round(r):r;
+  };
+
+  /* floating numbers: never show a decimal */
+  var _adn97=addDmgNum;
+  addDmgNum=function(u,val,color){
+    if(typeof val==="number"&&isFinite(val)) val=Math.round(val);
+    else if(typeof val==="string"){
+      var m=val.match(/^([+-]?)(\d+\.\d+)$/);
+      if(m) val=m[1]+Math.round(parseFloat(m[2]));
+    }
+    return _adn97(u,val,color);
+  };
+
+  /* battle status bar: sanitize before drawing */
+  var _dbs97=drawBStatus;
+  drawBStatus=function(){
+    fixBattle97();
+    return _dbs97.apply(this,arguments);
+  };
+
+  /* saves / field / battle entry: fractional HP/MP from older saves
+     are rounded and clamped on load and on every field render */
+  var _load97=loadData;
+  loadData=function(d){
+    /* pre-round the raw save so an alive member at hp 0.4 is not
+       rounded down to dead by the older sanitize pass */
+    try{
+      if(d&&d.chars) for(var id in d.chars){
+        var c=d.chars[id];
+        if(!c||typeof c!=="object") continue;
+        if(isFinite(c.hp)) c.hp=c.hp>0?Math.max(1,Math.round(c.hp)):0;
+        if(isFinite(c.mp)) c.mp=Math.max(0,Math.round(c.mp));
+      }
+    }catch(_){}
+    var r=_load97(d);
+    fixChars97();
+    return r;
+  };
+  var _render97=render;
+  render=function(){
+    fixChars97();
+    fixBattle97();
+    return _render97.apply(this,arguments);
+  };
+  try{
+    var _sb97=startBattle;
+    startBattle=function(){
+      fixChars97();
+      var r=_sb97.apply(this,arguments);
+      fixBattle97();
+      return r;
+    };
+  }catch(_){}
+
+  fixChars97();
+  fixBattle97();
 })();
 
 </script>
