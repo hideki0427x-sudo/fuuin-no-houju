@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD97="v97-20261212";
-  /* BUILD51="v97-20261212" BUILD52="v97-20261212" BUILD53="v97-20261212" BUILD54="v97-20261212" BUILD55="v97-20261212" BUILD56="v97-20261212" */
+  const BUILD98="v98-20261212";
+  /* BUILD51="v98-20261212" BUILD52="v98-20261212" BUILD53="v98-20261212" BUILD54="v98-20261212" BUILD55="v98-20261212" BUILD56="v98-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd97");
+      const done=sessionStorage.getItem("upd98");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD97){ sessionStorage.setItem("upd97","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD98){ sessionStorage.setItem("upd98","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD97;
+    lab.textContent=BUILD98;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -15922,6 +15922,366 @@ function guardParty78(){
 
   fixChars97();
   fixBattle97();
+})();
+
+
+/* ===== V98: realistic flame breath (particle fire) =====
+   User request: 「炎のブレス良い感じですが、ファミコンっぽい
+   クオリティなので、リアル炎エフェクトに出来ますか？」
+   The V87 (ally Ordo) and V96 (enemy dragons) breaths drew flat
+   layered triangles plus 3x3 square particles. V98 suppresses those
+   flat shapes and replaces them with a pooled particle fire:
+     - soft irregular puff sprites (pre-rendered once), additive
+       blending, white-yellow core -> yellow -> orange -> deep red
+     - turbulent curl-like motion, drag, buoyancy as particles cool,
+       growth over life, dark smoke and flying embers
+     - a continuous flickering jet core from the mouth, heat glow
+       over the impact side, scorched-ground glow, inhale sparks
+       spiralling into the mouth before the blast
+   Timing, damage, MP and rotation are untouched. Particle counts
+   are capped and objects pooled (no per-frame allocation) for
+   iPhone performance. Save format unchanged. */
+(function(){
+  "use strict";
+
+  /* ---------- pre-rendered soft puff sprites ---------- */
+  function puff98(stops,seed){
+    var c=document.createElement("canvas"); c.width=c.height=96;
+    var g=c.getContext("2d");
+    var s=seed;
+    function rand(){ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }
+    /* several offset blobs -> irregular, non-circular puff */
+    for(var i=0;i<9;i++){
+      var a=rand()*6.283, d=(i===0?0:8+rand()*17);
+      var x=48+Math.cos(a)*d, y=48+Math.sin(a)*d*0.82;
+      var r=(i===0?44:20+rand()*20);
+      var gr=g.createRadialGradient(x,y,0,x,y,r);
+      for(var j=0;j<stops.length;j++) gr.addColorStop(stops[j][0],stops[j][1]);
+      g.fillStyle=gr;
+      g.beginPath(); g.arc(x,y,r,0,6.283); g.fill();
+    }
+    return c;
+  }
+  var SPR98=null;
+  function sprites98(){
+    if(SPR98) return SPR98;
+    SPR98={
+      core:  puff98([[0,"rgba(255,250,220,0.88)"],[0.25,"rgba(255,226,150,0.62)"],
+                     [0.55,"rgba(255,180,80,0.30)"],[1,"rgba(255,140,50,0)"]],12345),
+      yellow:puff98([[0,"rgba(255,236,160,0.90)"],[0.3,"rgba(255,196,84,0.68)"],
+                     [0.65,"rgba(255,140,44,0.32)"],[1,"rgba(240,90,30,0)"]],23456),
+      orange:puff98([[0,"rgba(255,190,100,0.85)"],[0.3,"rgba(255,128,40,0.62)"],
+                     [0.65,"rgba(232,72,26,0.30)"],[1,"rgba(180,40,18,0)"]],34567),
+      red:   puff98([[0,"rgba(255,140,70,0.75)"],[0.35,"rgba(224,74,28,0.52)"],
+                     [0.7,"rgba(160,34,16,0.26)"],[1,"rgba(90,16,10,0)"]],45678),
+      smoke: puff98([[0,"rgba(46,42,44,0.55)"],[0.5,"rgba(40,38,40,0.34)"],
+                     [1,"rgba(36,34,36,0)"]],56789),
+      glow:  puff98([[0,"rgba(255,190,100,0.85)"],[0.4,"rgba(255,130,50,0.42)"],
+                     [1,"rgba(230,70,25,0)"]],67890)
+    };
+    return SPR98;
+  }
+
+  /* ---------- pooled particles ---------- */
+  var MAX98=520, pool98=[], alive98=0;
+  for(var i0=0;i0<MAX98;i0++)
+    pool98.push({x:0,y:0,vx:0,vy:0,age:0,life:1,size:10,grow:30,seed:0,type:0});
+  function emit98(type,x,y,vx,vy,life,size,grow){
+    if(alive98>=MAX98) return;
+    var p=pool98[alive98++];
+    p.type=type; p.x=x; p.y=y; p.vx=vx; p.vy=vy;
+    p.age=0; p.life=life; p.size=size; p.grow=grow;
+    p.seed=Math.random()*6.283;
+  }
+  /* type: 0 fire, 1 smoke, 2 ember, 3 inhale spark */
+
+  var last98=0, emitAcc98=0, smokeAcc98=0, emberAcc98=0, sparkAcc98=0;
+  var burstDone98=0, frameMs98=0, peak98=0, drawMax98=0;
+  window.__V98={
+    alive:function(){ return alive98; },
+    peak:function(){ return peak98; },
+    frameMs:function(){ return Math.round(frameMs98*100)/100; },
+    drawMax:function(){ return Math.round(drawMax98*10)/10; },
+    resetStats:function(){ peak98=0; drawMax98=0; }
+  };
+
+  function mouth98(src){
+    if(src.kind==="ally"){
+      /* V87 HOME87 {cx:218,by:164}; breath pose cx-16,by-18;
+         mouth = cx+64, by-72 (same anchor as the old cone) */
+      return {x:270,y:62,reach:520};
+    }
+    var e=src.unit, cv=null;
+    try{ cv=enemyCanvas(e.spr,null); }catch(_){}
+    var cw=(cv&&cv.width)||161, ch=(cv&&cv.height)||128;
+    var bw=e.boss?218:136, bh=e.boss?196:136;
+    var sc=Math.min(bw/cw,bh/ch);
+    var w=Math.round(cw*sc), h=Math.round(ch*sc);
+    var mx=e.x+w-34, my=e.y+Math.round(h*0.30);
+    return {x:mx,y:my,reach:VW-mx+60};
+  }
+  function breathSrc98(){
+    if(!B) return null;
+    if(B.d96&&B.d96.mode==="breath"&&B.d96.unit)
+      return {kind:"enemy",t0:B.d96.t0,unit:B.d96.unit};
+    if(B.d87&&B.d87.mode==="breath")
+      return {kind:"ally",t0:B.d87.t0,unit:null};
+    return null;
+  }
+
+  function spawnJet98(m,intensity,dt){
+    /* main fire stream: fast, narrow at the mouth, spreading out */
+    emitAcc98+=dt*400*intensity;
+    while(emitAcc98>=1){
+      emitAcc98-=1;
+      var sp=270+Math.random()*200;                 /* px/s to the right */
+      var spread=(Math.random()+Math.random()-1)*0.25;
+      emit98(0,
+        m.x+(Math.random()-0.5)*8,
+        m.y+(Math.random()-0.5)*10,
+        Math.cos(spread)*sp,
+        Math.sin(spread)*sp+12,
+        0.5+Math.random()*0.55,
+        13+Math.random()*17,
+        46+Math.random()*54);
+    }
+    /* slower, bigger rolling flames riding the stream */
+    smokeAcc98+=dt*46*intensity;
+    while(smokeAcc98>=1){
+      smokeAcc98-=1;
+      var d=Math.random()*Math.min(m.reach,430);
+      emit98(1,m.x+d*0.82,m.y+(Math.random()-0.5)*(26+d*0.34)-d*0.05,
+        46+Math.random()*60,-34-Math.random()*40,
+        0.9+Math.random()*0.9,30+Math.random()*30,52+Math.random()*40);
+    }
+    /* embers flung out of the stream */
+    emberAcc98+=dt*110*intensity;
+    while(emberAcc98>=1){
+      emberAcc98-=1;
+      emit98(2,m.x+Math.random()*Math.min(m.reach,360)*0.8,
+        m.y+(Math.random()-0.5)*70,
+        120+Math.random()*260,-60+Math.random()*130,
+        0.5+Math.random()*0.8,2.2+Math.random()*2.6,0);
+    }
+  }
+  function spawnInhale98(m,dt,p){
+    sparkAcc98+=dt*(60+150*p);
+    while(sparkAcc98>=1){
+      sparkAcc98-=1;
+      var a=Math.random()*6.283, r=54+Math.random()*70;
+      emit98(3,m.x+Math.cos(a)*r,m.y+Math.sin(a)*r*0.7,
+        -Math.cos(a)*(90+140*p),-Math.sin(a)*(64+100*p),
+        0.34+Math.random()*0.2,3+Math.random()*5,-4);
+    }
+  }
+  function spawnImpact98(src){
+    var targets=[];
+    try{
+      if(src.kind==="ally")
+        aliveEnemies().forEach(function(t){ targets.push({x:t.x+40,y:t.y+40}); });
+      else
+        aliveAllies().forEach(function(u){ targets.push({x:u.x+16,y:u.y+26}); });
+    }catch(_){}
+    targets.forEach(function(t){
+      for(var i=0;i<6;i++){
+        var a=Math.random()*6.283, sp=40+Math.random()*170;
+        emit98(0,t.x+(Math.random()-0.5)*26,t.y+(Math.random()-0.5)*30,
+          Math.cos(a)*sp,Math.sin(a)*sp-46,
+          0.4+Math.random()*0.45,11+Math.random()*14,38+Math.random()*30);
+        if(alive98>0) pool98[alive98-1].age=pool98[alive98-1].life*0.52;
+      }
+      for(var j=0;j<10;j++){
+        var a2=-Math.random()*3.14, sp2=90+Math.random()*220;
+        emit98(2,t.x,t.y,Math.cos(a2)*sp2,Math.sin(a2)*sp2,
+          0.6+Math.random()*0.7,2.4+Math.random()*2.6,0);
+      }
+    });
+  }
+
+  function update98(dt,now){
+    for(var i=alive98-1;i>=0;i--){
+      var p=pool98[i];
+      p.age+=dt;
+      if(p.age>=p.life){
+        alive98--;
+        var tmp=pool98[i]; pool98[i]=pool98[alive98]; pool98[alive98]=tmp;
+        continue;
+      }
+      var f=p.age/p.life;
+      if(p.type===0){            /* fire: drag, turbulence, buoyancy */
+        var drag=Math.exp(-2.5*dt);
+        p.vx*=drag; p.vy*=drag;
+        p.vx+=Math.sin(p.y*0.045+now*0.011+p.seed)*230*dt;
+        p.vy+=Math.cos(p.x*0.038-now*0.009+p.seed*1.7)*200*dt;
+        p.vy-=42*f*dt;                        /* slight rise as it cools */
+        p.vx+=64*dt;                          /* stream keeps pushing right */
+      }else if(p.type===1){      /* smoke drifts up and right */
+        p.vx*=Math.exp(-0.7*dt);
+        p.vy-=26*dt;
+        p.vx+=Math.sin(now*0.004+p.seed)*36*dt;
+      }else if(p.type===2){      /* embers: gravity + flicker */
+        p.vy+=330*dt;
+        p.vx*=Math.exp(-0.9*dt);
+      }else{                     /* inhale sparks spiral inward */
+        p.vx+=Math.sin(now*0.02+p.seed)*260*dt;
+        p.vy+=Math.cos(now*0.02+p.seed)*200*dt;
+      }
+      p.x+=p.vx*dt; p.y+=p.vy*dt;
+    }
+    if(alive98>peak98) peak98=alive98;
+  }
+
+  function draw98(src,now){
+    var spr=sprites98();
+    var m=src?mouth98(src):null;
+    var t=src?now-src.t0:0;
+    ctx.save();
+
+    /* heat glow over the impact side + scorched ground */
+    if(src&&t>=350&&t<1400){
+      var p=Math.min(1,(t-350)/240);
+      var fade=t>1150?Math.max(0,1-(t-1150)/250):1;
+      var flick=0.86+0.14*Math.sin(now*0.045)+0.07*Math.sin(now*0.13);
+      ctx.globalCompositeOperation="lighter";
+      ctx.globalAlpha=0.17*p*fade*flick;
+      var gw=Math.min(m.reach,460);
+      ctx.drawImage(spr.glow,m.x-30,m.y-118,gw+90,236);
+      /* ground scorch glow under the stream */
+      ctx.globalAlpha=0.20*p*fade*flick;
+      ctx.drawImage(spr.glow,m.x-10,206,gw,64);
+      ctx.globalAlpha=1;
+    }
+
+    /* smoke first (normal blending, behind the fire) */
+    ctx.globalCompositeOperation="source-over";
+    for(var i=0;i<alive98;i++){
+      var q=pool98[i];
+      if(q.type!==1) continue;
+      var fq=q.age/q.life, sq=q.size+q.grow*fq;
+      ctx.globalAlpha=0.34*Math.sin(Math.PI*Math.min(1,fq));
+      ctx.drawImage(spr.smoke,q.x-sq/2,q.y-sq/2,sq,sq);
+    }
+
+    /* dark orange underlay (normal blending) so the fire still
+       reads against bright daytime backgrounds */
+    ctx.globalCompositeOperation="source-over";
+    for(var u=0;u<alive98;u++){
+      var pu=pool98[u];
+      if(pu.type!==0) continue;
+      var fu=pu.age/pu.life;
+      if(fu<0.22) continue;
+      var su=(pu.size+pu.grow*fu)*1.18;
+      ctx.globalAlpha=0.34*Math.min(1,(1-fu)*1.8);
+      ctx.drawImage(fu<0.6?spr.orange:spr.red,pu.x-su/2,pu.y-su/2,su,su*0.9);
+    }
+    /* fire + embers + sparks, additive */
+    ctx.globalCompositeOperation="lighter";
+    /* continuous jet core: stretched soft blobs along the axis */
+    if(src&&t>=350&&t<1300){
+      var jp=Math.min(1,(t-350)/200);
+      var jfade=t>1120?Math.max(0,1-(t-1120)/180):1;
+      var reach=Math.min(m.reach,470)*jp;
+      for(var s=0;s<7;s++){
+        var fx=s/6, cx=m.x+reach*fx;
+        var cy=m.y+Math.sin(now*0.02+s*1.9)*7*fx-fx*16;
+        var w=70+140*fx, h=32+96*fx;
+        ctx.globalAlpha=(0.52-0.24*fx)*jfade*(0.9+0.1*Math.sin(now*0.06+s*2.4));
+        ctx.drawImage(fx<0.18?spr.core:(fx<0.55?spr.yellow:spr.orange),
+          cx-w/2,cy-h/2,w,h);
+      }
+      /* white-hot mouth flare */
+      ctx.globalAlpha=0.6*jfade;
+      var ms=54+10*Math.sin(now*0.09);
+      ctx.drawImage(spr.core,m.x-ms/2,m.y-ms/2,ms,ms);
+    }
+    if(src&&t<350){ /* inhale: growing glow at the mouth */
+      var ip=t/350, is=16+44*ip+6*Math.sin(now*0.08);
+      ctx.globalAlpha=0.35+0.55*ip;
+      ctx.drawImage(spr.core,m.x-is/2,m.y-is/2,is,is);
+    }
+    for(var k=0;k<alive98;k++){
+      var p2=pool98[k];
+      if(p2.type===1) continue;
+      var f=p2.age/p2.life;
+      if(p2.type===0){
+        var sz=p2.size+p2.grow*f;
+        var img=f<0.08?spr.core:(f<0.30?spr.yellow:(f<0.62?spr.orange:spr.red));
+        ctx.globalAlpha=Math.min(1,(1-f)*1.9)*0.58*(p2.x>VW-24?Math.max(0,(VW+16-p2.x)/40):1);
+        ctx.drawImage(img,p2.x-sz/2,p2.y-sz/2,sz,sz*0.9);
+      }else if(p2.type===2){
+        var tw=0.55+0.45*Math.sin(now*0.05+p2.seed*7);
+        ctx.globalAlpha=(1-f)*tw;
+        var es=p2.size*7;
+        ctx.drawImage(spr.core,p2.x-es/2,p2.y-es/2,es,es);
+      }else{
+        ctx.globalAlpha=(1-f)*0.9;
+        var ss=Math.max(4,p2.size*6*(1-f*0.6));
+        ctx.drawImage(spr.yellow,p2.x-ss/2,p2.y-ss/2,ss,ss);
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha=1;
+  }
+
+  /* ---- suppress the old flat cone / wash / inhale circles and the
+         square B.parts flames while a breath is running ---- */
+  var FLAT98=["rgba(224,58,42","rgba(255,122,58","rgba(255,185,90","rgba(255,243,176"];
+  var SQUARE98={"#ff7a3a":1,"#ffb35a":1,"#fff3b0":1,"#e03a2a":1};
+  var _db98=drawBattle;
+  drawBattle=function(){
+    var tStart=performance.now();
+    var src=breathSrc98();
+    if(src){
+      var _fill=ctx.fill, _fillRect=ctx.fillRect;
+      ctx.fill=function(){
+        var fs=ctx.fillStyle;
+        if(typeof fs==="string"){
+          for(var i=0;i<FLAT98.length;i++)
+            if(fs.indexOf(FLAT98[i])===0) return;
+          if(fs==="#ffb35a"||fs==="#fff3b0") return; /* old inhale circles */
+        }
+        return _fill.apply(ctx,arguments);
+      };
+      ctx.fillRect=function(x,y,w,h){
+        if(y===30&&h===245&&w>=180) return;          /* old flame wash */
+        return _fillRect.apply(ctx,arguments);
+      };
+      try{ _db98(); }
+      finally{ ctx.fill=_fill; ctx.fillRect=_fillRect; }
+      /* drop the square flame particles the old code just queued */
+      if(B&&B.parts) B.parts=B.parts.filter(function(p){ return !SQUARE98[p.color]; });
+    }else{
+      _db98();
+    }
+
+    /* particle fire (also lives on briefly after the mode ends) */
+    try{
+      var now=performance.now();
+      var dt=last98?Math.min(0.05,(now-last98)/1000):0.016;
+      last98=now;
+      if(src){
+        var t=now-src.t0;
+        var m=mouth98(src);
+        if(t<350) spawnInhale98(m,dt,t/350);
+        else if(t<1250){
+          var inten=Math.min(1,(t-350)/180)*(t>1080?Math.max(0.25,1-(t-1080)/170):1);
+          spawnJet98(m,inten,dt);
+        }
+        if(t>=620&&burstDone98!==src.t0){
+          burstDone98=src.t0;
+          spawnImpact98(src);
+          if(Math.random()<0.9) shake(3);
+        }
+      }
+      if(alive98||src){
+        update98(dt,now);
+        draw98(src,now);
+      }
+    }catch(_){}
+    var ms=performance.now()-tStart;
+    frameMs98=frameMs98?frameMs98*0.92+ms*0.08:ms;
+    if((src||alive98)&&ms>drawMax98) drawMax98=ms;
+  };
 })();
 
 </script>
