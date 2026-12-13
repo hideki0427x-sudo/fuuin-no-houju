@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD116="v116-20261212";
-  /* BUILD51="v116-20261212" BUILD52="v116-20261212" BUILD53="v116-20261212" BUILD54="v116-20261212" BUILD55="v116-20261212" BUILD56="v116-20261212" */
+  const BUILD117="v117-20261212";
+  /* BUILD51="v117-20261212" BUILD52="v117-20261212" BUILD53="v117-20261212" BUILD54="v117-20261212" BUILD55="v117-20261212" BUILD56="v117-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd116");
+      const done=sessionStorage.getItem("upd117");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD116){ sessionStorage.setItem("upd116","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD117){ sessionStorage.setItem("upd117","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD116;
+    lab.textContent=BUILD117;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -21483,6 +21483,205 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   window.__V116={
     parked:parked116,
     lastOrder:function(){ return lastOrder116.slice(); }
+  };
+})();
+
+
+/* ===== V117: fleeing is not a victory + ura save point moved back =====
+   User: 「にげるを選択した後、敵を倒したことになってしまう。
+   裏ボスの隣にセーブポイントがあるので、もう少し離れて
+   セーブポイントを設置してください。」
+
+   Root cause of the flee bug: finishBattleInner resolves TRUE for
+   both "win" and "escape" (only "lose" resolves false). Every boss
+   scene does `const ok=await storyBattle(...); if(!ok) return;`
+   and then sets the boss-done flag / grants the drop / advances
+   the story — so a successful flee counted as defeating the boss
+   (ura boss included: drop, kill counter and the V115 banquet
+   ending all fired). The V41 wrapper inside the chain likewise
+   recorded dex kills + hunt-quest progress on the true result.
+   Escape also never wrote the party's HP/MP back, so fleeing
+   silently restored the pre-battle state.
+
+   Fix (additive wrapper around startBattle, the outermost layer):
+   watch B.result while the battle runs; on "escape"
+     - restore the dex-kill / hunt-quest snapshot taken at entry
+       (no kill credit for a fled battle),
+     - write the party's end-of-battle HP/MP/poison back to
+       G.chars (damage taken stays, no EXP/gold — as before),
+     - resolve FALSE, exactly like a defeat, so every boss scene
+       takes its existing `if(!ok) return` path: no done flag, no
+       drop, no story advance, boss still there to re-challenge,
+     - if the scene returns leaving mode==="event" with no
+       dialogue open (several early scenes rely on the game-over
+       flow to restore field mode), restore field mode shortly
+       after — but never while a dialogue is open, so scenes that
+       continue talking after an ignored result are untouched.
+   Win/lose paths are passed through unchanged.
+
+   Save point: buildUraV33 placed the ura_5 save point on the tile
+   immediately before the boss (BFS distance fd-1 from the entrance,
+   adjacent to the boss tile), so approaching it risked triggering
+   the boss. Move it back along the approach path to roughly
+   7 tiles (path distance) from the boss, still on B5F, not on a
+   chest/portal/NPC tile. Save format unchanged. */
+(function(){
+  "use strict";
+
+  var lastResult117=null, escapes117=0;
+
+  function snapQuest117(){
+    var s={dex:null,keys:{}};
+    try{
+      var f=G&&G.flags;
+      if(f){
+        if(f.dexK) s.dex=JSON.parse(JSON.stringify(f.dexK));
+        for(var k in f){
+          if(k.indexOf("qc_")===0||k.indexOf("qv41_")===0) s.keys[k]=f[k];
+        }
+      }
+    }catch(_){}
+    return s;
+  }
+  function restoreQuest117(s){
+    try{
+      var f=G&&G.flags; if(!f||!s) return;
+      if(s.dex) f.dexK=JSON.parse(JSON.stringify(s.dex));
+      else delete f.dexK;
+      for(var k in f){
+        if((k.indexOf("qc_")===0||k.indexOf("qv41_")===0)&&!(k in s.keys))
+          delete f[k];
+      }
+      for(var k2 in s.keys) f[k2]=s.keys[k2];
+    }catch(_){}
+  }
+
+  function restoreField117(){
+    var quiet=0, tries=0;
+    var iv=setInterval(function(){
+      tries++;
+      try{
+        if(typeof mode==="undefined"||mode==="field"||
+           (typeof dlgOpen!=="undefined"&&dlgOpen)||
+           (typeof battleLock!=="undefined"&&battleLock)){
+          clearInterval(iv); return;
+        }
+        if(mode==="event"&&!(typeof menuOpen!=="undefined"&&menuOpen)){
+          if(++quiet>=3){
+            clearInterval(iv);
+            mode="field";
+            try{ render(); }catch(_){}
+          }
+        }else quiet=0;
+      }catch(_){ clearInterval(iv); }
+      if(tries>30) clearInterval(iv);
+    },100);
+  }
+
+  if(typeof startBattle==="function"){
+    var _sb117=startBattle;
+    startBattle=function(ids,opts){
+      /* a battle is already running: inner layer resolves false at
+         once; do not watch the other battle's B */
+      if(typeof battleLock!=="undefined"&&battleLock)
+        return _sb117(ids,opts);
+      var snap=snapQuest117();
+      var result=null, partySnap=null, seen=false;
+      var iv=setInterval(function(){
+        try{
+          if(typeof B!=="undefined"&&B){
+            seen=true;
+            if(B.result) result=B.result;
+            if(B.party) partySnap=B.party.map(function(u){
+              return {id:u.id,hp:u.dead?0:u.hp,mp:u.mp,poison:!!u.poison};
+            });
+          }else if(seen){
+            clearInterval(iv);
+          }
+        }catch(_){}
+      },40);
+      var p=_sb117(ids,opts);
+      return Promise.resolve(p).then(function(ok){
+        clearInterval(iv);
+        /* one last look in case the interval missed the final state */
+        try{
+          if(typeof B!=="undefined"&&B&&B.result) result=B.result;
+        }catch(_){}
+        lastResult117=result;
+        if(result!=="escape") return ok;
+        escapes117++;
+        restoreQuest117(snap);
+        try{
+          if(partySnap) partySnap.forEach(function(u){
+            var c=G&&G.chars&&G.chars[u.id];
+            if(c){ c.hp=u.hp; c.mp=u.mp; c.poison=u.poison;
+                   c.blind=false; c.silence=false; }
+          });
+        }catch(_){}
+        restoreField117();
+        return false;
+      });
+    };
+  }
+
+  /* ---------- ura_5 save point: back off from the boss ---------- */
+  var spOld117=null, spNew117=null, spDist117=null;
+  try{
+    var map=(typeof MAPS!=="undefined")?MAPS.ura_5:null;
+    if(map&&map.bossTile&&typeof SAVEPOINTS!=="undefined"){
+      var rows=map.rows, H=rows.length, W=rows[0].length;
+      var bfs=function(sx,sy){
+        var d={}, q=[[sx,sy]]; d[sx+","+sy]=0;
+        while(q.length){
+          var cur=q.shift(), cx=cur[0], cy=cur[1];
+          var ns=[[1,0],[-1,0],[0,1],[0,-1]];
+          for(var i=0;i<4;i++){
+            var nx=cx+ns[i][0], ny=cy+ns[i][1];
+            if(nx<0||ny<0||nx>=W||ny>=H) continue;
+            if(rows[ny][nx]==="#") continue;
+            var k=nx+","+ny;
+            if(k in d) continue;
+            d[k]=d[cx+","+cy]+1; q.push([nx,ny]);
+          }
+        }
+        return d;
+      };
+      var boss=map.bossTile;
+      var dBoss=bfs(boss.x,boss.y);
+      var dStart=bfs(1,1);
+      var total=dStart[boss.x+","+boss.y];
+      var blocked={};
+      (map.chests||[]).forEach(function(c){ blocked[c.x+","+c.y]=1; });
+      (map.portals||[]).forEach(function(p){ blocked[p.x+","+p.y]=1; });
+      (map.npcs||[]).forEach(function(n){ blocked[n.x+","+n.y]=1; });
+      blocked[boss.x+","+boss.y]=1;
+      blocked["1,1"]=1;
+      var best=null;
+      for(var y=1;y<H-1;y++) for(var x=1;x<W-1;x++){
+        var k=x+","+y;
+        if(blocked[k]||!(k in dBoss)||!(k in dStart)) continue;
+        var db=dBoss[k];
+        if(db<6||db>9) continue;
+        /* on (or near) the entrance->boss approach path */
+        if(total!=null&&dStart[k]+db>total+2) continue;
+        var score=Math.abs(db-7)*10+(total!=null?(dStart[k]+db-total):0);
+        if(!best||score<best.score) best={x:x,y:y,db:db,score:score};
+      }
+      if(best){
+        spOld117=(SAVEPOINTS.ura_5&&SAVEPOINTS.ura_5[0])||null;
+        SAVEPOINTS.ura_5=[{x:best.x,y:best.y}];
+        spNew117={x:best.x,y:best.y};
+        spDist117=best.db;
+      }
+    }
+  }catch(_){}
+
+  window.__V117={
+    lastResult:function(){ return lastResult117; },
+    escapes:function(){ return escapes117; },
+    savepointOld:function(){ return spOld117; },
+    savepointNew:function(){ return spNew117; },
+    savepointDist:function(){ return spDist117; }
   };
 })();
 
