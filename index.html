@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD126="v126-20261212";
-  /* BUILD51="v126-20261212" BUILD52="v126-20261212" BUILD53="v126-20261212" BUILD54="v126-20261212" BUILD55="v126-20261212" BUILD56="v126-20261212" */
+  const BUILD127="v127-20261212";
+  /* BUILD51="v127-20261212" BUILD52="v127-20261212" BUILD53="v127-20261212" BUILD54="v127-20261212" BUILD55="v127-20261212" BUILD56="v127-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd126");
+      const done=sessionStorage.getItem("upd127");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD126){ sessionStorage.setItem("upd126","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD127){ sessionStorage.setItem("upd127","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD126;
+    lab.textContent=BUILD127;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -23140,6 +23140,54 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     jinReady:function(){
       try{ var s=SHEET4.jin; return !!(s&&s.img&&s.img.complete&&s.img.naturalWidth); }
       catch(_){ return false; }
+    }
+  };
+})();
+
+/* ===== V127: Shion awakens far too early =====
+   User 2026-12-14: 「まだ始まって間もないのにシオンが覚醒するのは？
+   トレントのいるダンジョン移動中に。」
+
+   Root cause: of the five party awakenings (Phase 3 / AWAKEN_V41),
+   Shion's was the only one with NO story-progress gate:
+     jin   execCount>=3 && stage>=12
+     sera  questDoneCount>=5            <-- no stage gate
+     orban exec_exec2 defeated          (stage-5 executive boss)
+     pino  stage>=9 && q7 reported
+     gear  shipLv>=2 && stage>=11
+   All 24 quests are offered from the menu from the very start, and
+   the first five (slimes, bats, talk, imps, wraiths) can be finished
+   and reported before the Trent dungeon (stage 2). checkAwakenV41()
+   runs on every map travel, so the awakening fired while simply
+   walking around that early dungeon.
+
+   Fix: keep the original "5 quests completed" requirement, but also
+   require stage>=10 (late game: party reunited, heading for the
+   demon castle — in line with Noa stage>=9, Sora stage>=11,
+   Yu stage>=12). The other four conditions are already gated and
+   are left untouched.
+
+   Existing saves: if Shion already awakened early, aw41_sera stays
+   set — she keeps the skill/bonus and the event never re-fires.
+   Nothing is taken away; only new early triggers are prevented.
+   Save format unchanged. */
+(function(){
+  "use strict";
+  var gated127=false;
+  try{
+    if(window.__V41&&__V41.AWAKEN_V41&&__V41.AWAKEN_V41.sera){
+      __V41.AWAKEN_V41.sera.cond=function(){
+        try{
+          return G.stage>=10&&__V41.questDoneCountV41()>=5;
+        }catch(_){ return false; }
+      };
+      gated127=true;
+    }
+  }catch(_){}
+  window.__V127={
+    gated:function(){ return gated127; },
+    seraCond:function(){
+      try{ return !!__V41.AWAKEN_V41.sera.cond(); }catch(_){ return null; }
     }
   };
 })();
