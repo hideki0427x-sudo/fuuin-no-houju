@@ -6166,7 +6166,7 @@ endingSequence=async function(){
       setTimeout(finish,dur+5000); /* fallback: never let the ending hang */
     }));
   });
-  await wait(3000); /* THE END stays on screen briefly before the switch */
+  await waitEndingA118(); /* V118: THE END + looping ending BGM until A */
   $("ending").style.display="none";
   updateObjective(); AU.play("town"); mode="field";
   toast("クリアおめでとう！ セーブして記録を残そう");
@@ -8353,7 +8353,7 @@ endingSequence=async function(){
       setTimeout(finish,dur+5000); /* fallback: never let the ending hang */
     }));
   });
-  await wait(3000); /* THE END stays on screen briefly before the switch */
+  await waitEndingA118(); /* V118: THE END + looping ending BGM until A */
   $("ending").style.display="none";
   AU._endingLock=false;
   /* wake in Minton, where the journey began */
@@ -9702,7 +9702,7 @@ openMainMenu=async function(){
   const items=[{label:"どうぐ"},{label:"まほう"},{label:"そうび"},{label:"ステータス"},{label:"宝珠"},{label:"セーブ"}];
   if(G.flags.ship&&curMap().field){ items.push({label:G.flying?"ドラゴンから降りる":"ドラゴンに乗る",dis:!G.flying&&!(G.shipPos.x===G.x&&G.shipPos.y===G.y)}); }
   items.push({label:"タイトルに戻る"});
-  showPanel(`<h3>メニュー</h3><div class="row"><span>所持金</span><span>${G.gold} ゴールド</span></div><div class="row"><span>現在の章</span><span>${chapterLabelV40()}</span></div>`+
+  showPanel(`<h3>メニュー</h3><div class="row"><span>所持金</span><span>${G.gold} ゴールド</span></div>`+
     G.party.map(id=>`<div class="row"><span>${CHARS[id].name} Lv${G.chars[id].lv}</span><span>HP ${G.chars[id].hp}/${maxHp(id)}</span></div>`).join(""));
   const sel=await listMenu($("mainmenu"),items,{head:"コマンド"});
   hidePanel();
@@ -10180,7 +10180,7 @@ menuOpen=true; AU.se("cursor");
 const items=[{label:"どうぐ"},{label:"まほう"},{label:"そうび"},{label:"ステータス"},{label:"宝珠"},{label:"クエスト"},{label:"図鑑"},{label:"セーブ"}];
 if(G.flags.ship&&curMap().field) items.push({label:G.flying?"ドラゴンから降りる":"ドラゴンに乗る",dis:G.flying?false:!G.flags.ship});
 items.push({label:"タイトルに戻る"});
-showPanel('<div class="row"><span>所持金</span><span>'+G.gold+' G</span></div>'+G.party.map(function(id){ const c=G.chars[id]; return '<div class="row"><span>'+CHARS[id].name+' Lv'+c.lv+(qget("aw41_"+id)?" ★覚醒":"")+'</span><span>HP '+c.hp+"/"+maxHp(id)+"</span></div>";}).join("")+'<div class="row"><span>現在の章</span><span>'+chapterLabelV40()+'</span></div><div class="row"><span>幹部撃破</span><span>'+execCountV41()+'／5</span></div>');
+showPanel('<div class="row"><span>所持金</span><span>'+G.gold+' G</span></div>'+G.party.map(function(id){ const c=G.chars[id]; return '<div class="row"><span>'+CHARS[id].name+' Lv'+c.lv+(qget("aw41_"+id)?" ★覚醒":"")+'</span><span>HP '+c.hp+"/"+maxHp(id)+"</span></div>";}).join("")+'<div class="row"><span>幹部撃破</span><span>'+execCountV41()+'／5</span></div>');
 const sel=await listMenu($("mainmenu"),items,{head:"コマンド"});
 $("mainmenu").style.display="none"; hidePanel();
 if(sel<0){ menuOpen=false; render(); return;}
@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD117="v117-20261212";
-  /* BUILD51="v117-20261212" BUILD52="v117-20261212" BUILD53="v117-20261212" BUILD54="v117-20261212" BUILD55="v117-20261212" BUILD56="v117-20261212" */
+  const BUILD118="v118-20261212";
+  /* BUILD51="v118-20261212" BUILD52="v118-20261212" BUILD53="v118-20261212" BUILD54="v118-20261212" BUILD55="v118-20261212" BUILD56="v118-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd117");
+      const done=sessionStorage.getItem("upd118");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD117){ sessionStorage.setItem("upd117","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD118){ sessionStorage.setItem("upd118","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD117;
+    lab.textContent=BUILD118;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -21102,7 +21102,7 @@ async function endRoll115(){
       if(k<1) requestAnimationFrame(fr); else res();
     })(t0);
   });
-  await wait(3000);
+  await waitEndingA118();
   el.style.display="none";
   AU._endingLock=false;
 }
@@ -21682,6 +21682,448 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     savepointOld:function(){ return spOld117; },
     savepointNew:function(){ return spNew117; },
     savepointDist:function(){ return spDist117; }
+  };
+})();
+
+</script>
+<script>
+/* ===== V118: ura ending flight home, walking banquet NPCs, looping
+   ending music held until A =====
+   User: 「裏ボス倒した後、ラスボスダンジョンの外に出て、フィールド上を
+   ドラゴンで最初の街まで移動する。街に入ったら宴。宴の時もNPCが歩く。
+   魔王倒した後のエンディングと裏ボスのエンディングが終わっても音楽は
+   ループで流す。Aボタンを押したら次に進む。」
+
+   1. Flight home: the V115 banquet ending used to fade straight from the
+      ura dungeon to Minton. Its travelTo("town1",12,15) call (only ever
+      made from inside the ura/shin dungeon) is intercepted: the party
+      exits to the field outside the demon castle (56,10, the same gate
+      the main ending uses), mounts Ordo and flies visibly across the
+      world field to Minton's gate (84,23, the farewell tour's landing),
+      lands, and only then enters town for the banquet. Auto-progressing;
+      pressing A (ok/cancel/tap) skips the flight to the landing.
+   2. Banquet NPCs walk: town wandering (V43) only runs in field mode,
+      so during the event-mode banquet everyone stood frozen. While the
+      banquet is active a walker steps the guests and the town NPCs
+      around the plaza (smooth float positions, walk frames, facing),
+      and render() is ticked so the scene (and confetti) animates.
+   3. Ending music loops until A: both end rolls (main ending and the
+      V115 ura roll) used to hold THE END for a fixed 3s and then switch
+      to the town BGM. They now call waitEndingA118() (two surgical
+      replacements in the build, documented in the report): THE END
+      stays on screen, the ending MP3 keeps looping (loop=true plus the
+      existing AU watchdog), a small 「Aボタンで次へ」 hint shows, and
+      only an A press (or tap) proceeds to waking in Minton. Dialogue
+      lines already advance on A via sayAutoV28, and the flight skips
+      on A, so A means "next" throughout the endings.
+   Save format untouched. */
+(function(){
+  "use strict";
+
+  var flightBusy118=false;
+  var flightState118={active:false,done:false,skipped:false,from:null,to:null,mapSeen:null};
+  var endingHold118=false;
+  var walkerMoved118=0;
+
+  /* ---------- A-press helpers ---------- */
+  function pressAdvance118(){
+    try{
+      var p=takePress();
+      if(p==="ok"||p==="cancel") return true;
+      if(p) pressQ.unshift(p); /* not ours: put it back */
+    }catch(_){}
+    return false;
+  }
+  async function waitSkippable118(ms){
+    var t0=performance.now();
+    while(performance.now()-t0<ms){
+      if(pressAdvance118()) return true;
+      await wait(40);
+    }
+    return false;
+  }
+
+  /* ---------- 1. exit the dungeon and fly home on Ordo ---------- */
+  var _tt118=travelTo;
+  async function flyHome118(){
+    flightState118={active:true,done:false,skipped:false,
+                    from:{x:56,y:10},to:{x:84,y:23},mapSeen:null};
+    mode="event"; pressQ.length=0;
+    /* out of the final dungeon, to the field before the demon castle */
+    await _tt118("field",56,10);
+    mode="event";
+    G.sailing=false; G.flying=true;
+    G.shipPos={x:56,y:10}; G.dir="down"; syncPx(); moving=null;
+    render();
+    await fade(false);
+    try{ AU.play("field"); }catch(_){}
+    try{ AU.se("roar"); }catch(_){}
+    flightState118.mapSeen=G.map;
+    if(await waitSkippable118(800)) flightState118.skipped=true;
+    /* visible dragon flight across the field to Minton's gate */
+    var sx=px, sy=py, ex=84*TILE, ey=23*TILE;
+    var dist=Math.hypot(ex-sx,ey-sy);
+    var dur=Math.max(600,dist/(9.2*TILE)*1000), t0=performance.now();
+    G.dir=(Math.abs(ex-sx)>=Math.abs(ey-sy))?(ex>=sx?"right":"left"):(ey>=sy?"down":"up");
+    await new Promise(function(res){
+      (function fr(){
+        if(!flightState118.skipped&&pressAdvance118())
+          flightState118.skipped=true;
+        var k=flightState118.skipped?1
+          :Math.min(1,(performance.now()-t0)/dur);
+        px=sx+(ex-sx)*k; py=sy+(ey-sy)*k;
+        G.x=Math.round(px/TILE); G.y=Math.round(py/TILE);
+        render();
+        if(k<1) requestAnimationFrame(fr); else res();
+      })();
+    });
+    /* land outside Minton, then enter town (the banquet takes over) */
+    G.x=84; G.y=23; syncPx();
+    G.flying=false; G.shipPos={x:84,y:23}; G.dir="down";
+    render();
+    await waitSkippable118(650);
+    await fade(true);
+    flightState118.active=false; flightState118.done=true;
+  }
+  travelTo=async function(mid,tx,ty){
+    try{
+      if(mid==="town1"&&tx===12&&ty===15&&!flightBusy118&&
+         typeof G!=="undefined"&&G&&/^(ura_|shin)/.test(G.map||"")){
+        flightBusy118=true;
+        try{ await flyHome118(); }catch(_){}
+        flightBusy118=false;
+        mode="event";
+      }
+    }catch(_){}
+    return _tt118(mid,tx,ty);
+  };
+
+  /* ---------- 2. banquet NPCs walk around the plaza ---------- */
+  var guestState118={};
+  function fx118(n,walk){
+    try{
+      window.__fx=window.__fx||{};
+      var f=window.__fx[n.id]||(window.__fx[n.id]={});
+      if(walk) f.walk=true; else delete f.walk;
+      if(!f.walk&&!f.jump&&!f.shake&&f.alpha==null) delete window.__fx[n.id];
+    }catch(_){}
+  }
+  function canStep118(m,n,x,y,targets){
+    if(x<0||y<0||x>=m.w||y>=m.h) return false;
+    if(!walkable(m,x,y)) return false;
+    if(x===G.x&&y===G.y) return false;
+    if((m.portals||[]).some(function(p){ return p.x===x&&p.y===y; })) return false;
+    if((m.chests||[]).some(function(c){ return c.x===x&&c.y===y; })) return false;
+    if(targets[x+","+y]) return false;
+    return true;
+  }
+  /* one wander step for a banquet guest (own float state) or a town NPC
+     (reuses its V43 _w state so normal wandering resumes seamlessly) */
+  function stepWalker118(m,n,st,dt,targets){
+    if(st.mode==="idle"){
+      st.t-=dt;
+      if(st.t>0){ fx118(n,false); return; }
+      var dirs=[[0,1,"down"],[0,-1,"up"],[1,0,"right"],[-1,0,"left"]];
+      dirs.sort(function(){ return Math.random()-0.5; });
+      for(var i=0;i<dirs.length;i++){
+        var nx=Math.round(st.fx)+dirs[i][0], ny=Math.round(st.fy)+dirs[i][1];
+        if(Math.abs(nx-st.hx)>st.R||Math.abs(ny-st.hy)>st.R) continue;
+        if(canStep118(m,n,nx,ny,targets)){
+          st.tx=nx; st.ty=ny; st.dir=dirs[i][2]; st.mode="walk";
+          targets[nx+","+ny]=1;
+          break;
+        }
+      }
+      if(st.mode==="idle"){ st.t=0.5+Math.random()*1.4; fx118(n,false); }
+      return;
+    }
+    var dx=st.tx-st.fx, dy=st.ty-st.fy, dist=Math.hypot(dx,dy);
+    var step=st.spd*dt;
+    fx118(n,true);
+    if(dist<=step){
+      walkerMoved118+=dist;
+      st.fx=st.tx; st.fy=st.ty; st.mode="idle";
+      st.t=0.6+Math.random()*1.8;
+      fx118(n,false);
+    }else{
+      walkerMoved118+=step;
+      st.fx+=dx/dist*step; st.fy+=dy/dist*step;
+    }
+    n.x=st.fx; n.y=st.fy; n.dir=st.dir;
+  }
+  var _lastWalk118=0;
+  setInterval(function(){
+    try{
+      if(!(window.__V115&&__V115.banquetActive())){ _lastWalk118=0; return; }
+      if(!G||G.map!=="town1") return;
+      var now=performance.now();
+      var dt=_lastWalk118?Math.min(0.1,(now-_lastWalk118)/1000):0.05;
+      _lastWalk118=now;
+      var m=curMap(); if(!m||!m.npcs) return;
+      var targets={};
+      m.npcs.forEach(function(n){
+        if(!npcVisible(n)) return;
+        if(/^bq115_/.test(n.id||"")){
+          var st=guestState118[n.id];
+          if(!st){
+            st=guestState118[n.id]={hx:n.x,hy:n.y,fx:n.x,fy:n.y,tx:n.x,ty:n.y,
+              dir:n.dir||"down",mode:"idle",t:Math.random()*0.8,
+              spd:(n.spr==="kid")?1.7:1.1,R:(n.spr==="kid")?3:2};
+          }
+          stepWalker118(m,n,st,dt,targets);
+        }else if(n._w&&n._w.wander){
+          var w=n._w;
+          if(w.spd==null) w.spd=1.05;
+          stepWalker118(m,n,w,dt,targets);
+          n.x=Math.round(w.fx); n.y=Math.round(w.fy); n.dir=w.dir;
+        }
+      });
+      render();
+    }catch(_){}
+  },50);
+
+  /* ---------- 3. THE END: ending music loops until A ---------- */
+  var hint118=null;
+  function showHint118(on){
+    try{
+      if(on&&!hint118){
+        hint118=document.createElement("div");
+        hint118.id="endingHint118";
+        hint118.textContent="Aボタンで次へ";
+        hint118.style.cssText="position:absolute;left:0;right:0;bottom:26px;"+
+          "text-align:center;color:#ffe9a8;font-size:15px;letter-spacing:.25em;"+
+          "text-shadow:0 1px 4px #000;pointer-events:none;z-index:5";
+        var el=$("ending"); if(el) el.appendChild(hint118);
+      }
+      if(hint118) hint118.style.display=on?"block":"none";
+    }catch(_){}
+  }
+  window.waitEndingA118=async function(){
+    endingHold118=true;
+    try{
+      /* keep the ending track looping for as long as THE END is up */
+      AU.play("ending");
+      var a=(AU._mp3El&&AU._mp3El("ending"))||null;
+      if(a){ a.loop=true; if(a.paused&&AU.bgmOn){ var p=a.play(); if(p&&p.catch) p.catch(function(){}); } }
+    }catch(_){}
+    pressQ.length=0;
+    showHint118(true);
+    try{
+      await new Promise(function(res){
+        var done=false;
+        var finish=function(){ if(done) return; done=true;
+          document.removeEventListener("pointerdown",onTap,true); res(); };
+        var onTap=function(e){
+          /* taps anywhere except the on-screen buttons advance too;
+             the A button itself arrives via pressQ/waitOk below */
+          try{ if(e.target&&e.target.closest&&
+                 e.target.closest("#btnA,#btnB,#btnMenu,#stickZone")) return; }catch(_){}
+          finish();
+        };
+        document.addEventListener("pointerdown",onTap,true);
+        (async function(){
+          /* A button (ok) or B (cancel) proceeds; ignore anything else */
+          for(;;){
+            var p=await waitPress();
+            if(p==="ok"||p==="cancel"){ finish(); return; }
+            if(done) return;
+          }
+        })();
+      });
+    }finally{
+      showHint118(false);
+      endingHold118=false;
+      pressQ.length=0;
+    }
+  };
+
+  /* ---------- 4. no chapter title displays （序章〜第15章） ----------
+     User added: 「序章から15章の表示はいりません。」 Chapter cards for
+     序章/第1〜15章 (opening, stage transitions, ending) are skipped
+     entirely — no overlay, no 2.1s wait, story/events unchanged.
+     Non-chapter cards （魔王軍幹部/覚醒/西・南・東の島編 etc.) stay.
+     The menu's 現在の章 row is removed in the build. */
+  var chaptersSuppressed118=0;
+  if(typeof chapterCard==="function"){
+    var _chapterCard118=chapterCard;
+    chapterCard=async function(big,sub){
+      if(/^(序章|第\d+章)$/.test(big||"")){
+        chaptersSuppressed118++;
+        try{ var c=$("chapter"); if(c) c.style.display="none"; }catch(_){}
+        return;
+      }
+      return _chapterCard118(big,sub);
+    };
+  }
+
+  /* ---------- 5. BGM stops: auto-recover from iOS interruptions ----------
+     User bug: 「音楽が止まることがよくあります。画面を押すと再び
+     再生しますが。」 iOS interrupts audio on calls/notifications/app
+     switches: the AudioContext lands in "interrupted" (not just
+     "suspended", which was the only state the old code resumed), the
+     MP3 element gets paused, and chiptune songs (WebAudio timer, no
+     MP3 watchdog) die silently. Recovery now runs without waiting for
+     a tap wherever the browser allows:
+       - ctx.onstatechange + visibilitychange/focus/pageshow/resume
+         events and any touch/key all call recoverAudio118();
+       - a 700ms watchdog checks: ctx not running -> resume();
+         MP3 element paused/ended/stalled -> play() again at the same
+         position (never rewound); still stalled after ~4s -> the
+         existing _mp3Recover rebuild at the same position;
+         chiptune song requested but its timer gone -> restart it.
+     BGM OFF is respected. If iOS still demands a gesture, the next
+     tap/key anywhere recovers immediately (existing unlock + this). */
+  var audioStats118={recoveries:0,ctxResumes:0,mp3Resumes:0,chiptuneRestarts:0,lastReason:null};
+  var _stall118=0, _lastT118=null, _lastRecover118=0, _playRejects118=0;
+  function recoverAudio118(reason){
+    var now=performance.now();
+    if(now-_lastRecover118<250) return;
+    _lastRecover118=now;
+    var acted=false;
+    try{
+      if(typeof AU==="undefined") return;
+      if(AU.ctx&&AU.ctx.state!=="running"){
+        audioStats118.ctxResumes++; acted=true;
+        var rp=AU.ctx.resume(); if(rp&&rp.catch) rp.catch(function(){});
+      }
+      if(!AU.bgmOn) return;
+      if(AU._track){
+        var a=AU._els&&AU._els[AU._track];
+        if(a&&(a.paused||a.ended)){
+          audioStats118.mp3Resumes++; acted=true;
+          a.muted=false;
+          if(a.ended){ try{ a.currentTime=0; }catch(_){} }
+          var p=a.play();
+          if(p&&p.then) p.then(function(){ _playRejects118=0; })
+            .catch(function(){
+              /* play() keeps rejecting (evicted/broken element under
+                 memory pressure): rebuild it at the same position */
+              if(++_playRejects118>=3){
+                _playRejects118=0;
+                audioStats118.recoveries++;
+                audioStats118.lastReason="mp3-play-reject-rebuild";
+                try{ AU._mp3Recover(AU._track); }catch(_){}
+              }
+            });
+        }
+      }else if(AU.cur&&typeof SONGS!=="undefined"&&SONGS[AU.cur]&&!AU.timer){
+        audioStats118.chiptuneRestarts++; acted=true;
+        var name=AU.cur; AU.cur=null; AU.play(name);
+      }
+    }catch(_){}
+    if(acted){ audioStats118.recoveries++; audioStats118.lastReason=reason||null; }
+  }
+  try{
+    var _ctxHooked118=null;
+    /* MP3 element events: a pause/ended/stall on the track that should
+       be playing (iOS interruption, loop ignored, data-URI stall) is
+       recovered at the same position. Intentional pauses are safe:
+       track switches and AU.stop() update AU._track before pausing,
+       and BGM OFF clears bgmOn, so those never match the guard. */
+    function hookMp3Elements118(){
+      if(!AU._els) return;
+      for(var k in AU._els){
+        (function(track){
+          var a=AU._els[track];
+          if(!a||a._hooked118) return;
+          a._hooked118=true;
+          a.loop=true; a.preload="auto";
+          ["pause","ended","stalled","waiting"].forEach(function(ev){
+            a.addEventListener(ev,function(){
+              if(AU._track!==track||!AU.bgmOn||document.hidden) return;
+              if(ev==="ended"){
+                /* loop failure on a data-URI MP3: restart the loop now */
+                audioStats118.recoveries++; audioStats118.lastReason="mp3-ended-loop";
+                try{ a.loop=true; a.currentTime=0; }catch(_){}
+                var p=a.play(); if(p&&p.catch) p.catch(function(){});
+                return;
+              }
+              setTimeout(function(){
+                if(AU._track===track&&AU.bgmOn&&(a.paused||a.ended))
+                  recoverAudio118("mp3-"+ev);
+              },350);
+            });
+          });
+          a.addEventListener("error",function(){ a._broken=true; });
+        })(k);
+      }
+    }
+    setInterval(function(){
+      try{
+        if(typeof AU==="undefined"||document.hidden) return;
+        hookMp3Elements118();
+        /* competing elements: only the intended track may be playing
+           (muted priming leftovers / a switch race can leave another
+           element running and iOS then stops one of them) */
+        if(AU._els) for(var ok118 in AU._els){
+          var other118=AU._els[ok118];
+          if(other118&&ok118!==AU._track&&!other118.paused&&!other118.ended){
+            try{ other118.pause(); }catch(_){}
+          }
+        }
+        if(AU._track&&AU._els&&AU._els[AU._track]){
+          var cur118=AU._els[AU._track];
+          if(!cur118.loop) cur118.loop=true;
+          if(cur118.preload!=="auto") cur118.preload="auto";
+          if(cur118._broken){ cur118._broken=false;
+            audioStats118.recoveries++; audioStats118.lastReason="mp3-error-rebuild";
+            try{ AU._mp3Recover(AU._track); }catch(_){}
+            return;
+          }
+        }
+        if(AU.ctx&&AU.ctx!==_ctxHooked118){
+          _ctxHooked118=AU.ctx;
+          AU.ctx.addEventListener("statechange",function(){
+            if(AU.ctx.state!=="running") recoverAudio118("statechange:"+AU.ctx.state);
+          });
+        }
+        if(AU.ctx&&AU.ctx.state!=="running"){ recoverAudio118("watchdog-ctx"); return; }
+        if(!AU.bgmOn) return;
+        if(AU._track){
+          var a=AU._els&&AU._els[AU._track];
+          if(!a) return;
+          if(a.paused||a.ended){ recoverAudio118("watchdog-mp3-paused"); _stall118=0; _lastT118=null; return; }
+          var t=a.currentTime;
+          if(_lastT118!=null&&a.readyState>=2&&Math.abs(t-_lastT118)<0.05) _stall118++;
+          else _stall118=0;
+          _lastT118=t;
+          if(_stall118===3) recoverAudio118("watchdog-mp3-stall");
+          else if(_stall118>=5){
+            _stall118=0; _lastT118=null;
+            audioStats118.recoveries++; audioStats118.lastReason="watchdog-mp3-rebuild";
+            try{ AU._mp3Recover(AU._track); }catch(_){}
+          }
+        }else if(AU.cur&&typeof SONGS!=="undefined"&&SONGS[AU.cur]&&!AU.timer){
+          recoverAudio118("watchdog-chiptune");
+        }
+      }catch(_){}
+    },700);
+    document.addEventListener("visibilitychange",function(){
+      if(!document.hidden) recoverAudio118("visibility");
+    });
+    window.addEventListener("focus",function(){ recoverAudio118("focus"); });
+    window.addEventListener("pageshow",function(){ recoverAudio118("pageshow"); });
+    document.addEventListener("resume",function(){ recoverAudio118("resume"); });
+    ["pointerdown","touchstart","mousedown","keydown"].forEach(function(ev){
+      window.addEventListener(ev,function(){ recoverAudio118("gesture"); },
+        {capture:true,passive:true});
+    });
+  }catch(_){}
+
+  window.__V118={
+    audioStats:function(){ return audioStats118; },
+    recoverAudio:recoverAudio118,
+    chaptersSuppressed:function(){ return chaptersSuppressed118; },
+    flightState:function(){ return flightState118; },
+    endingHold:function(){ return endingHold118; },
+    walkerMoved:function(){ return walkerMoved118; },
+    guestPositions:function(){
+      var out={};
+      try{ MAPS.town1.npcs.forEach(function(n){
+        if(/^bq115_/.test(n.id||"")) out[n.id]={x:n.x,y:n.y,dir:n.dir};
+      }); }catch(_){}
+      return out;
+    }
   };
 })();
 
