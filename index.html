@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD94="v94-20261212";
-  /* BUILD51="v94-20261212" BUILD52="v94-20261212" BUILD53="v94-20261212" BUILD54="v94-20261212" BUILD55="v94-20261212" BUILD56="v94-20261212" */
+  const BUILD95="v95-20261212";
+  /* BUILD51="v95-20261212" BUILD52="v95-20261212" BUILD53="v95-20261212" BUILD54="v95-20261212" BUILD55="v95-20261212" BUILD56="v95-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd94");
+      const done=sessionStorage.getItem("upd95");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD94){ sessionStorage.setItem("upd94","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD95){ sessionStorage.setItem("upd95","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD94;
+    lab.textContent=BUILD95;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -15468,6 +15468,51 @@ function guardParty78(){
     }catch(_){}
   },140);
   window.__V94={state:function(){ return {armed:armed94,freed:freed94}; }};
+})();
+
+
+/* ===== V95: Ordo faces right in battle =====
+   User request: 「オルドとの戦闘時はオルドは右向きでお願いします」
+   The boss sprite ESPR_IMG.ordo83 (V83) was cropped from the dragon
+   sheet's front/down frame (row 0), so the imprisoned Ordo faced the
+   player head-on in battle. Re-crop it from the right-facing row
+   (DRAGON_ROW.right = 2, frame 0) with the same white-key
+   transparency. The 竜牙峰 NPC dragons and 山の主ガルガンド share
+   spr:"ordo83", so they become right-facing too, consistently.
+   The ally dragon (V87) draws the sheet's "right" row directly and
+   is untouched. Same cell size, so HP bar / name / effect alignment
+   and clipping are unchanged. Save format unchanged. */
+(function(){
+  "use strict";
+  var tries95=0;
+  var iv95=setInterval(function(){
+    tries95++;
+    try{
+      var s=(typeof DRAGON_SHEET!=="undefined")?DRAGON_SHEET:null;
+      /* wait until V83 has installed its (front-facing) crop, then
+         replace it once so its interval cannot overwrite ours */
+      if(s&&s.img&&s.img.complete&&s.img.naturalWidth&&ESPR_IMG.ordo83){
+        var row=(typeof DRAGON_ROW!=="undefined"&&DRAGON_ROW.right!=null)?DRAGON_ROW.right:2;
+        var c=document.createElement("canvas");
+        c.width=s.cw; c.height=s.ch;
+        var g=c.getContext("2d");
+        g.drawImage(s.img,0,row*s.ch,s.cw,s.ch,0,0,s.cw,s.ch);
+        var id=g.getImageData(0,0,s.cw,s.ch), px=id.data;
+        for(var i=0;i<px.length;i+=4){
+          var m=Math.min(px[i],px[i+1],px[i+2]);
+          if(m>235) px[i+3]=0;
+          else if(m>205) px[i+3]=Math.min(px[i+3],Math.round((235-m)/30*255));
+        }
+        g.putImageData(id,0,0);
+        ESPR_IMG.ordo83=c.toDataURL("image/png");
+        var im=new Image(); im.src=ESPR_IMG.ordo83;
+        if(typeof _eImgObjs!=="undefined") _eImgObjs.ordo83=im;
+        window.__V95={done:true,row:row};
+        clearInterval(iv95); return;
+      }
+    }catch(_){}
+    if(tries95>60) clearInterval(iv95); /* sheet never loaded: keep fallback */
+  },200);
 })();
 
 </script>
