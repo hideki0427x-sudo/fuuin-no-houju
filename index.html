@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD119="v119-20261212";
-  /* BUILD51="v119-20261212" BUILD52="v119-20261212" BUILD53="v119-20261212" BUILD54="v119-20261212" BUILD55="v119-20261212" BUILD56="v119-20261212" */
+  const BUILD120="v120-20261212";
+  /* BUILD51="v120-20261212" BUILD52="v120-20261212" BUILD53="v120-20261212" BUILD54="v120-20261212" BUILD55="v120-20261212" BUILD56="v120-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd119");
+      const done=sessionStorage.getItem("upd120");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD119){ sessionStorage.setItem("upd119","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD120){ sessionStorage.setItem("upd120","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD119;
+    lab.textContent=BUILD120;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -22265,6 +22265,149 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
       return out;
     }
   };
+})();
+
+/* ===== V120: MP3 BGM stops spontaneously — root cause fix =====
+   User: 「通知も何もないのにmp3音源が止まる原因を探してください。」
+
+   ROOT CAUSE (verified headless, work119): four of the eight embedded
+   MP3 tracks — town / finalboss / finalboss2 / ending — are embedded
+   with the wrong MIME type: data:application/octet-stream;base64,...
+   instead of data:audio/mpeg;base64,... (field/battle/boss/opening
+   are correct). The browser refuses to decode them: the element
+   fires 'error' (code 4 SRC_NOT_SUPPORTED), readyState stays 0,
+   duration is NaN, and the track is silent forever. So the music
+   "stops" with no notification every time the game switches to the
+   town BGM (every town entry), the final-boss BGM, or the ending
+   BGM. The MP3 files themselves are clean (full decode, no silent
+   gaps >1s at -50dB in any of the 8 tracks).
+
+   Why tapping seemed to resume it: leaving town / ending the battle
+   switches back to a correctly-typed track, and the gesture handlers
+   re-ensure playback. Worse, the V73/V118 watchdogs saw the errored
+   element and rebuilt it every few seconds — each rebuild re-decoded
+   a ~1.6MB base64 data URI into a BRAND-NEW Audio element that had
+   never been played inside a user gesture, so on iOS its play()
+   rejects (NotAllowedError) and even a working track could not come
+   back until the next tap. That rebuild churn also adds memory/CPU
+   pressure in a 76MB page, which can stall the playing track.
+
+   Fix (not watchdog masking):
+   1. Normalize every MP3_BGM data URI to data:audio/mpeg, and repair
+      any already-created element whose src has the wrong MIME.
+   2. _mp3Recover now reuses the SAME element (reset src on it)
+      instead of creating a new Audio element, so the gesture unlock
+      is preserved and play() outside a gesture keeps working.
+      Rebuilds are rate-limited per track to stop churn loops.
+   3. unlockAll primes by element identity, so if an element is ever
+      replaced it gets gesture-primed again on the next tap.
+   Save format untouched. */
+(function(){
+  "use strict";
+  var stats120={mimeFixed:0,elsRepaired:0,recovers:0,recoverSkipped:0,primed:0};
+  var lastRecover120={};
+
+  function fixUri120(u){
+    if(typeof u==="string"&&u.indexOf("data:application/octet-stream;base64,")===0){
+      stats120.mimeFixed++;
+      return "data:audio/mpeg;base64,"+u.slice("data:application/octet-stream;base64,".length);
+    }
+    return u;
+  }
+  try{
+    if(typeof MP3_BGM!=="undefined"){
+      for(var k in MP3_BGM) MP3_BGM[k]=fixUri120(MP3_BGM[k]);
+    }
+  }catch(_){}
+
+  if(typeof AU!=="undefined"){
+    /* repair elements created before this block ran (title opening) */
+    try{
+      if(AU._els) for(var ek in AU._els){
+        var el=AU._els[ek];
+        if(el&&el.src&&el.src.indexOf("data:application/octet-stream")===0){
+          el.src=MP3_BGM[ek]; el._broken=false; stats120.elsRepaired++;
+          if(AU._track===ek&&AU.bgmOn){ var p=el.play(); if(p&&p.catch)p.catch(function(){}); }
+        }
+      }
+    }catch(_){}
+
+    /* _mp3El: always hand out elements with a decodable src */
+    var _mp3El120=AU._mp3El;
+    AU._mp3El=function(track){
+      if(typeof MP3_BGM!=="undefined"&&MP3_BGM[track])
+        MP3_BGM[track]=fixUri120(MP3_BGM[track]);
+      var a=_mp3El120.call(AU,track);
+      try{
+        if(a&&a.src&&a.src.indexOf("data:application/octet-stream")===0){
+          a.src=MP3_BGM[track]; a._broken=false; stats120.elsRepaired++;
+        }
+      }catch(_){}
+      return a;
+    };
+
+    /* _mp3Recover: reuse the same (gesture-unlocked) element.
+       Creating a new Audio element here was the tap-to-resume trap:
+       iOS rejects play() on an element never played in a gesture. */
+    AU._mp3Recover=function(track){
+      var now=performance.now();
+      if(lastRecover120[track]&&now-lastRecover120[track]<4000){
+        stats120.recoverSkipped++; return;
+      }
+      lastRecover120[track]=now; stats120.recovers++;
+      try{
+        var a=AU._mp3El(track);
+        var t=0; try{ t=a.currentTime||0; }catch(_){}
+        var vol=a.volume||0.65;
+        try{ a.pause(); }catch(_){}
+        a._broken=false; a.loop=true; a.preload="auto"; a.volume=vol; a.muted=false;
+        a.src=MP3_BGM[track];
+        var seek=function(){ try{ if(t>0&&isFinite(a.duration)&&t<a.duration) a.currentTime=t; }catch(_){} };
+        a.addEventListener("loadedmetadata",seek,{once:true});
+        try{ a.load(); }catch(_){}
+        if(AU.bgmOn&&AU._track===track){
+          var p=a.play(); if(p&&p.catch)p.catch(function(){});
+        }
+        AU._lastT=null; AU._stall=0;
+      }catch(_){}
+    };
+
+    /* unlockAll: prime by element identity, not by track name, so a
+       replaced element is gesture-primed again. Current track plays
+       for real; others muted play->pause inside the gesture. */
+    AU.unlockAll=function(){
+      try{
+        if(AU.ctx&&AU.ctx.state!=="running"){
+          var rp=AU.ctx.resume(); if(rp&&rp.catch)rp.catch(function(){});
+        }
+        if(typeof MP3_BGM==="undefined") return;
+        for(var k in MP3_BGM){
+          var a=AU._mp3El(k);
+          if(k===AU._track){ if(AU.bgmOn) AU._mp3Ensure(k); a._primed120=true; continue; }
+          if(a._primed120) continue;
+          a._primed120=true; stats120.primed++;
+          (function(track,el){
+            try{
+              el.muted=true;
+              var p=el.play();
+              var done=function(){
+                try{
+                  el.muted=false;
+                  if(track!==AU._track){ el.pause(); try{ el.currentTime=0; }catch(_){} }
+                  else if(AU.bgmOn){ var q=el.play(); if(q&&q.catch)q.catch(function(){}); }
+                }catch(_){}
+              };
+              if(p&&p.then) p.then(done).catch(function(){ el._primed120=false; try{ el.muted=false; }catch(_){} });
+              else done();
+            }catch(_){ el._primed120=false; try{ el.muted=false; }catch(_){} }
+          })(k,a);
+        }
+        if(AU.bgmOn&&AU._track) AU._mp3Ensure(AU._track);
+      }catch(_){}
+    };
+  }
+
+  window.__V120={ audioStats:function(){ return stats120; } };
 })();
 
 </script>
