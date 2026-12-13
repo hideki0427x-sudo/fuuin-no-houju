@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD105="v105-20261212";
-  /* BUILD51="v105-20261212" BUILD52="v105-20261212" BUILD53="v105-20261212" BUILD54="v105-20261212" BUILD55="v105-20261212" BUILD56="v105-20261212" */
+  const BUILD106="v106-20261212";
+  /* BUILD51="v106-20261212" BUILD52="v106-20261212" BUILD53="v106-20261212" BUILD54="v106-20261212" BUILD55="v106-20261212" BUILD56="v106-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd105");
+      const done=sessionStorage.getItem("upd106");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD105){ sessionStorage.setItem("upd105","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD106){ sessionStorage.setItem("upd106","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD105;
+    lab.textContent=BUILD106;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -18727,6 +18727,131 @@ function guardParty78(){
     state:function(){ return (B&&B.d104)?
       {t:performance.now()-B.d104.t0,bottom:B.d104.bottom,
        cx:B.d104.cx,particles:alive105}:null; }
+  };
+})();
+
+
+/* ===== V106: Ordo summon flight is always seen =====
+   User report: 「フィールド上から離れた場所でドラゴンに乗るを選んでも
+   いきなりドラゴンに乗ってしまいます。ドラゴンから離れた時は
+   ドラゴンに乗るの選択で飛んで迎えに来るようにしてください。」
+   Root cause (same class as the V104 roar bug): the V99 summon
+   registered its window pointerdown/keydown skip listener while the
+   menu-selection tap was still dispatching; the async continuation
+   runs as a microtask between listeners, so the selection tap then
+   bubbled to window and set skipped=true instantly — Ordo was
+   mounted with no flight at all on device.
+   Fix: V106 owns the summon flight itself (V99's is bypassed by
+   moving shipPos onto the party tile before delegating the actual
+   mount). Skip input is ignored for the first 1100ms and any event
+   timestamped at/before the presentation start is ignored, so the
+   selection tap can never skip. Far summons fly ~2.2-3.0s from the
+   parked direction (entering from off-screen), land beside the
+   party, then mount. Nearby is a short hop. A deliberate later tap
+   still skips to arrival.
+   Save format unchanged. */
+(function(){
+  "use strict";
+  function joined106(){ return !!(G&&G.flags&&(G.flags.dragon83||G.flags.ship)); }
+  var summon106=null;
+
+  /* suppress the parked/follower dragon (scale 2.1) while the
+     summon flight is airborne; our own figure uses scale >=2.15 */
+  var _ddt106=drawDragonTo;
+  drawDragonTo=function(g,x,y,u,frame,alpha,dir){
+    try{
+      if(summon106&&u===2.1&&G&&G.map==="field") return true;
+    }catch(_){}
+    return _ddt106.apply(this,arguments);
+  };
+
+  var _render106=render;
+  render=function(){
+    var r=_render106();
+    try{
+      if(summon106&&G.map==="field"){
+        var sx=summon106.x-camX, sy=summon106.y-camY;
+        ctx.save(); ctx.fillStyle="rgba(0,0,0,.28)";
+        ctx.beginPath();
+        ctx.ellipse(sx+16,sy+30,20*summon106.sc/2.1,5.5,0,0,7); ctx.fill();
+        ctx.restore();
+        _ddt106(ctx,sx-8,sy-2-summon106.alt,summon106.sc,
+          (Date.now()/140|0)%4,1,summon106.dir);
+      }
+    }catch(_){}
+    return r;
+  };
+
+  var _board106=boardShip;
+  boardShip=async function(){
+    try{
+      if(summon106) return;
+      if(!joined106()||G.flying||G.sailing||G.map!=="field"||mode==="battle"){
+        return _board106();
+      }
+      var parked=null;
+      try{ parked=(window.__V99&&__V99.parked())||null; }catch(_){}
+      var from=parked||G.shipPos||{x:G.x,y:G.y};
+      var distT=Math.hypot(from.x-G.x,from.y-G.y);
+      if(distT<0.5) return _board106(); /* standing on him: mount */
+      var prevMode=mode;
+      mode="event"; menuOpen=false;
+      try{ toast("オルドを呼んだ！"); AU.se("roar"); }catch(_){}
+      var ex=px, ey=py;
+      /* start at the parked tile, clamped to just off-screen so the
+         approach enters the frame even from across the world */
+      var sx=Math.max(ex-VW*0.85,Math.min(ex+VW*0.85,from.x*TILE));
+      var sy=Math.max(ey-VH*0.85,Math.min(ey+VH*0.85,from.y*TILE));
+      var dur=distT<=1.6?750:
+        Math.max(2200,Math.min(3000,1500+distT*90));
+      var dir=(Math.abs(ex-sx)>=Math.abs(ey-sy))?
+        (ex>=sx?"right":"left"):(ey>=sy?"down":"up");
+      summon106={x:sx,y:sy,alt:0,sc:2.15,dir:dir,t0:performance.now(),dur:dur};
+      var startStamp=summon106.t0, skipped=false;
+      var onSkip=function(ev){
+        /* the menu-selection tap itself (still dispatching when this
+           listener was registered) must never skip the flight */
+        if(ev&&ev.timeStamp&&ev.timeStamp<=startStamp+30) return;
+        if(performance.now()-startStamp<1100) return;
+        skipped=true;
+      };
+      try{
+        window.addEventListener("pointerdown",onSkip);
+        window.addEventListener("keydown",onSkip);
+      }catch(_){}
+      await new Promise(function(res){
+        var t0=summon106.t0;
+        (function fr(now){
+          var t=(typeof now==="number"?now:performance.now())-t0;
+          var k=skipped?1:Math.min(1,t/dur);
+          var e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+          summon106.x=sx+(ex-sx)*e;
+          summon106.y=sy+(ey-sy)*e;
+          summon106.alt=Math.sin(k*Math.PI)*46;
+          summon106.sc=2.15+Math.sin(k*Math.PI)*0.4;
+          render();
+          if(k<1) requestAnimationFrame(fr); else res();
+        })(t0);
+      });
+      try{
+        window.removeEventListener("pointerdown",onSkip);
+        window.removeEventListener("keydown",onSkip);
+      }catch(_){}
+      summon106=null;
+      /* Ordo has landed on the party tile: V99 sees distT 0 and
+         mounts immediately instead of running its own summon */
+      G.shipPos={x:G.x,y:G.y};
+      mode=(prevMode==="event")?"field":prevMode;
+      return _board106();
+    }catch(_){
+      summon106=null;
+      try{ if(mode==="event") mode="field"; }catch(__){}
+      return _board106();
+    }
+  };
+
+  window.__V106={
+    summon:function(){ return summon106; }
   };
 })();
 
