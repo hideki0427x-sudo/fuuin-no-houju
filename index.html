@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD92="v92-20261212";
-  /* BUILD51="v92-20261212" BUILD52="v92-20261212" BUILD53="v92-20261212" BUILD54="v92-20261212" BUILD55="v92-20261212" BUILD56="v92-20261212" */
+  const BUILD93="v93-20261212";
+  /* BUILD51="v93-20261212" BUILD52="v93-20261212" BUILD53="v93-20261212" BUILD54="v93-20261212" BUILD55="v93-20261212" BUILD56="v93-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd92");
+      const done=sessionStorage.getItem("upd93");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD92){ sessionStorage.setItem("upd92","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD93){ sessionStorage.setItem("upd93","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD92;
+    lab.textContent=BUILD93;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -15253,6 +15253,116 @@ function guardParty78(){
     return r;
   };
   window.__V92={maps:IDS92};
+})();
+
+</script>
+<script>
+/* ===== V93: Ordo visible on the field (companion follower) =====
+   User report: 「オルドの姿がないです。セリフだけ」
+   Clarified: 「フィールド上にいない」
+   Root cause: after joining, Ordo was only drawn parked at G.shipPos
+   (wherever the party last dismounted, e.g. the dragon island at
+   20,60) or as the flight mount. On foot on the field he was usually
+   far off-screen, so scenes like the 竜牙峰 intro dialogue on the
+   field had his lines with no figure anywhere.
+   Fix: once Ordo has joined, he hovers beside the party on the field
+   map (and inside the 竜牙峰 maps, where he also speaks), trailing
+   the party's path like a follower. Boarding from the menu already
+   works anywhere on the field, so while the follower is active the
+   parked-dragon tile (shipPos) is parked in a far corner of the field
+   to avoid drawing a second dragon; dismounting restores shipPos to
+   the party tile as before, and the follower takes over again.
+   Save format unchanged. */
+(function(){
+  "use strict";
+  var MT93=["mt92_1","mt92_2","mt92_3","mt92_4","mt92_5"];
+  function joined93(){ return !!(G&&G.flags&&(G.flags.dragon83||G.flags.ship)); }
+  function active93(){
+    return !!(G&&joined93()&&!G.flying&&!G.sailing&&
+      (G.map==="field"||MT93.indexOf(G.map)>=0)&&
+      (mode==="field"||mode==="event"));
+  }
+
+  var ox93=null, oy93=null, dir93="down", lastMap93=null, trail93=[];
+  function snap93(){
+    /* start beside the party (right side) so he is visible at once,
+       e.g. the moment the intro dialogue begins */
+    ox93=px+44; oy93=py-6;
+    dir93="left"; /* face the party */
+    trail93=[{x:px,y:py}];
+    lastMap93=G.map;
+  }
+  function update93(){
+    if(lastMap93!==G.map||ox93===null||
+       Math.hypot(ox93-px,oy93-py)>200){ snap93(); return; }
+    var head=trail93[trail93.length-1];
+    if(!head||Math.hypot(px-head.x,py-head.y)>=3){
+      trail93.push({x:px,y:py});
+      if(trail93.length>60) trail93.shift();
+    }
+    /* target: the point ~54px behind the party along its path */
+    var tx=px+44, ty=py-6, acc=0;
+    for(var i=trail93.length-1;i>0;i--){
+      var a=trail93[i], b=trail93[i-1];
+      var seg=Math.hypot(a.x-b.x,a.y-b.y);
+      if(acc+seg>=54){
+        var t=seg?((54-acc)/seg):0;
+        tx=a.x+(b.x-a.x)*t; ty=a.y+(b.y-a.y)*t;
+        break;
+      }
+      acc+=seg; tx=b.x; ty=b.y;
+    }
+    var dx=tx-ox93, dy=ty-oy93;
+    if(Math.hypot(dx,dy)>2){
+      if(Math.abs(dx)>=Math.abs(dy)) dir93=dx>0?"right":"left";
+      else dir93=dy>0?"down":"up";
+    }
+    ox93+=dx*0.22; oy93+=dy*0.22;
+  }
+  function draw93(){
+    var bob=Math.sin(Date.now()/320)*3;
+    var sx=ox93-camX, sy=oy93-camY;
+    ctx.fillStyle="rgba(0,0,0,.28)";
+    ctx.beginPath(); ctx.ellipse(sx+16,sy+30,20,5.5,0,0,7); ctx.fill();
+    drawDragonTo(ctx,sx-8,sy-12+bob,2.1,(Date.now()/180|0)%4,1,dir93);
+  }
+
+  var _render93=render;
+  render=function(){
+    var act=false;
+    try{
+      act=active93();
+      if(act){
+        update93();
+        if(G.map==="field"){
+          /* suppress the parked-dragon drawing at the old shipPos
+             (it would be a second Ordo); boarding is via the menu.
+             Done before the base render so even the first frame
+             after joining/dismounting shows only one Ordo. */
+          var fm=MAPS.field;
+          G.shipPos={x:Math.max(0,(fm.w||120)-1),y:0};
+        }
+      }else{
+        lastMap93=null;
+      }
+    }catch(_){}
+    var r=_render93();
+    try{ if(act&&active93()) draw93(); }catch(_){}
+    return r;
+  };
+
+  /* a save made while the follower was active carries the far-corner
+     shipPos; put Ordo back beside the party on load */
+  var _load93=loadData;
+  loadData=function(d){
+    var r=_load93(d);
+    try{
+      if(joined93()&&G.map==="field") G.shipPos={x:G.x,y:G.y};
+      lastMap93=null; ox93=null;
+    }catch(_){}
+    return r;
+  };
+  window.__V93={active:active93,pos:function(){ return {x:ox93,y:oy93,dir:dir93}; }};
 })();
 
 </script>
