@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD112="v112-20261212";
-  /* BUILD51="v112-20261212" BUILD52="v112-20261212" BUILD53="v112-20261212" BUILD54="v112-20261212" BUILD55="v112-20261212" BUILD56="v112-20261212" */
+  const BUILD113="v113-20261212";
+  /* BUILD51="v113-20261212" BUILD52="v113-20261212" BUILD53="v113-20261212" BUILD54="v113-20261212" BUILD55="v113-20261212" BUILD56="v113-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd112");
+      const done=sessionStorage.getItem("upd113");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD112){ sessionStorage.setItem("upd112","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD113){ sessionStorage.setItem("upd113","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD112;
+    lab.textContent=BUILD113;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -19778,6 +19778,695 @@ function guardParty78(){
     },
     list:function(){
       return (typeof ZONES!=="undefined"&&ZONES.mt112)?ZONES.mt112.list:null;
+    }
+  };
+})();
+
+
+/* ===== V113: 全ボス51体強化プロジェクト =====
+   Boss-only new skills (registered in ESKILL, no fallback), per-boss
+   assignments, HP75/50/25 awakening, telegraphed ultimates, cooldowns,
+   AoE-spam guard, damage caps for fairness, blizzard registration fix,
+   and canvas particle presentations per element / boss theme.
+   Stats, EXP, gold, drops, weakness, ATB, normal enemies and the save
+   format are untouched. Existing 2-action / summon / counter / meiso /
+   countdown mechanics are preserved (protected turns are never
+   pre-empted; double-action bosses still act twice). */
+(function(){
+  "use strict";
+  /* ---------- skill table ---------- */
+  /* k: magicAll|magic|physAll|phys|multi|multiMagic|self|summon
+     st: [type,chance] poison|silence|blind|para|spddown|atkdown|defdown
+     buff: atk|def|mag|spd (self), heal: fraction of maxhp,
+     drain: fraction of damage, mpdrain: fraction of target maxmp,
+     tele: telegraph before firing, cd: cooldown in boss actions,
+     tier: 1 normal new skill, 2 strong, 3 ultimate */
+  var SK113={
+    /* §2 twenty boss skills */
+    gokuen113:{n:"獄炎爆裂",e:"fire",k:"magicAll",pow:68,cd:4,tier:2,tele:1},
+    abszero113:{n:"絶対零度",e:"ice",k:"magicAll",pow:60,cd:4,tier:2,tele:1,st:["spddown",0.3]},
+    raijin113:{n:"雷神降臨",e:"thunder",k:"magicAll",pow:64,cd:4,tier:2,tele:1,st:["para",0.25]},
+    jubaku113:{n:"深淵の呪縛",e:"dark",k:"magicAll",pow:58,cd:4,tier:2,tele:1,st:["silence",0.28]},
+    seinaru113:{n:"聖なる審判",e:"holy",k:"magic",pow:98,cd:4,tier:2},
+    daichi113:{n:"大地崩壊",e:"earth",k:"magicAll",pow:62,cd:4,tier:2,tele:1},
+    hametsu113:{n:"破滅の咆哮",e:"none",k:"physAll",mult:0.95,cd:4,tier:2,tele:1,st:["defdown",0.4]},
+    ryuou113:{n:"竜王の咆哮",e:"none",k:"physAll",mult:0.9,cd:4,tier:2,tele:1,st:["atkdown",0.4]},
+    ankokuken113:{n:"暗黒の剣",e:"dark",k:"phys",mult:1.8,cd:3,tier:2,drain:0.5},
+    mpdrain113:{n:"魔力吸収",e:"dark",k:"magic",pow:34,cd:4,tier:1,mpdrain:0.28},
+    juso113:{n:"呪詛の霧",e:"dark",k:"magicAll",pow:42,cd:4,tier:1,st:["poisonblind",0.3],fx:"poison"},
+    tekkebi113:{n:"鉄壁の構え",e:"earth",k:"self",buff:"def",cd:5,tier:1},
+    dotou113:{n:"怒涛の連撃",e:"none",k:"multi",mult:0.52,hits:4,cd:3,tier:1},
+    bousou113:{n:"魔力暴走",e:"dark",k:"self",buff:"mag",cd:6,tier:1},
+    shuen113:{n:"終焉の光",e:"holy",k:"magicAll",pow:80,cd:5,tier:3,tele:1},
+    sabaki113:{n:"深淵の裁き",e:"dark",k:"magicAll",pow:80,cd:5,tier:3,tele:1},
+    meikai113:{n:"冥界の炎",e:"fire",k:"magicAll",pow:75,cd:5,tier:3,tele:1,fx:"darkfire"},
+    zetsubou113:{n:"絶望の波動",e:"dark",k:"magicAll",pow:63,cd:4,tier:2,tele:1,st:["silblind",0.28]},
+    fumetsu113:{n:"不滅の再生",e:"holy",k:"self",heal:0.14,cd:6,tier:2},
+    metsubou113:{n:"滅亡の一撃",e:"none",k:"phys",mult:2.3,cd:5,tier:3,tele:1},
+    /* §3 boss-specific skills */
+    kemono113:{n:"獣の覚醒",e:"earth",k:"self",buff:"atk",cd:99,tier:2},
+    iai113:{n:"居合・極",e:"none",k:"phys",mult:1.95,cd:3,tier:2},
+    counter113:{n:"カウンター強化",e:"none",k:"self",buff:"counter",cd:99,tier:1},
+    ne113:{n:"根の拘束",e:"earth",k:"magicAll",pow:40,cd:4,tier:1,st:["para",0.3],fx:"earth"},
+    kage113:{n:"影分身",e:"dark",k:"self",buff:"spd",cd:6,tier:1},
+    wraithsum113:{n:"レイス召喚・強化",e:"dark",k:"summon",summon:"bluewraith",cd:99,tier:2},
+    knightsum113:{n:"騎士団召喚",e:"none",k:"summon",summon:"soldier",cd:99,tier:2},
+    shokushu113:{n:"触手乱舞",e:"none",k:"physAll",mult:0.58,hits:2,cd:3,tier:1,fx:"water"},
+    tsunami113:{n:"津波",e:"none",k:"magicAll",pow:67,cd:4,tier:2,tele:1,fx:"water"},
+    shakunetsu113:{n:"灼熱の息吹・改",e:"fire",k:"magicAll",pow:65,cd:3,tier:1},
+    kazan113:{n:"火山噴火",e:"fire",k:"magicAll",pow:73,cd:5,tier:3,tele:1},
+    touka113:{n:"灯火消滅",e:"dark",k:"magicAll",pow:50,cd:4,tier:1,st:["blind",0.38]},
+    hyokai113:{n:"氷塊落とし",e:"ice",k:"magic",pow:90,cd:3,tier:2},
+    touketsu113:{n:"凍結の咆哮",e:"ice",k:"magicAll",pow:57,cd:4,tier:2,tele:1,st:["spddown",0.35]},
+    ryuen113:{n:"竜炎乱舞",e:"fire",k:"magicAll",pow:67,cd:4,tier:2,tele:1},
+    tosshin113:{n:"突進・改",e:"none",k:"physAll",mult:1.28,cd:4,tier:2,tele:1},
+    rairyu113:{n:"雷竜の連撃",e:"thunder",k:"multiMagic",pow:42,hits:3,cd:4,tier:2},
+    kiriha113:{n:"霧刃乱舞",e:"dark",k:"physAll",mult:0.96,cd:3,tier:2,st:["blind",0.25],fx:"dark"},
+    kishiou113:{n:"騎士王の一撃",e:"holy",k:"phys",mult:2.05,cd:4,tier:3,tele:1},
+    seikai113:{n:"星界崩壊",e:"earth",k:"magicAll",pow:77,cd:5,tier:3,tele:1,fx:"holy"},
+    juou113:{n:"獣王乱舞",e:"none",k:"multi",mult:0.47,hits:5,cd:4,tier:3,tele:1},
+    zanei113:{n:"残影の連撃",e:"dark",k:"multi",mult:0.52,hits:4,cd:3,tier:1,fx:"dark"},
+    daichikai113:{n:"大地崩壊・改",e:"earth",k:"magicAll",pow:71,cd:4,tier:2,tele:1},
+    kagezetsu113:{n:"影の絶望",e:"dark",k:"magicAll",pow:67,cd:4,tier:2,tele:1},
+    seian113:{n:"聖闇反転",e:"holy",k:"magicAll",pow:69,cd:4,tier:2,tele:1,fx:"darkholy"},
+    rocho113:{n:"魔力炉・超爆発",e:"none",k:"magicAll",pow:82,cd:5,tier:3,tele:1,fx:"fire"},
+    kishidan113:{n:"騎士団乱舞",e:"none",k:"physAll",mult:1.02,cd:4,tier:2,tele:1},
+    shinenkiri113:{n:"深淵の霧・改",e:"dark",k:"magicAll",pow:69,cd:4,tier:2,tele:1,st:["silblind",0.3]},
+    kaen113:{n:"火炎障壁",e:"fire",k:"self",buff:"def",cd:5,tier:1},
+    senpu113:{n:"旋風撃・改",e:"none",k:"physAll",mult:1.02,cd:3,tier:2,fx:"thunder"},
+    raitei113:{n:"雷帝の審判",e:"thunder",k:"magic",pow:108,cd:4,tier:3,tele:1},
+    hyoketsu113:{n:"氷結の波動",e:"ice",k:"magicAll",pow:67,cd:4,tier:2,tele:1,st:["spddown",0.3],fx:"water"},
+    suna113:{n:"砂嵐",e:"earth",k:"magicAll",pow:61,cd:4,tier:2,tele:1,st:["blind",0.32]},
+    saishu113:{n:"深淵の最終審判",e:"dark",k:"magicAll",pow:94,cd:5,tier:3,tele:1}
+  };
+  /* register in ESKILL (proper registration, no basic-attack fallback)
+     + §7 blizzard fix for ミストラル / グランドイエティ / アクエラ */
+  try{
+    if(typeof ESKILL!=="undefined"){
+      if(!ESKILL.blizzard) ESKILL.blizzard={pow:46,elem:"ice",kind:"magic"};
+      /* normal enemy kraken also had skill:"blizzard" (previously a
+         silent basic-attack fallback): clear it so normal enemies are
+         exactly as strong as before; only the bosses gain ice magic */
+      if(typeof ENEMIES!=="undefined"&&ENEMIES.kraken) ENEMIES.kraken.skill=null;
+      Object.keys(SK113).forEach(function(id){ var s=SK113[id];
+        ESKILL[id]={pow:s.pow||55,elem:s.e||"none",
+          kind:(s.k==="magicAll")?"magicAll":(s.k==="physAll")?"physAll":"magic",
+          name113:s.n}; });
+    }
+  }catch(_){}
+
+  /* ---------- per-boss assignments (§3 A-H, 51 entries) ---------- */
+  /* tier:1 early 2 mid 3 late 4 ura/final. ult = HP25% ultimate. */
+  var BOSS113={
+    /* A main */
+    b_caveboss:{t:1,sk:["dotou113","daichi113"],ult:"kemono113",fx:"earth",
+      intro:"巣窟の主ゴルムが牙を剥いた！",defeat:"ゴルムは崩れ落ちた……！"},
+    b_zorg:{t:1,sk:["iai113","ankokuken113","counter113"],ult:"iai113",fx:"slash",
+      intro:"魔将ラルフが居合の構えを取った！",defeat:"ラルフ「見事な腕前だ……」"},
+    b_forest:{t:1,sk:["daichi113","juso113","ne113"],ult:"daichi113",fx:"earth",
+      intro:"古木の主トレントが枝を唸らせた！",defeat:"トレントは静かに眠りについた……"},
+    b_darkleon:{t:2,sk:["jubaku113","kage113","zetsubou113"],ult:"zetsubou113",fx:"dark",
+      intro:"名前を失ったユウ――影が立ちはだかる！",defeat:"影は光に溶けて消えた……"},
+    b_guardian:{t:2,sk:["seinaru113","bousou113"],ult:"shuen113",fx:"holy",
+      intro:"神殿の番人が障壁を展開した！ 弱点は移ろう！",defeat:"番人は静止し、道が開けた！"},
+    b_westqueen:{t:2,sk:["gokuen113","sabaki113","wraithsum113"],ult:"sabaki113",fx:"dark",
+      intro:"霧喰いの王が霧を吸い込んだ！",defeat:"霧喰いの王は霧散した……！"},
+    b_galba:{t:2,sk:["dotou113","senpu113","knightsum113"],ult:"kishidan113",fx:"slash",
+      intro:"騎士団長グレンが剣を構えた！",defeat:"グレン「これが……騎士の誇りか……」"},
+    b_kraken63:{t:2,sk:["raijin113","shokushu113","tsunami113"],ult:"tsunami113",fx:"water",
+      intro:"深海の主クラーケンが触手を振り上げた！",defeat:"クラーケンは海へ沈んだ……！"},
+    b_south63:{t:2,sk:["gokuen113","shakunetsu113"],ult:"kazan113",fx:"fire",
+      intro:"火山の守護像イグニスが目覚めた！",defeat:"イグニスは静まり返った……"},
+    b_south:{t:2,sk:["gokuen113","kazan113","bousou113"],ult:"kazan113",fx:"fire",
+      intro:"火山の守護像イグニスが灼熱を放つ！",defeat:"イグニスは崩れ落ちた……！"},
+    b_light81:{t:2,sk:["abszero113","mpdrain113","touka113"],ult:"abszero113",fx:"ice",
+      intro:"灯火喰いミストラルが灯を狙う！",defeat:"ミストラルは消え、灯火が戻った！"},
+    b_nw86:{t:3,sk:["abszero113","hyokai113","touketsu113"],ult:"abszero113",fx:"ice",
+      intro:"雪洞の主グランドイエティが咆哮した！",defeat:"グランドイエティは倒れた……！"},
+    b_ordo83:{t:3,sk:["ryuou113","ryuen113","tosshin113"],ult:"ryuou113",fx:"fire",dbl:1,
+      intro:"幽閉の古竜オルドが鎖を引きちぎらんと暴れる！",defeat:"オルドは静まり、こちらを見つめた……"},
+    b_weapon:{t:2,sk:["bousou113","mpdrain113"],ult:"rocho113",fx:"fire",
+      intro:"魔力炉のコアが唸りを上げた！ 爆発に注意！",defeat:"コアは停止した……！"},
+    /* B dragon mountain */
+    e_drag91a:{t:3,sk:["ryuen113","ryuou113"],ult:"ryuou113",fx:"fire",dbl:1},
+    e_drag91b:{t:3,sk:["raijin113","rairyu113"],ult:"raijin113",fx:"thunder",dbl:1},
+    e_drag91c:{t:3,sk:["daichi113","ryuou113"],ult:"daichi113",fx:"earth",dbl:1},
+    e_drag91d:{t:3,sk:["gokuen113","meikai113"],ult:"meikai113",fx:"fire",dbl:1},
+    b_lord91:{t:3,sk:["ryuou113","ryuen113","metsubou113"],ult:"metsubou113",fx:"fire",dbl:1,
+      intro:"山の主・古竜ガルガンドが立ちはだかる！",defeat:"ガルガンドの目に正気が戻った……！"},
+    b_exec91:{t:3,sk:["sabaki113","bousou113","zetsubou113"],ult:"sabaki113",fx:"dark",
+      intro:"竜縛の魔導将ヴェルゼが魔力を解放した！",defeat:"ヴェルゼ「竜どもが……解き放たれる……」"},
+    summoned113:{t:3,sk:["ryuen113","tosshin113"],ult:"ryuou113",fx:"fire",dbl:1},
+    /* C executives */
+    b_exec1:{t:2,sk:["kiriha113","jubaku113"],ult:"zetsubou113",fx:"dark",exec:1,
+      intro:"霧の処刑人ヴェルが霧に溶けた！",defeat:"ヴェルは霧に消えた……"},
+    b_exec2:{t:2,sk:["tekkebi113","kishiou113"],ult:"kishiou113",fx:"holy",exec:1,
+      intro:"鉄壁の騎士ガルバートが盾を構えた！",defeat:"ガルバート「鉄壁が……破れたか……」"},
+    b_exec3:{t:3,sk:["seikai113","abszero113","bousou113"],ult:"seikai113",fx:"holy",exec:1,
+      intro:"星詠みの魔導士ミストラが星図を開いた！",defeat:"ミストラ「星の巡りが……変わった……」"},
+    b_exec4:{t:3,sk:["gokuen113","juou113"],ult:"juou113",fx:"fire",exec:1,
+      intro:"紅蓮の獣将ゾルグが咆哮した！",defeat:"ゾルグ「ぐはっ……見事だ……」"},
+    b_exec5:{t:3,sk:["sabaki113","metsubou113","zetsubou113"],ult:"metsubou113",fx:"dark",exec:1,
+      intro:"深淵の宰相ダークレオンが深淵を覗かせる！",defeat:"ダークレオン「真の主が……お待ちだ……」"},
+    /* D shadows (by base id, name ends 残影） + ヴァルグ */
+    sh_b_caveboss:{t:3,sk:["zanei113","dotou113"],ult:"daichikai113",fx:"dark"},
+    sh_b_forest:{t:3,sk:["daichikai113","juso113"],ult:"daichikai113",fx:"dark"},
+    sh_b_zorg:{t:3,sk:["iai113","ankokuken113"],ult:"iai113",fx:"dark"},
+    sh_b_darkleon:{t:3,sk:["kagezetsu113","jubaku113"],ult:"kagezetsu113",fx:"dark"},
+    sh_b_guardian:{t:3,sk:["seian113","seinaru113"],ult:"shuen113",fx:"darkholy"},
+    sh_b_skelord:{t:3,sk:["meikai113","juso113"],ult:"meikai113",fx:"dark"},
+    sh_b_weapon:{t:3,sk:["bousou113","mpdrain113"],ult:"rocho113",fx:"dark"},
+    sh_b_galba:{t:3,sk:["kishidan113","senpu113"],ult:"kishidan113",fx:"dark"},
+    sh_b_westqueen:{t:3,sk:["shinenkiri113","gokuen113"],ult:"sabaki113",fx:"dark"},
+    b_side26:{t:3,sk:["ankokuken113","hametsu113","metsubou113"],ult:"metsubou113",fx:"dark",
+      intro:"魔王の側近ヴァルグが大扉を守る！",defeat:"ヴァルグ「魔王様が……お待ちだ……」"},
+    /* E trial guardians */
+    trial_fire:{t:3,sk:["gokuen113","kaen113"],ult:"kazan113",fx:"fire"},
+    trial_wind:{t:3,sk:["raijin113","senpu113"],ult:"raijin113",fx:"thunder"},
+    trial_thunder:{t:3,sk:["raijin113","raitei113"],ult:"raitei113",fx:"thunder"},
+    trial_water:{t:3,sk:["abszero113","hyoketsu113"],ult:"abszero113",fx:"water"},
+    /* F final */
+    b_verg:{t:3,sk:["ankokuken113","mpdrain113","zetsubou113"],ult:"zetsubou113",fx:"dark",
+      intro:"魔王軍参謀ヘルマンが策を巡らせる！",defeat:"ヘルマン「計算が……狂ったか……」"},
+    b_ark1:{t:4,sk:["sabaki113","meikai113","shuen113"],ult:"shuen113",fx:"dark",final:1,
+      intro:"魔王ヴォルグが闇のオーラを纏った！",defeat:"ヴォルグ「ぐおお……この体が……！」"},
+    b_ark2:{t:4,sk:["shuen113","sabaki113","metsubou113"],ult:"metsubou113",fx:"dark",final:1,dbl:1,meiso:1,
+      intro:"名もなき霧の王――霧が戦場を覆う！",defeat:"霧の王は光に崩れていく……！"},
+    /* G hidden */
+    b_skelord:{t:2,sk:["meikai113","juso113"],ult:"meikai113",fx:"dark",
+      intro:"髑骨卿が玉座から立ち上がった！",defeat:"髑骨卿は骨の山に崩れた……"},
+    b_hd1:{t:3,sk:["abszero113","hyokai113"],ult:"abszero113",fx:"ice"},
+    b_hd2:{t:3,sk:["daichi113","suna113"],ult:"daichikai113",fx:"earth"},
+    b_seaboss:{t:3,sk:["raijin113","tsunami113","shokushu113"],ult:"tsunami113",fx:"water",
+      intro:"強化されたクラーケンが海面を割った！",defeat:"クラーケンは深海へ沈んだ……！"},
+    /* H ura / true */
+    b_abyss:{t:4,sk:["sabaki113","shuen113","metsubou113"],ult:"saishu113",fx:"dark",dbl:1,meiso:1,ura:1,
+      intro:"深淵の古魔神が深淵から這い出た！",defeat:"古魔神は深淵へ還っていく……！"},
+    b_shin1:{t:4,sk:["sabaki113","zetsubou113"],ult:"sabaki113",fx:"dark",dbl:1,meiso:1,ura:1,shin:1,
+      intro:"深淵の真核が脈動する！",defeat:"真核に亀裂が走った……！"},
+    b_shin2:{t:4,sk:["meikai113","juso113","bousou113"],ult:"meikai113",fx:"darkfire",dbl:1,meiso:1,ura:1,shin:2,
+      intro:"瘴気の化身が瘴気を噴き上げた！",defeat:"瘴気の化身は霧散していく……！"},
+    b_shin3:{t:4,sk:["shuen113","metsubou113","saishu113"],ult:"saishu113",fx:"darkholy",dbl:1,meiso:1,ura:1,shin:3,
+      intro:"真・深淵の古魔神――最終審判が始まる！",defeat:"真・深淵の古魔神は光に還った……！"}
+  };
+  function cfg113(e){
+    if(!e) return null;
+    if(e.name==="操り竜") return BOSS113.summoned113;
+    if(typeof e.name==="string"&&e.name.slice(-2)==="残影")
+      return BOSS113["sh_"+e.id]||BOSS113[e.id]||null;
+    return BOSS113[e.id]||null;
+  }
+  function key113(e){
+    if(e.name==="操り竜") return "summoned113";
+    if(typeof e.name==="string"&&e.name.slice(-2)==="残影") return "sh_"+e.id;
+    return e.id;
+  }
+
+  /* ---------- reduce-flash setting ---------- */
+  var reduce113=false;
+  try{ reduce113=localStorage.getItem("fuuinReduceFx113")==="1"||
+    (window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches&&
+     localStorage.getItem("fuuinReduceFx113")===null); }catch(_){}
+  function setReduce113(v){ reduce113=!!v;
+    try{ localStorage.setItem("fuuinReduceFx113",v?"1":"0"); }catch(_){}
+    var b=document.getElementById("fx113btn");
+    if(b) b.textContent="演出:"+(reduce113?"控えめ":"通常"); }
+  try{
+    var btn=document.createElement("button"); btn.id="fx113btn";
+    btn.textContent="演出:"+(reduce113?"控えめ":"通常");
+    btn.style.cssText="position:fixed;right:4px;bottom:4px;z-index:99999;font-size:11px;"+
+      "padding:2px 6px;background:rgba(0,0,0,.55);color:#fff;border:1px solid #888;border-radius:6px";
+    btn.onclick=function(){ setReduce113(!reduce113); };
+    document.body.appendChild(btn);
+  }catch(_){}
+
+  /* ---------- FX overlay (canvas particles, no new assets) ---------- */
+  var FX113=[]; /* {t0,dur,elem,x,y,tx,ty,kind,seed} */
+  var COL113={fire:"#ff7a3a",darkfire:"#b04ae0",ice:"#9ad8ff",thunder:"#ffe95a",
+    earth:"#c9a86a",dark:"#9a5ae0",holy:"#ffd76a",darkholy:"#e0c8ff",water:"#5ab8ff",
+    poison:"#7ae05a",slash:"#ffffff",none:"#e8e8ff"};
+  function fx113(elem,x,y,dur,kind){
+    FX113.push({t0:performance.now(),dur:dur||900,elem:elem||"none",x:x,y:y,
+      kind:kind||"burst",seed:Math.random()*9999});
+    if(FX113.length>14) FX113.shift();
+  }
+  function rnd113(seed,i){ var v=Math.sin(seed+i*127.1)*43758.5453; return v-Math.floor(v); }
+  var _db113=(typeof drawBattle==="function")?drawBattle:null;
+  if(_db113){
+    drawBattle=function(){
+      _db113();
+      try{
+        if(!B||typeof ctx==="undefined") return;
+        var now=performance.now();
+        /* persistent aura / fog for final & ura bosses */
+        B.enemies.forEach(function(e){ if(e.dead) return; var c=cfg113(e); if(!c) return;
+          if(c.final||c.ura||c.shin){
+            var col=c.shin===3?"#ffd76a":c.shin===2?"#b04ae0":c.shin===1?"#7a5ae0":
+                    e.id==="b_ark2"?"#c8c8e8":"#9a5ae0";
+            var pulse=0.5+0.5*Math.sin(now/380);
+            ctx.save(); ctx.globalAlpha=0.16+0.12*pulse; ctx.fillStyle=col;
+            ctx.beginPath(); ctx.ellipse(e.x+36,e.y+66,52+8*pulse,14,0,0,7); ctx.fill();
+            ctx.globalAlpha=0.10+0.08*pulse;
+            ctx.beginPath(); ctx.arc(e.x+36,e.y+36,54+10*pulse,0,7); ctx.fill();
+            ctx.restore();
+          }});
+        FX113=FX113.filter(function(f){ return now-f.t0<f.dur; });
+        FX113.forEach(function(f){
+          var p=(now-f.t0)/f.dur, col=COL113[f.elem]||"#fff";
+          var n=reduce113?16:52;
+          ctx.save();
+          /* rotating magic circle at caster feet / target */
+          if(f.kind==="circle"||f.kind==="gather"){
+            ctx.translate(f.x,f.y); ctx.rotate(now/ (reduce113?900:420));
+            ctx.strokeStyle=col; ctx.globalAlpha=0.85*(1-p*0.4); ctx.lineWidth=2;
+            [44,32].forEach(function(r){ ctx.beginPath();
+              ctx.ellipse(0,0,r,r*0.36,0,0,7); ctx.stroke(); });
+            for(var i=0;i<6;i++){ var a=i*Math.PI/3;
+              ctx.beginPath(); ctx.moveTo(Math.cos(a)*32,Math.sin(a)*12);
+              ctx.lineTo(Math.cos(a+0.5)*44,Math.sin(a+0.5)*16); ctx.stroke(); }
+            ctx.restore(); ctx.save();
+          }
+          /* element particles / shapes */
+          for(var i=0;i<n;i++){
+            var r1=rnd113(f.seed,i), r2=rnd113(f.seed,i+50), r3=rnd113(f.seed,i+99);
+            var ang=r1*Math.PI*2, dist=(f.kind==="gather"?(1-p)*70:p*64)*(0.4+r2);
+            var px=f.x+Math.cos(ang)*dist, py=f.y+Math.sin(ang)*dist*0.62-p*26*r3;
+            ctx.globalAlpha=Math.max(0,0.95-p)* (0.5+r3*0.5);
+            ctx.fillStyle=col;
+            if(f.elem==="ice"||f.elem==="water"){
+              ctx.beginPath(); ctx.moveTo(px,py-7); ctx.lineTo(px+4,py+5);
+              ctx.lineTo(px-4,py+5); ctx.closePath(); ctx.fill();
+            }else if(f.elem==="thunder"){
+              ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
+              ctx.moveTo(px,py-16); ctx.lineTo(px+5,py-4); ctx.lineTo(px-2,py-3);
+              ctx.lineTo(px+4,py+10); ctx.stroke();
+            }else if(f.elem==="earth"){
+              ctx.fillRect(px-3,py-3,6,6);
+            }else if(f.elem==="slash"||f.elem==="none"){
+              ctx.strokeStyle=col; ctx.lineWidth=3; ctx.beginPath();
+              ctx.arc(f.x,f.y,18+p*36,ang,ang+1.1); ctx.stroke();
+            }else{
+              ctx.beginPath(); ctx.arc(px,py,3.2+r3*4.6,0,7); ctx.fill();
+            }
+          }
+          /* pillar for holy/fire/water, shockwave ring on impact */
+          if(f.kind==="impact"){
+            ctx.globalAlpha=0.62*(1-p); ctx.fillStyle=col;
+            if(f.elem==="holy"||f.elem==="darkholy"||f.elem==="fire"||f.elem==="darkfire"||f.elem==="water"||f.elem==="dark")
+              ctx.fillRect(f.x-13,f.y-120*(0.4+p),26,120*(0.4+p));
+            ctx.strokeStyle=col; ctx.lineWidth=3; ctx.globalAlpha=0.8*(1-p);
+            ctx.beginPath(); ctx.ellipse(f.x,f.y+16,12+p*72,(12+p*72)*0.34,0,0,7); ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }catch(_){}
+    };
+  }
+
+  /* ---------- state & helpers ---------- */
+  function st113(e){
+    if(!e._113) e._113={acts:0,cd:{},lastAoE:-9,lastSkill:null,pending:null,
+      aw:{},awQueue:[],buffs:{},debuffs:[],usedNew:0,sinceNew:0};
+    return e._113;
+  }
+  function alive113(){ return (typeof aliveAllies==="function")?aliveAllies():
+    B.party.filter(function(u){return !u.dead;}); }
+  function cap113(dmg,tgt,frac){ return Math.min(dmg,Math.max(1,Math.round(tgt.maxhp*frac))); }
+  function applyStatus113(e,t,type,chance){
+    if(t.dead||Math.random()>=chance) return;
+    var label={poison:"毒！",silence:"沈黙！",blind:"暗闇！",para:"麻痺！",
+      spddown:"速度低下！",atkdown:"攻撃低下！",defdown:"防御低下！"}[type]||"";
+    if(type==="para"){ t.gauge=Math.max(0,(t.gauge||0)-450); }
+    else if(type==="spddown"||type==="atkdown"||type==="defdown"){
+      var field=type==="spddown"?"spd":type==="atkdown"?"atk":"def";
+      if(!t["_113"+field]){ var orig=t[field]; t["_113"+field]=orig;
+        t[field]=Math.max(1,Math.round(orig*0.8));
+        setTimeout(function(){ if(t["_113"+field]){ t[field]=t["_113"+field];
+          delete t["_113"+field]; } },22000); }
+    }else if(type==="poisonblind"||type==="silblind"){
+      applyStatus113(e,t,Math.random()<0.5?(type==="poisonblind"?"poison":"silence"):"blind",1);
+      return;
+    }else{
+      t[type]=true;
+      /* status is temporary: auto-clear so it can never lock forever */
+      setTimeout(function(){ t[type]=false;
+        if(B&&typeof drawBStatus==="function") try{drawBStatus();}catch(_){} },14000);
+    }
+    if(label&&typeof addDmgNum==="function") addDmgNum(t,label,"#b48ae0");
+  }
+  function dmgMagic113(e,t,sk,frac){
+    var base=(sk.pow+e.mag*1.7-t.def*0.35)*
+      ((typeof elemMul==="function")?elemMul(sk.e,t):1);
+    if(t.guard) base*=0.6;
+    var dmg=cap113(base*(0.88+Math.random()*0.24),t,frac);
+    var before=t.hp; hurtUnit(t,dmg);
+    if(typeof elemMul==="function"&&elemMul(sk.e,t)>1.3&&typeof addDmgNum==="function")
+      addDmgNum(t,"弱点！","#ffe9a8");
+    return before-t.hp;
+  }
+  function dmgPhys113(e,t,mult,frac,totalCap){
+    if(t.blind&&Math.random()<0.4){ if(typeof addDmgNum==="function")addDmgNum(t,"ミス！","#ccc"); return 0; }
+    var base=(e.atk*2.3-t.def*1.05)*mult;
+    if(t.guard) base*=0.45;
+    var dmg=cap113(base*(0.87+Math.random()*0.26),t,frac);
+    if(totalCap!=null) dmg=Math.min(dmg,Math.max(0,totalCap));
+    if(dmg<=0) return 0;
+    var before=t.hp; hurtUnit(t,dmg); return before-t.hp;
+  }
+
+  /* ---------- skill execution (stance→gather→fire→impact→fade) ---------- */
+  function execute113(e,sid,done){
+    var sk=SK113[sid], c=cfg113(e), st=st113(e);
+    var battle=B, elem=sk.fx||sk.e||(c&&c.fx)||"none";
+    st.cd[sid]=st.acts+(sk.cd||4); st.lastSkill=sid; st.usedNew++; st.sinceNew=0;
+    if(sk.k==="magicAll"||sk.k==="physAll") st.lastAoE=st.acts;
+    bmsg(e.name+"の "+sk.n+"！");
+    try{ AU.se(sk.k.indexOf("phys")===0||sk.k==="multi"?"hit":"magic"); }catch(_){}
+    if(typeof lunge==="function") lunge(e);
+    fx113(elem,e.x+36,e.y+70,700,"circle");
+    fx113(elem,e.x+36,e.y+36,650,"gather");
+    setTimeout(function(){
+      if(B!==battle||!B||B.over){ done&&done(); return; }
+      var allies=alive113(); if(!allies.length){ done&&done(); return; }
+      var aoeFrac=(c&&c.t>=4)?0.42:0.36;
+      if(sk.k==="self"){
+        fx113(elem,e.x+36,e.y+36,800,"impact");
+        if(sk.heal){ var amt=Math.round(e.maxhp*sk.heal);
+          e.hp=Math.min(e.maxhp,e.hp+amt);
+          if(typeof addDmgNum==="function")addDmgNum(e,"+"+amt,"#7fe08a");
+          try{AU.se("heal");}catch(_){} }
+        else if(sk.buff==="counter"){ st.counter=true;
+          if(typeof addDmgNum==="function")addDmgNum(e,"反撃態勢！","#ffe9a8"); }
+        else if(sk.buff){ var f=sk.buff;
+          if(!st.buffs[f]){ st.buffs[f]={orig:e[f],until:st.acts+3};
+            e[f]=Math.round(e[f]*(f==="def"?1.35:1.25)); }
+          else st.buffs[f].until=st.acts+3;
+          if(typeof addDmgNum==="function")
+            addDmgNum(e,{atk:"攻撃上昇！",def:"防御上昇！",mag:"魔力上昇！",spd:"速度上昇！"}[f],"#ffe9a8"); }
+      }else if(sk.k==="summon"){
+        fx113("dark",e.x+90,e.y+50,900,"circle");
+        if(B.enemies.filter(function(x){return !x.dead;}).length<4&&
+           typeof makeUnit==="function"){
+          var u=makeUnit(sk.summon,true,B.enemies.length);
+          if(sk.summon==="bluewraith") u.name="蒼きレイス";
+          B.enemies.push(u);
+          if(typeof layoutEnemies==="function") layoutEnemies();
+          bmsg(e.name+"は 援軍を呼び寄せた！");
+        }
+      }else if(sk.k==="magicAll"||sk.k==="physAll"){
+        if(!reduce113&&typeof shake==="function") shake(sk.tier>=3?7:4);
+        if(sk.tier>=3&&!reduce113&&typeof flash==="function") flash();
+        allies.slice().forEach(function(t){
+          fx113(elem,t.x+18,t.y+22,750,"impact");
+          if(typeof magicFx==="function") magicFx(t,sk.e);
+          var hits=sk.hits||1;
+          for(var h=0;h<hits;h++){
+            if(sk.k==="physAll") dmgPhys113(e,t,sk.mult,aoeFrac);
+            else dmgMagic113(e,t,sk,aoeFrac);
+          }
+          if(sk.st) applyStatus113(e,t,sk.st[0],sk.st[1]);
+        });
+      }else{ /* single / multi */
+        var t=allies[Math.floor(Math.random()*allies.length)];
+        fx113(elem,t.x+18,t.y+22,800,"impact");
+        if(typeof magicFx==="function") magicFx(t,sk.e);
+        if(!reduce113&&typeof shake==="function") shake(sk.tier>=3?6:3);
+        var total=0, capTotal=Math.round(t.maxhp*0.55);
+        if(sk.k==="multi"||sk.k==="multiMagic"){
+          var hits2=sk.hits||3;
+          for(var h2=0;h2<hits2&&!t.dead;h2++){
+            (function(hh){ setTimeout(function(){
+              if(B!==battle||t.dead) return;
+              fx113(elem,t.x+18,t.y+22,420,"burst");
+              if(sk.k==="multi") total+=dmgPhys113(e,t,sk.mult,0.3,capTotal-total);
+              else total+=dmgMagic113(e,t,sk,0.3);
+              if(typeof drawBStatus==="function")drawBStatus();
+            },hh*170); })(h2);
+          }
+        }else if(sk.k==="phys"){
+          var dealt=dmgPhys113(e,t,sk.mult,0.58);
+          if(sk.drain&&dealt>0){ var heal=Math.round(dealt*sk.drain);
+            e.hp=Math.min(e.maxhp,e.hp+heal);
+            if(typeof addDmgNum==="function")addDmgNum(e,"+"+heal,"#7fe08a"); }
+        }else{
+          dmgMagic113(e,t,sk,0.58);
+          if(sk.mpdrain&&t.mp!=null){ var md=Math.min(t.mp,Math.round((t.maxmp||50)*sk.mpdrain));
+            t.mp-=md; if(typeof addDmgNum==="function")addDmgNum(t,"MP-"+md,"#7ad0ff"); }
+        }
+        if(sk.st) applyStatus113(e,t,sk.st[0],sk.st[1]);
+      }
+      if(typeof drawBStatus==="function") drawBStatus();
+      setTimeout(function(){ done&&done(); },520);
+    },reduce113?380:620);
+  }
+  function finish113(e,battle,secondBasic){
+    if(B!==battle||!B){ return; }
+    B.animating=false;
+    if(typeof drawBStatus==="function") drawBStatus();
+    if(typeof checkEnd==="function") checkEnd();
+    if(secondBasic&&!B.over&&!e.dead){
+      var n=0, iv=setInterval(function(){ n++;
+        if(B!==battle||!B||B.over||e.dead||!alive113().length){ clearInterval(iv); return; }
+        if(!B.animating&&!B.menuFor){ clearInterval(iv); basic113(e,battle); }
+        else if(n>600) clearInterval(iv);
+      },100);
+    }
+  }
+  function basic113(e,battle){
+    B.animating=true; e.turns++;
+    var allies=alive113(); if(!allies.length){ finish113(e,battle,false); return; }
+    var t=allies[Math.floor(Math.random()*allies.length)];
+    if(typeof lunge==="function") lunge(e);
+    setTimeout(function(){
+      if(B===battle&&!B.over&&!t.dead){
+        if(Math.random()<(t.blind?0.55:0.92)&&typeof physDamage==="function")
+          physDamage(e,t,1);
+        else if(typeof addDmgNum==="function") addDmgNum(t,"ミス！","#ccc");
+      }
+      finish113(e,battle,false);
+    },300);
+  }
+  function ownAction113(e,sid,telegraphOnly){
+    var c=cfg113(e), st=st113(e), battle=B, sk=SK113[sid];
+    e.gauge=0; e.turns++; st.acts++; B.animating=true;
+    /* keep double-action / meiso cycles in phase */
+    if(c&&c.meiso) e._act64=(e._act64||0)+1;
+    if(c&&c.dbl&&!c.meiso) e._n96=(e._n96||0)+2;
+    var second=!!(c&&c.dbl);
+    if(telegraphOnly){
+      st.pending=sid;
+      var lines=["魔力が急激に膨れ上がる……！ 次の一撃に備えろ！",
+        "深淵の力が解放される……！","次の一撃に備えろ！ 構えが変わった！"];
+      bmsg(e.name+"――"+(c&&c.ura?lines[1]:lines[Math.floor(Math.random()*lines.length)]));
+      try{AU.se("roar");}catch(_){}
+      fx113(sk.fx||sk.e,e.x+36,e.y+70,1100,"circle");
+      fx113(sk.fx||sk.e,e.x+36,e.y+36,1000,"gather");
+      if(!reduce113&&typeof shake==="function") shake(3);
+      setTimeout(function(){ finish113(e,battle,second); },reduce113?600:950);
+      return;
+    }
+    execute113(e,sid,function(){ finish113(e,battle,second); });
+  }
+
+  /* ---------- awakening (§4) ---------- */
+  function awakeningCheck113(e){
+    var c=cfg113(e), st=st113(e); if(!c) return;
+    var r=e.hp/e.maxhp;
+    [[0.75,"75"],[0.5,"50"],[0.25,"25"]].forEach(function(th){
+      if(r<=th[0]&&!st.aw[th[1]]){ st.aw[th[1]]=true; st.awQueue.push(th[1]); }
+    });
+  }
+  function awakeningPrelude113(e,stage,done){
+    var c=cfg113(e), battle=B;
+    B.animating=true;
+    var msg;
+    if(stage==="75") msg=e.name+"の気配が変わった……！ 新たな特技を解禁した！";
+    else if(stage==="50"){
+      var up=(c.t===1)?1.08:1.10;
+      e.atk=Math.round(e.atk*up); e.mag=Math.round(e.mag*up);
+      msg=c.exec?("幹部"+e.name+"が覚醒した！ 攻撃と魔力が上がった！"):
+          c.final&&e.id==="b_ark2"?"霧の王が覚醒した！ 霧が濃くなり、攻撃と魔力が上がった！":
+          c.shin?e.name+"が覚醒した！ 深淵の力が増幅する！":
+          e.name+"が覚醒した！ 攻撃と魔力が上がった！";
+    }else{
+      e.spd=Math.round(e.spd*1.10);
+      msg=c.shin===3?"真・深淵の古魔神――最終審判の構え！":
+          e.name+"は最終段階に入った！ 必殺技を解禁した！";
+    }
+    bmsg(msg);
+    try{AU.se("roar");}catch(_){}
+    fx113(c.fx||"dark",e.x+36,e.y+70,1100,"circle");
+    fx113(c.fx||"dark",e.x+36,e.y+36,1000,"gather");
+    if(!reduce113){ if(typeof shake==="function")shake(stage==="25"?7:5);
+      if(stage!=="75"&&typeof flash==="function")flash(); }
+    setTimeout(function(){
+      if(B!==battle||!B||B.over){ if(B)B.animating=false; return; }
+      B.animating=false; done&&done();
+    },reduce113?550:900);
+  }
+
+  /* ---------- skill selection (§6 balance) ---------- */
+  function unlocked113(e,c,st){
+    var list=c.sk.slice();
+    var out=[];
+    list.forEach(function(sid,i){
+      if(i===0) out.push(sid);
+      else if(i===1&&st.aw["75"]) out.push(sid);
+      else if(i>=2&&st.aw["50"]) out.push(sid);
+    });
+    if(st.aw["25"]&&c.ult&&out.indexOf(c.ult)<0) out.push(c.ult);
+    return out;
+  }
+  function choose113(e,c,st){
+    var cand=unlocked113(e,c,st).filter(function(sid){
+      var sk=SK113[sid]; if(!sk) return false;
+      if(st.cd[sid]&&st.acts<st.cd[sid]) return false;
+      if((sk.k==="magicAll"||sk.k==="physAll")&&st.acts-st.lastAoE<2) return false;
+      if(sk.heal&&e.hp/e.maxhp>0.72) return false;
+      if(sk.buff&&sk.buff!=="counter"&&st.buffs[sk.buff]) return false;
+      if(sk.buff==="counter"&&st.counter) return false;
+      if(sk.k==="summon"&&B.enemies.filter(function(x){return !x.dead;}).length>=4) return false;
+      return true;
+    });
+    if(!cand.length) return null;
+    /* prefer ultimate at low HP, otherwise rotate */
+    if(st.aw["25"]&&c.ult&&cand.indexOf(c.ult)>=0&&Math.random()<0.55) return c.ult;
+    var fresh=cand.filter(function(s){return s!==st.lastSkill;});
+    var pool=fresh.length?fresh:cand;
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  function protected113(e,c){
+    if(c.meiso&&((e._act64||0)+1)%4===0) return true;      /* めいそう turn */
+    if(e.id==="b_weapon"&&e.countdown!=null&&e.countdown<=2) return true;
+    return false;
+  }
+
+  /* ---------- enemyAct wrap (outermost) ---------- */
+  var _ea113=(typeof enemyAct==="function")?enemyAct:null;
+  if(_ea113){
+    enemyAct=function(e){
+      var c=cfg113(e);
+      if(!c||!B||B.over||e.dead||B.animating) return _ea113(e);
+      var st=st113(e);
+      /* expire self buffs */
+      Object.keys(st.buffs).forEach(function(f){
+        if(st.acts>=st.buffs[f].until){ e[f]=st.buffs[f].orig; delete st.buffs[f]; }});
+      awakeningCheck113(e);
+      var proceed=function(){
+        if(!B||B.over||e.dead) return;
+        if(st.pending){ var sid=st.pending; st.pending=null;
+          ownAction113(e,sid,false); return; }
+        if(protected113(e,c)){ st.acts++; st.sinceNew++; return _ea113(e); }
+        var p=[0,0.28,0.34,0.40,0.45][c.t]||0.34;
+        var force=st.sinceNew>=(c.t>=2?3:4)&&st.acts>=1;
+        if(st.acts>=1&&(force||Math.random()<p)){
+          var sid2=choose113(e,c,st);
+          if(sid2){ ownAction113(e,sid2,!!SK113[sid2].tele); return; }
+        }
+        st.acts++; st.sinceNew++;
+        return _ea113(e);
+      };
+      if(st.awQueue.length){
+        var stage=st.awQueue.shift();
+        awakeningPrelude113(e,stage,proceed);
+        return;
+      }
+      proceed();
+    };
+  }
+  /* counter-strengthened Ralph (and any counter buff) */
+  var _pd113=(typeof physDamage==="function")?physDamage:null;
+  if(_pd113){
+    physDamage=function(att,tgt,powMul){
+      var r=_pd113(att,tgt,powMul);
+      try{
+        if(att&&att.isEnemy===false&&tgt&&tgt._113&&tgt._113.counter&&!tgt.dead&&
+           B&&!B.over&&Math.random()<0.4){
+          var battle=B;
+          setTimeout(function(){ if(B===battle&&!B.over&&!tgt.dead&&!att.dead){
+            bmsg(tgt.name+"の カウンター！"); _pd113(tgt,att,0.9);
+            if(typeof drawBStatus==="function")drawBStatus(); } },280);
+        }
+      }catch(_){}
+      return r;
+    };
+  }
+  /* ---------- intro / defeat presentation (§8) ---------- */
+  var _sb113=(typeof startBattle==="function")?startBattle:null;
+  if(_sb113){
+    startBattle=function(ids,opts){
+      var r=_sb113(ids,opts);
+      var tries=0;
+      var iv=setInterval(function(){ tries++;
+        if(tries>30){ clearInterval(iv); return; }
+        if(!B||!B.enemies) return;
+        var boss=null;
+        B.enemies.forEach(function(e){ if(!boss&&cfg113(e)) boss=e; });
+        if(!boss){ clearInterval(iv); return; }
+        if(B._113intro===boss){ clearInterval(iv); return; }
+        if(!B.animating&&!B.menuFor){
+          B._113intro=boss; clearInterval(iv);
+          var c=cfg113(boss);
+          bmsg(c.intro||(boss.name+"が立ちはだかる！"));
+          fx113(c.fx||"dark",boss.x+36,boss.y+70,1000,"circle");
+        }
+      },220);
+      return r;
+    };
+  }
+  var _hu113=(typeof hurtUnit==="function")?hurtUnit:null;
+  if(_hu113){
+    hurtUnit=function(u,dmg,label,noAnim){
+      var wasDead=u&&u.dead;
+      var r=_hu113(u,dmg,label,noAnim);
+      try{
+        if(u&&u.isEnemy&&!wasDead&&u.dead&&cfg113(u)&&B){
+          var battle=B, c=cfg113(u);
+          fx113(c.fx||"dark",u.x+36,u.y+36,1100,"impact");
+          setTimeout(function(){ if(B===battle&&B&&!B.over)
+            bmsg(c.defeat||(u.name+"を倒した！")); },650);
+        }
+        if(u&&u.isEnemy&&cfg113(u)) awakeningCheck113(u);
+      }catch(_){}
+      return r;
+    };
+  }
+
+  /* ---------- probe / test API ---------- */
+  window.__V113={
+    skills:function(){ return Object.keys(SK113).map(function(id){
+      return {id:id,name:SK113[id].n,elem:SK113[id].e,kind:SK113[id].k,
+        tier:SK113[id].tier,tele:!!SK113[id].tele,cd:SK113[id].cd,
+        registered:!!(typeof ESKILL!=="undefined"&&ESKILL[id])}; }); },
+    bosses:function(){ return Object.keys(BOSS113).map(function(k){
+      var c=BOSS113[k];
+      return {key:k,tier:c.t,skills:c.sk.map(function(s){return SK113[s].n;}),
+        ult:SK113[c.ult].n}; }); },
+    bossCount:function(){ return Object.keys(BOSS113).length; },
+    blizzard:function(){ return (typeof ESKILL!=="undefined")?ESKILL.blizzard:null; },
+    setReduceFx:function(v){ setReduce113(v); },
+    reduceFx:function(){ return reduce113; },
+    cfg:function(e){ var c=cfg113(e); return c?{key:key113(e),tier:c.t,
+      skills:c.sk,ult:c.ult}:null; },
+    state:function(e){ return e&&e._113?JSON.parse(JSON.stringify(e._113,
+      function(k,v){return k==="buffs"?Object.keys(v):v;})):null; },
+    /* force a skill in the current battle (test / verification) */
+    force:function(enemyId,sid){
+      if(!B||!SK113[sid]) return false;
+      var e=B.enemies.filter(function(x){return x.id===enemyId&&!x.dead;})[0]||
+            B.enemies.filter(function(x){return !x.dead&&cfg113(x);})[0];
+      if(!e) return false;
+      B.animating=false; B.menuFor=null;
+      ownAction113(e,sid,false);
+      return true;
+    },
+    forceTelegraph:function(enemyId,sid){
+      if(!B||!SK113[sid]) return false;
+      var e=B.enemies.filter(function(x){return x.id===enemyId&&!x.dead;})[0];
+      if(!e) return false;
+      B.animating=false; B.menuFor=null;
+      ownAction113(e,sid,true);
+      return true;
     }
   };
 })();
