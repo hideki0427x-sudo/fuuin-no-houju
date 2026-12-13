@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD107="v107-20261212";
-  /* BUILD51="v107-20261212" BUILD52="v107-20261212" BUILD53="v107-20261212" BUILD54="v107-20261212" BUILD55="v107-20261212" BUILD56="v107-20261212" */
+  const BUILD108="v108-20261212";
+  /* BUILD51="v108-20261212" BUILD52="v108-20261212" BUILD53="v108-20261212" BUILD54="v108-20261212" BUILD55="v108-20261212" BUILD56="v108-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd107");
+      const done=sessionStorage.getItem("upd108");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD107){ sessionStorage.setItem("upd107","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD108){ sessionStorage.setItem("upd108","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD107;
+    lab.textContent=BUILD108;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -19030,6 +19030,413 @@ function guardParty78(){
     return r;
   };
   window.__V107={maps:IDS107};
+})();
+
+/* ===== V108: 竜牙峰 dot-tile maps + front-facing dragons =====
+   User: 「ドラゴン山内、マップ上にいるドラゴンは正面を向いている方が
+   良いです。マップ上で歩けないところ、歩けるところが難しいです。」
+   + 「ドラゴン山内のマップをドットにしても良いです。」
+   The 5 illustrated backgrounds are replaced with FF4-style dot tile
+   maps: floor/path tiles vs wall/cloud tiles are unmistakable, every
+   corridor is 5+ tiles wide, entrance bottom / exit top. Map dragons
+   use the sheet's front (down row) crop; battle stays right-facing. */
+(function(){
+  "use strict";
+  var IDS108=["mt92_1","mt92_2","mt92_3","mt92_4","mt92_5"];
+  var ROWS108={
+  mt92_1:[
+"###########################",
+"###########,,E,,###########",
+"##.........,,,,,.........##",
+"##.x.......,,,,,.......x.##",
+"##..T......,,,,,......T..##",
+"##.........,,,,,.........##",
+"##.....T...,,,,,...T.....##",
+"##.........,,,,,.........##",
+"##.,,,,,,,,,,,,,,,,,,,,,.##",
+"##.,,,,,,,,,,,,,,,,,,,,,.##",
+"##.,,,,,,,,,,,,,,,,,,,,,.##",
+"##.,,,,,,,,,,,,,,,,,,,,,.##",
+"##.........,,,,,.........##",
+"##...T.....,,,,,.........##",
+"##.x.......,,,,,.....T.x.##",
+"##.........,,,,,.........##",
+"###########,,,,,###########",
+"############,,,############"],
+  mt92_2:[
+"WWWWsssssss,,,,,sssssssWWWW",
+"WWWWsssssss,,,,,sssssssWWWW",
+"WWWWssxssss,,,,,ssssxssWWWW",
+"WWWWsssssss,,,,,sssssssWWWW",
+"WWWWsTsssss,,,,,sssssTsWWWW",
+"WWWWWWWWWWWbbbbbWWWWWWWWWWW",
+"WWWWWWWWWWWbbbbbWWWWWWWWWWW",
+"WWWWWWWWWWWbbbbbWWWWWWWWWWW",
+"WWWWWWWWWWWbbbbbWWWWWWWWWWW",
+"WWWWWWWWWWWbbbbbWWWWWWWWWWW",
+"WWWWWWWWWWWbbbbbWWWWWWWWWWW",
+"WWWWWWWWWWWbbbbbWWWWWWWWWWW",
+"WWWWWWWWWWWbbbbbWWWWWWWWWWW",
+"WWWWsTsssss,,,,,sssssTsWWWW",
+"WWWWsssssss,,,,,sssssssWWWW",
+"WWWWssxssss,,,,,ssssxssWWWW",
+"WWWWsssssss,,,,,sssssssWWWW",
+"WWWWsssssss,,,,,sssssssWWWW"],
+  mt92_3:[
+"##########sssssss##########",
+"##########sssssss##########",
+"##########sssssss##########",
+"####sssssssssssssssssss####",
+"####spsssssssssssssssps####",
+"####ss*sssssssssssssssss###",
+"####ssssssssssssss*sssss###",
+"###########sssss#sssssss###",
+"###sssssss#sssss#sssssss###",
+"###sssssss#spsss#sssssss###",
+"###sssssss#sssss#sssssss###",
+"###ssssssssssssssssssss####",
+"###sssss*sssssssssss*ss####",
+"###ssssssssssssssssssss####",
+"###ssssssssssssssssssss####",
+"###########sssss###########",
+"###########sssss###########",
+"###########sssss###########"],
+  mt92_4:[
+"WWWWWWWWWssssssssWWWWWWWWWW",
+"WWWWWWWWWssssssssWWWWWWWWWW",
+"WWWWWWWWWssssssssWWWWWWWWWW",
+"WWWWWWWWWssssssssWWWWWWWWWW",
+"WWWWWWWWWWsssssssWWWWWWWWWW",
+"WWWWWWWWWsxsssssWWWWWWWWWWW",
+"WWWWWWWWWsssssssWWWWWWWWWWW",
+"WWWWWWWWsssssssssssWWWWWWWW",
+"WWWWWWWWsssssssssssWWWWWWWW",
+"WWWWWWWWsssssssssssWWWWWWWW",
+"WWWWWWWWsssssssssssWWWWWWWW",
+"WWWWWWWWWWsssssssWWWWWWWWWW",
+"WWWWWWWWWWssssssxWWWWWWWWWW",
+"WWWWWWWWWWsssssssWWWWWWWWWW",
+"WWWWWWWWWWxssssssWWWWWWWWWW",
+"WWWWWWWWWWsssssssWWWWWWWWWW",
+"WWWWWWWWWWsssssssWWWWWWWWWW",
+"WWWWWWWWWWsssssssWWWWWWWWWW"],
+  mt92_5:[
+"WWWWWWWWWWWWWWWWWWWW",
+"WWWWWWWWWWWWWWWWWWWW",
+"WWWWWWWsaaaasWWWWWWW",
+"WWWWWWWsaaaasWWWWWWW",
+"WWWWWWssaaaassWWWWWW",
+"WWWWWWssssssssWWWWWW",
+"WWWsspsssssssspssWWW",
+"WWWssssssssssssssWWW",
+"WWWssssssssssssssWWW",
+"WWWssssssssssssssWWW",
+"WWWssssssssssssssWWW",
+"WWWsspsssssssspssWWW",
+"WWWssssssssssssssWWW",
+"WWWsssss,,,,sssssWWW",
+"WWWWWWWW,,,,WWWWWWWW",
+"WWWWWWWW,,,,WWWWWWWW",
+"WWWWWWWW,,,,WWWWWWWW",
+"WWWWWWWW,,,,WWWWWWWW",
+"WWWWWWWW,,,,WWWWWWWW",
+"WWWWWWWW,,,,WWWWWWWW"]};
+  IDS108.forEach(function(id){
+    if(MAPS[id]){ MAPS[id].rows=ROWS108[id];
+      MAPS[id].w=ROWS108[id][0].length; MAPS[id].h=ROWS108[id].length; }
+  });
+
+
+  /* ---- lighthouse tower (塔内) dot floors ---- */
+  var IDS_LH108=["in_lh84_1","in_lh84_2","in_lh84_3","in_lh84_4","in_lh84_5"];
+  var ROWS_LH108={
+  in_lh84_1:[
+"###############",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,b,#",
+"#,,x,,,,,,,x,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,p,,,p,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,x,,,,,,,x,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#######b#######"],
+  in_lh84_2:[
+"###############",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,b,#",
+"#,,,,,,,,,,,,,#",
+"#,,,p,,,,,p,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,x,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,p,,,,,p,,,#",
+"#,,,,,,,,,,,,,#",
+"#,b,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"###############"],
+  in_lh84_3:[
+"###############",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,b,#",
+"#,,,,,,,,,,,,,#",
+"#,,x,x,x,x,x,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,p,,,,,p,,,#",
+"#,,,,,,,,,,,,,#",
+"#,b,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"###############"],
+  in_lh84_4:[
+"###############",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,b,#",
+"#,,,,,,,,,,,,,#",
+"#,,,p,,,,,p,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,x,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,p,,,#",
+"#,,,,,,,,,,,,,#",
+"#,b,,,,,,,,x,,#",
+"#,,,,,,,,,,,,,#",
+"###############"],
+  in_lh84_5:[
+"###############",
+"#,,,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,p,,,,,,,p,,#",
+"#,,,,,,,,,,,,,#",
+"#,,,,sssss,,,,#",
+"#,,,,sooos,,,,#",
+"#,,,,sooos,,,,#",
+"#,,,,sooos,,,,#",
+"#,,,,sssss,,,,#",
+"#,,,,,,,,,,,,,#",
+"#,,p,,,,,,,p,,#",
+"#,b,,,,,,,,,,,#",
+"#,,,,,,,,,,,,,#",
+"###############"]};
+  IDS_LH108.forEach(function(id){
+    if(MAPS[id]){ MAPS[id].rows=ROWS_LH108[id];
+      MAPS[id].w=15; MAPS[id].h=15; }
+  });
+
+  /* ---- front-facing dragon crop (sheet down row, white-keyed) ---- */
+  var frontImg108=null,tries108=0;
+  var iv108=setInterval(function(){
+    tries108++;
+    try{
+      var s=(typeof DRAGON_SHEET!=="undefined")?DRAGON_SHEET:null;
+      if(s&&s.img&&s.img.complete&&s.img.naturalWidth){
+        var row=(typeof DRAGON_ROW!=="undefined"&&DRAGON_ROW.down!=null)?DRAGON_ROW.down:0;
+        var c=document.createElement("canvas");
+        c.width=s.cw;c.height=s.ch;
+        var g=c.getContext("2d");
+        g.drawImage(s.img,0,row*s.ch,s.cw,s.ch,0,0,s.cw,s.ch);
+        var id=g.getImageData(0,0,s.cw,s.ch),px=id.data;
+        for(var i=0;i<px.length;i+=4){
+          var mm=Math.min(px[i],px[i+1],px[i+2]);
+          if(mm>235)px[i+3]=0;
+          else if(mm>205)px[i+3]=Math.min(px[i+3],Math.round((235-mm)/30*255));
+        }
+        g.putImageData(id,0,0);
+        frontImg108=new Image();
+        frontImg108.src=c.toDataURL("image/png");
+        clearInterval(iv108);return;
+      }
+    }catch(_){}
+    if(tries108>60)clearInterval(iv108);
+  },200);
+
+  function lordFree108(){
+    return !!(G&&G.flags&&(G.flags.home91lord||G.flags.home91done));
+  }
+  function hash108(x,y){ var n=(x*374761393+y*668265263)^0x5bf03635;
+    n=(n^(n>>13))*1274126177; return ((n^(n>>16))>>>0)/4294967295; }
+  function px108(c,x,y,w,h){ ctx.fillStyle=c; ctx.fillRect(x,y,w,h); }
+
+  /* ---- dot tile renderer (4px pixels, dithered) ---- */
+  function drawTile108(mapId,c,x,y,sx,sy){
+    var h=hash108(x,y),i,j;
+    function dither(c1,c2){
+      px108(c1,sx,sy,32,32);
+      ctx.fillStyle=c2;
+      for(i=0;i<8;i++)for(j=0;j<8;j++)
+        if(((i+j)%2===0)===(h>0.5))ctx.fillRect(sx+i*4,sy+j*4,4,4);
+    }
+    if(c==="W"){ /* cloud sea */
+      dither("#bcd8f2","#a8c8ec");
+      px108("rgba(255,255,255,.85)",sx+2+((x*7)%12),sy+8+((y*5)%10),20,6);
+      px108("rgba(255,255,255,.6)",sx+8+((y*9)%10),sy+20,16,5);
+      return;
+    }
+    if(c==="#"){ /* rock / cave / tower wall */
+      if(mapId.indexOf("in_lh84_")===0){
+        dither("#8a94a8","#7c869c");
+        px108("#a8b2c4",sx,sy,32,6);
+        px108("#5c6478",sx,sy+26,32,6);
+        px108("rgba(0,0,0,.3)",sx+((x%2)?8:20),sy+6,4,20);
+      }else if(mapId==="mt92_3"){
+        dither("#4a3a5e","#3e3050");
+        px108("#5c4a72",sx,sy,32,6);
+        px108("#2e2438",sx,sy+26,32,6);
+        px108("rgba(0,0,0,.35)",sx+((x%2)?8:20),sy+6,4,20);
+      }else{
+        dither("#7a6a58","#6a5a48");
+        px108("#8d7c66",sx,sy,32,8);
+        px108("#57493a",sx,sy+24,32,8);
+        px108("rgba(0,0,0,.3)",sx+6+((x*5)%14),sy+12,8,4);
+        px108("rgba(255,255,255,.14)",sx+4+((y*7)%16),sy+4,8,3);
+      }
+      return;
+    }
+    /* floors */
+    if(c===".")dither("#6fae52","#62a047");                    /* grass */
+    else if(c===",")dither(mapId.indexOf("in_lh84_")===0?"#c49a68":
+                           mapId==="mt92_5"?"#b8b0a0":"#d8bc8e",
+                           mapId.indexOf("in_lh84_")===0?"#b58c5c":
+                           mapId==="mt92_5"?"#a89f8e":"#cbb07e"); /* dirt/stairs/wood */
+    else if(c==="b")dither("#a87c4c","#9a6f42");              /* bridge */
+    else if(c==="a")dither("#c94f4f","#b84545");              /* altar carpet */
+    else if(mapId.indexOf("in_lh84_")===0)dither("#b8bcc8","#a8acba"); /* tower stone */
+    else if(mapId==="mt92_3")dither("#7d84a0","#707892");     /* cave floor */
+    else if(mapId==="mt92_4")dither("#e6ecf4","#d4deeC");     /* snow ridge */
+    else if(mapId==="mt92_5")dither("#c9c2b2","#bab2a0");     /* plaza stone */
+    else dither("#9a8f7c","#8d8270");                         /* rock plateau */
+    if(c===","&&mapId==="mt92_5"){ /* stair steps */
+      px108("rgba(0,0,0,.28)",sx,sy+28,32,4);
+      px108("rgba(255,255,255,.35)",sx,sy,32,3);
+    }
+    if(c===","&&mapId.indexOf("in_lh84_")===0){ /* wood planks */
+      px108("rgba(90,60,30,.45)",sx,sy+15,32,3);
+      px108("rgba(90,60,30,.3)",sx+((y%2)?10:22),sy,3,15);
+    }
+    if(c==="o"){ /* lighthouse lens */
+      px108("#ffe9a8",sx+4,sy+4,24,24);
+      px108("#fff6d8",sx+9,sy+7,14,18);
+      px108("#e8b84a",sx+4,sy+14,24,4);
+    }
+    if(c==="b"){ /* planks + ropes / tower stairs */
+      px108("rgba(70,45,20,.55)",sx,sy+7,32,3);
+      px108("rgba(70,45,20,.55)",sx,sy+22,32,3);
+      px108("#6e4f2a",sx,sy,4,32); px108("#6e4f2a",sx+28,sy,4,32);
+      px108("#c9a86a",sx+1,sy,2,32); px108("#c9a86a",sx+29,sy,2,32);
+    }
+    if(c==="a"){ px108("#e8c86a",sx+2,sy+2,28,3); px108("#e8c86a",sx+2,sy+27,28,3); }
+    if(c==="*"){ /* crystal */
+      px108("#9fe8ff",sx+13,sy+6,6,16);
+      px108("#d8f6ff",sx+15,sy+4,3,10);
+      px108("#5ab8d8",sx+8,sy+16,5,9); px108("#5ab8d8",sx+20,sy+14,5,11);
+    }
+    if(c==="E"){ /* cave mouth */
+      px108("#241a30",sx+4,sy+2,24,30);
+      px108("#120c1c",sx+8,sy+8,16,24);
+      px108("#8d7c66",sx+2,sy,28,5);
+    }
+    if(c==="T"){ /* pine */
+      px108("#6a4a2a",sx+14,sy+20,5,10);
+      px108("#2e6b34",sx+6,sy+12,20,10);
+      px108("#35803e",sx+9,sy+6,14,9);
+      px108("#3f9450",sx+12,sy+1,8,8);
+    }
+    if(c==="x"&&mapId.indexOf("in_lh84_")===0){ /* crate */
+      px108("#a87c4c",sx+4,sy+6,24,22);
+      px108("#8a6538",sx+4,sy+6,24,5); px108("#8a6538",sx+4,sy+23,24,5);
+      px108("rgba(70,45,20,.6)",sx+15,sy+6,3,22);
+    }
+    else if(c==="x"){ /* rocks */
+      px108("#8a8378",sx+3,sy+16,13,12);
+      px108("#9c958a",sx+16,sy+10,13,18);
+      px108("#b5aea2",sx+18,sy+12,7,5);
+      px108("rgba(0,0,0,.25)",sx+3,sy+25,26,3);
+    }
+    if(c==="p"){ /* pillar */
+      px108("#d8d0be",sx+9,sy+2,14,28);
+      px108("#b8b0a0",sx+9,sy+2,14,5);
+      px108("#a89f8e",sx+9,sy+25,14,5);
+      px108("rgba(0,0,0,.18)",sx+18,sy+7,4,18);
+    }
+    /* subtle tile grid so floor tiles read as tiles */
+    ctx.fillStyle="rgba(0,0,0,.07)";
+    ctx.fillRect(sx,sy+31,32,1); ctx.fillRect(sx+31,sy,1,32);
+  }
+  function drawDotMap108(){
+    var m=curMap();
+    var x0=Math.max(0,Math.floor(camX/TILE)),y0=Math.max(0,Math.floor(camY/TILE));
+    var x1=Math.min(m.w,x0+17),y1=Math.min(m.h,y0+12);
+    for(var y=y0;y<y1;y++)for(var x=x0;x<x1;x++)
+      drawTile108(G.map,tileAt(m,x,y),x,y,x*TILE-camX,y*TILE-camY);
+  }
+
+  var lordArmed108=true;
+  var _render108=render;
+  render=function(){
+    var inMt=!!(typeof G!=="undefined"&&G&&(IDS108.indexOf(G.map)>=0||IDS_LH108.indexOf(G.map)>=0));
+    if(!inMt)return _render108();
+    var m=curMap(),bgW=m.w*TILE,bgH=m.h*TILE;
+    var origDraw=ctx.drawImage,origArc=ctx.arc,origFill=ctx.fill;
+    var lastArcR=-1;
+    ctx.drawImage=function(img,dx,dy,dw,dh){
+      var args=arguments;
+      try{
+        /* illustrated background -> dot tile map instead */
+        if(args.length===5&&dw===bgW&&dh===bgH){ drawDotMap108(); return; }
+        /* map dragon draws (80/104px, h=w*0.79, 161px crop):
+           substitute front-facing crop; battle sprite untouched */
+        if(args.length===5&&(dw===80||dw===104)&&
+           Math.abs(dh-dw*0.79)<0.6&&img&&img.naturalWidth===161&&
+           frontImg108&&frontImg108.complete&&frontImg108.naturalWidth){
+          return origDraw.call(ctx,frontImg108,dx,dy,dw,dh);
+        }
+      }catch(_){}
+      return origDraw.apply(ctx,args);
+    };
+    ctx.arc=function(x,y,r,a0,a1,ccw){
+      lastArcR=r; return origArc.apply(ctx,arguments);
+    };
+    ctx.fill=function(){
+      try{ /* suppress single red eye dot of the side profile */
+        if(lastArcR>0&&lastArcR<3&&
+           String(ctx.fillStyle).toLowerCase().indexOf("ff4a4a")>=0){
+          lastArcR=-1;return;
+        }
+      }catch(_){}
+      lastArcR=-1;
+      return origFill.apply(ctx,arguments);
+    };
+    var r;
+    try{ r=_render108(); }
+    finally{ ctx.drawImage=origDraw;ctx.arc=origArc;ctx.fill=origFill; }
+    /* 山の主 gate: reaching the top rows triggers his scene */
+    try{
+      if(mode==="field"&&!(typeof menuOpen!=="undefined"&&menuOpen)&&
+         G.map==="mt92_4"&&!lordFree108()){
+        if(G.y<=4&&lordArmed108){
+          lordArmed108=false;
+          var lord=null;
+          MAPS.mt92_4.npcs.forEach(function(n){if(n.id==="lord91")lord=n;});
+          if(lord)npcTalk(lord);
+        }else if(G.y>6){ lordArmed108=true; }
+      }
+    }catch(_){}
+    return r;
+  };
+  window.__V108={maps:IDS108,lighthouse:IDS_LH108,rows:ROWS108,
+    frontReady:function(){return !!(frontImg108&&frontImg108.complete&&frontImg108.naturalWidth);}};
 })();
 
 </script>
