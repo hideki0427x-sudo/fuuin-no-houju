@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD128="v128-20261212";
-  /* BUILD51="v128-20261212" BUILD52="v128-20261212" BUILD53="v128-20261212" BUILD54="v128-20261212" BUILD55="v128-20261212" BUILD56="v128-20261212" */
+  const BUILD129="v129-20261212";
+  /* BUILD51="v129-20261212" BUILD52="v129-20261212" BUILD53="v129-20261212" BUILD54="v129-20261212" BUILD55="v129-20261212" BUILD56="v129-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd128");
+      const done=sessionStorage.getItem("upd129");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD128){ sessionStorage.setItem("upd128","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD129){ sessionStorage.setItem("upd129","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD128;
+    lab.textContent=BUILD129;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -23268,6 +23268,138 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   window.__V128={
     req:REQ128,
     returnSpot:returnSpot128
+  };
+})();
+
+
+/* ===== V129: imprisoned Oldo requires ship Lv3 =====
+   User 2026-12-14: 「船の強化Lv3にしないと幽閉されているオルドに
+   行けないようにしましょう。」
+
+   霧の孤島 (isle3, field entrance 20,60) held the imprisoned Oldo
+   (drag83_1/drag83_2 underground) but only required shipLv>=2
+   (SHIPREQ_V41 isle2:1, isle3:2, isle4:3; V128 gate same). Raised
+   to shipLv>=3. The gate covers isle3 itself and, as a backstop,
+   direct entry to drag83_1/drag83_2, so no route (ship landing,
+   walking the islet, a save left standing on the island) reaches
+   Oldo below Lv3. Saves that already freed Oldo
+   (flags.dragon83 / flags.ship / stage>=11) are exempt and keep
+   flight and island access at any shipLv; the inner V128/V41 gate
+   tables are adjusted dynamically so they cannot re-block them.
+
+   Kraken move (user 2026-12-14: 「クラーケンも同じところにいる
+   ので、イベントを進められるようにクラーケンの場所も変え
+   ましょう。」): the sea boss クラーケン (b_seaboss, +3 materials,
+   quest q18) stood on isle3 itself, so the Lv3 gate would also
+   lock away its event/materials. Moved to 星屑の小島・南
+   (isle2, shipLv1, boss tile beside its chest), same stage>=10
+   trigger, same flag/reward; dialogue now says 星屑の小島の沖合.
+   The west-arc story kraken (b_kraken63, wreck/drift) is separate
+   and untouched.
+
+   Material audit (softlock check): upgrade costs are Lv1=2, Lv2=3,
+   Lv3=4 (total 9). Sources: merchant quest NPC 1 + quest report
+   reward 1 (=2, exactly Lv1), then isle2 chest 2 + kraken 3.
+   With kraken behind the Lv3 gate that left only 4 before Oldo —
+   NOT enough. Fix: kraken moved to isle2 (above) and the isle2
+   chest now holds 6 materials (sources 2+6+3=11 >= 9; sequence
+   Lv1 rem0 -> chest6+kraken3=9 -> Lv2 rem6 -> Lv3 rem2).
+   Existing saves that already opened that chest for 2 get a
+   one-time +4 compensation on their first map entry in V129
+   (flag v129matChecked; new games mark it before opening, so
+   they only get the chest's 6). Save format unchanged. */
+(function(){
+  "use strict";
+
+  function freed129(){
+    try{
+      return !!(typeof G!=="undefined"&&G&&
+        ((G.flags&&(G.flags.dragon83||G.flags.ship))||G.stage>=11));
+    }catch(_){ return false; }
+  }
+  function shipLv129(){
+    try{ return (G&&G.flags&&G.flags.shipLv)||0; }catch(_){ return 0; }
+  }
+
+  /* isle2 chest: 2 -> 6 ship materials */
+  try{
+    var ch=(MAPS.isle2&&MAPS.isle2.chests||[]).filter(function(c){return c.id==="c_isle2";})[0];
+    if(ch) ch.n=6;
+  }catch(_){}
+
+  /* kraken: isle3 (Oldo island) -> isle2 (shipLv1) */
+  async function sceneKraken129(){
+    mode="event";
+    await say([["","星屑の小島の沖合で、海面が大きく盛り上がった！"],
+               ["ソラ","うわあ！ でっかいタコ……クラーケンだ！ 船が危ないよ！"],
+               ["ユウ","迎え撃つぞ！ 海の主を退けろ！"]]);
+    const ok=await storyBattle(["b_seaboss"],{boss:true,bg:"sea"});
+    if(!ok){ mode="field"; return; }
+    qset("seaBossDone",1); addItem("shipmat",3);
+    await say([["","クラーケンは深海へと沈んでいった。船の強化素材を3つ手に入れた！"]]);
+    mode="field"; render();
+  }
+  try{
+    if(typeof BOSS_FLOORS!=="undefined"){
+      delete BOSS_FLOORS.isle3;
+      BOSS_FLOORS.isle2={stage:10,done:"seaBossDone",spr:"kraken",
+        ring:"80,160,255",label:"深海の主クラーケン",
+        scene:function(){ sceneKraken129(); }};
+    }
+    if(MAPS.isle3) MAPS.isle3.bossTile=null;
+    if(MAPS.isle2) MAPS.isle2.bossTile={x:7,y:3};
+  }catch(_){}
+
+  function syncReq129(){
+    var req=freed129()?0:3;
+    try{ if(window.__V128&&__V128.req) __V128.req.isle3=req; }catch(_){}
+    try{ SHIPREQ_V41.isle3=req; }catch(_){}
+  }
+
+  function compensate129(){
+    try{
+      if(typeof G==="undefined"||!G||!G.flags) return;
+      if(G.flags.v129matChecked) return;
+      G.flags.v129matChecked=1;
+      if(G.chests&&G.chests.c_isle2&&shipLv129()<3&&!freed129()){
+        addItem("shipmat",4);
+        try{ toast("船の強化素材を4つ手に入れた！"); }catch(_){}
+      }
+    }catch(_){}
+  }
+
+  var _oem129=onEnterMap;
+  onEnterMap=function(mid){
+    try{
+      compensate129();
+      syncReq129();
+      if((mid==="isle3"||mid==="drag83_1"||mid==="drag83_2")&&
+         !freed129()&&shipLv129()<3){
+        var spot=null;
+        try{ spot=window.__V128&&__V128.returnSpot("isle3"); }catch(_){}
+        mode="event";
+        say([["","船の強化が足りず、この海域には進めない。ハルカの船大工に相談しよう。"]])
+          .then(function(){
+            try{ if(G) G.sailing=false; }catch(_){}
+            if(spot) travelTo("field",spot.x,spot.y);
+            else travelTo("field",20,59);
+          });
+        return;
+      }
+    }catch(_){}
+    return _oem129(mid);
+  };
+
+  window.__V129={
+    req:3,
+    freed:freed129,
+    shipLv:shipLv129,
+    chestN:function(){
+      try{
+        var c=(MAPS.isle2.chests||[]).filter(function(x){return x.id==="c_isle2";})[0];
+        return c?c.n:null;
+      }catch(_){ return null; }
+    }
   };
 })();
 
