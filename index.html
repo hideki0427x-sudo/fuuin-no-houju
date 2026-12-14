@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD130="v130-20261212";
-  /* BUILD51="v130-20261212" BUILD52="v130-20261212" BUILD53="v130-20261212" BUILD54="v130-20261212" BUILD55="v130-20261212" BUILD56="v130-20261212" */
+  const BUILD131="v131-20261212";
+  /* BUILD51="v131-20261212" BUILD52="v131-20261212" BUILD53="v131-20261212" BUILD54="v131-20261212" BUILD55="v131-20261212" BUILD56="v131-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd130");
+      const done=sessionStorage.getItem("upd131");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD130){ sessionStorage.setItem("upd130","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD131){ sessionStorage.setItem("upd131","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD130;
+    lab.textContent=BUILD131;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -23500,6 +23500,101 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     isWhirl:isWhirl130,
     blocked:blocked130,
     ring:{x0:X0,x1:X1,y0:Y0,y1:Y1}
+  };
+})();
+
+/* ===== V131: ship colors by upgrade level =====
+   User approved 2026-12-14: Lv1 unchanged, Lv2 copper/bronze,
+   Lv3 wine-red (matching the red ship in the opening movie).
+   The illustrated ship sheet (4 directions x 4 frames) is
+   recolored once per level into cached canvases: every
+   non-outline pixel is remapped through a luminance gradient,
+   so the original shading, sail folds and black outline are
+   preserved in all directions. Lv0/base ship keeps the Lv1
+   appearance. drawBoatSheet is the single draw path used for
+   both sailing and the parked boat, so both are colored.
+   Save format unchanged. */
+(function(){
+  "use strict";
+  var STOPS131={
+    2:[[0,[58,26,16]],[0.28,[116,55,28]],[0.55,[176,94,48]],
+       [0.78,[216,156,102]],[1,[242,205,160]]],
+    3:[[0,[34,6,14]],[0.28,[82,14,30]],[0.55,[128,26,47]],
+       [0.78,[158,45,64]],[1,[188,82,96]]]
+  };
+  var cache131={};
+
+  function shipLv131(){
+    try{
+      var lv=(typeof G!=="undefined"&&G&&G.flags)?(G.flags.shipLv|0):0;
+      return lv<0?0:(lv>3?3:lv);
+    }catch(_){ return 0; }
+  }
+  function grad131(stops,t){
+    for(var i=0;i<stops.length-1;i++){
+      var t0=stops[i][0], c0=stops[i][1];
+      var t1=stops[i+1][0], c1=stops[i+1][1];
+      if(t<=t1){
+        var f=(t-t0)/((t1-t0)||1);
+        return [Math.round(c0[0]+(c1[0]-c0[0])*f),
+                Math.round(c0[1]+(c1[1]-c0[1])*f),
+                Math.round(c0[2]+(c1[2]-c0[2])*f)];
+      }
+    }
+    return stops[stops.length-1][1];
+  }
+  function sheet131(lv){
+    if(cache131[lv]) return cache131[lv];
+    try{
+      var s=(typeof SHIP_SHEET!=="undefined")?SHIP_SHEET:null;
+      if(!s||!s.img||!s.img.complete||!s.img.naturalWidth) return null;
+      var cv=document.createElement("canvas");
+      cv.width=s.img.naturalWidth; cv.height=s.img.naturalHeight;
+      var g=cv.getContext("2d",{willReadFrequently:true});
+      g.drawImage(s.img,0,0);
+      var im=g.getImageData(0,0,cv.width,cv.height);
+      var d=im.data, stops=STOPS131[lv];
+      for(var i=0;i<d.length;i+=4){
+        var r=d[i], gg=d[i+1], b=d[i+2], a=d[i+3];
+        if(!a||Math.max(r,gg,b)<28) continue; /* keep alpha + outline */
+        var t=(0.299*r+0.587*gg+0.114*b)/255;
+        t=0.08+0.78*t; /* cream sail becomes colored, shading order kept */
+        var c=grad131(stops,t);
+        d[i]=c[0]; d[i+1]=c[1]; d[i+2]=c[2];
+      }
+      g.putImageData(im,0,0);
+      cache131[lv]=cv;
+      return cv;
+    }catch(_){ return null; }
+  }
+
+  var _dbs131=(typeof drawBoatSheet==="function")?drawBoatSheet:null;
+  if(_dbs131){
+    drawBoatSheet=function(cx,bottomY,dir,frame){
+      var lv=shipLv131();
+      if(lv>=2){
+        try{
+          var s=SHIP_SHEET, cv=sheet131(lv);
+          if(cv){
+            var w=76, h=Math.round(w*s.ch/s.cw);
+            var row=(SHIP_ROW[dir]!=null?SHIP_ROW[dir]:0);
+            var col=(((frame||0)%4)+4)%4;
+            ctx.save(); ctx.imageSmoothingEnabled=true;
+            ctx.drawImage(cv,col*s.cw,row*s.ch,s.cw,s.ch,
+                          Math.round(cx-w/2),Math.round(bottomY-h),w,h);
+            ctx.restore();
+            return true;
+          }
+        }catch(_){}
+      }
+      return _dbs131(cx,bottomY,dir,frame);
+    };
+  }
+
+  window.__V131={
+    shipLv:shipLv131,
+    ready:function(lv){ return !!sheet131(lv); },
+    cached:function(){ return Object.keys(cache131); }
   };
 })();
 
