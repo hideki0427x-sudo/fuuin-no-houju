@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD127="v127-20261212";
-  /* BUILD51="v127-20261212" BUILD52="v127-20261212" BUILD53="v127-20261212" BUILD54="v127-20261212" BUILD55="v127-20261212" BUILD56="v127-20261212" */
+  const BUILD128="v128-20261212";
+  /* BUILD51="v128-20261212" BUILD52="v128-20261212" BUILD53="v128-20261212" BUILD54="v128-20261212" BUILD55="v128-20261212" BUILD56="v128-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd127");
+      const done=sessionStorage.getItem("upd128");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD127){ sessionStorage.setItem("upd127","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD128){ sessionStorage.setItem("upd128","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD127;
+    lab.textContent=BUILD128;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -23189,6 +23189,85 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     seraCond:function(){
       try{ return !!__V41.AWAKEN_V41.sera.cond(); }catch(_){ return null; }
     }
+  };
+})();
+
+
+/* ===== V128: shrine-like entrance SE of Minton warps to Haruka =====
+   User 2026-12-14 (v127 screenshot): 「ミントンの街から南東に見える
+   祠に入るとメッセージが出て、その後ハルカの街近くまでワープします。」
+
+   Root cause: that "shrine" is the field entrance tile at (90,30) to
+   isle4 （宝島）, south-east of Minton (84,22). It is reachable on foot
+   from the very start, but isle4 requires shipLv>=3 (SHIPREQ_V41 in
+   the V41 block: isle2:1, isle3:2, isle4:3). The V41 onEnterMap gate
+   showed 「船の強化が足りず、この海域には進めない。ハルカの船大工に
+   相談しよう。」 and then hard-coded travelTo("field",110,41) — beside
+   Haruka — no matter which island entrance was used. Reproduced on
+   v127: walk north from (90,31) into the entrance at stage 2 ->
+   message -> field (110,39) by Haruka.
+
+   Fix: intercept the gated-island entry before the V41 gate runs,
+   show the same message, and return to a walkable tile beside that
+   island's own field entrance (isle4 -> (90,31) south of the gate,
+   isle2 -> (70,59), isle3 -> (20,59); chosen from the live portal
+   table, first non-water/non-portal neighbour). The same bug hit
+   isle2/isle3, so all three gated islands are covered. With enough
+   shipLv the entry is untouched and the island exit already returns
+   to its entrance tile. Monastery （封印の祠） and Haruka entrances
+   were walked as round trips and were already correct.
+   Save format unchanged. */
+(function(){
+  "use strict";
+  var REQ128={isle2:1,isle3:2,isle4:3};
+
+  function returnSpot128(mid){
+    try{
+      var f=MAPS.field;
+      var ent=null;
+      for(var i=0;i<f.portals.length;i++){
+        if(f.portals[i].to===mid){ ent=f.portals[i]; break; }
+      }
+      if(!ent) return null;
+      var dirs=[[0,1],[0,-1],[1,0],[-1,0]];
+      for(var d=0;d<dirs.length;d++){
+        var x=ent.x+dirs[d][0], y=ent.y+dirs[d][1];
+        var c=tileAt(f,x,y);
+        if(c==="W"||c==="r"||c==="E") continue;
+        if(typeof BLOCKED!=="undefined"&&BLOCKED.has(c)) continue;
+        var onPortal=false;
+        for(var j=0;j<f.portals.length;j++){
+          if(f.portals[j].x===x&&f.portals[j].y===y){ onPortal=true; break; }
+        }
+        if(onPortal) continue;
+        return {x:x,y:y};
+      }
+    }catch(_){}
+    return null;
+  }
+
+  var _oem128=onEnterMap;
+  onEnterMap=function(mid){
+    try{
+      if(REQ128[mid]!==undefined&&typeof G!=="undefined"&&G&&
+         ((G.flags&&G.flags.shipLv)||0)<REQ128[mid]){
+        var spot=returnSpot128(mid);
+        mode="event";
+        say([["","船の強化が足りず、この海域には進めない。ハルカの船大工に相談しよう。"]])
+          .then(function(){
+            try{ if(G) G.sailing=false; }catch(_){}
+            if(spot) travelTo("field",spot.x,spot.y);
+            else travelTo("field",90,31);
+          });
+        return;
+      }
+    }catch(_){}
+    return _oem128(mid);
+  };
+
+  window.__V128={
+    req:REQ128,
+    returnSpot:returnSpot128
   };
 })();
 
