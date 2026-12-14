@@ -10793,22 +10793,22 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD129="v129-20261212";
-  /* BUILD51="v129-20261212" BUILD52="v129-20261212" BUILD53="v129-20261212" BUILD54="v129-20261212" BUILD55="v129-20261212" BUILD56="v129-20261212" */
+  const BUILD130="v130-20261212";
+  /* BUILD51="v130-20261212" BUILD52="v130-20261212" BUILD53="v130-20261212" BUILD54="v130-20261212" BUILD55="v130-20261212" BUILD56="v130-20261212" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd129");
+      const done=sessionStorage.getItem("upd130");
       if(!done){
         fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
           const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD129){ sessionStorage.setItem("upd129","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
+          if(m&&m[1]!==BUILD130){ sessionStorage.setItem("upd130","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
         }).catch(()=>{});
       }
     }
   }catch(_){}
   try{
     const lab=document.createElement("div");
-    lab.textContent=BUILD129;
+    lab.textContent=BUILD130;
     lab.style.cssText="position:fixed;left:4px;bottom:4px;z-index:99999;font:11px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none";
     document.body.appendChild(lab);
   }catch(_){}
@@ -23400,6 +23400,106 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
         return c?c.n:null;
       }catch(_){ return null; }
     }
+  };
+})();
+
+/* ===== V130: whirlpool gate around Oldo island =====
+   User 2026-12-14: 「強化レベルが低いときはオルドの島をどのようにして
+   入れないようにしますか？もしよければ、渦で塞ぐのはどうでしょう？
+   Lv3なら渦を通過できる仕様に。」
+
+   V129 gated 霧の孤島 (isle3, entrance field 20,60) at shipLv>=3
+   with a message on entry. Now the island is visibly ringed by
+   whirlpools in the surrounding sea (rectangle perimeter
+   x16..27, y54..62, all water tiles around the islet): below
+   shipLv3 the ship (and walking) cannot cross the ring, bumping
+   it shows a hint; at shipLv>=3 the whirlpools calm down
+   (smaller/fainter swirls) and the ship passes through.
+   Saves that already freed Oldo are exempt (calm, passable).
+   A player already inside the ring (old save standing on the
+   island) can always cross outward, so nobody is trapped.
+   The V129 entry gate remains as backstop. Save format unchanged. */
+(function(){
+  "use strict";
+  var X0=16,X1=27,Y0=54,Y1=62;
+  function isWhirl130(x,y){
+    return ((x===X0||x===X1)&&y>=Y0&&y<=Y1)||
+           ((y===Y0||y===Y1)&&x>=X0&&x<=X1);
+  }
+  function inside130(x,y){ return x>X0&&x<X1&&y>Y0&&y<Y1; }
+  function freed130(){
+    try{ return !!(window.__V129&&__V129.freed()); }catch(_){ return false; }
+  }
+  function shipLv130(){
+    try{ return (window.__V129&&__V129.shipLv())||0; }catch(_){ return 0; }
+  }
+  function blocked130(){ return !freed130()&&shipLv130()<3; }
+
+  var lastToast130=0;
+  var _wk130=walkable;
+  walkable=function(map,x,y){
+    try{
+      if(map&&map.field&&isWhirl130(x,y)&&blocked130()){
+        /* already inside: allow crossing outward, never trap */
+        var px=(typeof G!=="undefined"&&G)?G.x:-99;
+        var py=(typeof G!=="undefined"&&G)?G.y:-99;
+        if(!inside130(px,py)){
+          var now=Date.now();
+          if(now-lastToast130>4000&&typeof mode!=="undefined"&&mode==="field"&&
+             G&&G.map==="field"&&Math.abs(px-x)+Math.abs(py-y)<=1){
+            lastToast130=now;
+            try{ toast("渦が激しくて進めない。船を強化すれば通過できるはずだ。"); }catch(_){}
+          }
+          return false;
+        }
+      }
+    }catch(_){}
+    return _wk130(map,x,y);
+  };
+
+  function swirl130(px,py,calm){
+    try{
+      var c=(typeof ctx!=="undefined")?ctx:null;
+      if(!c) return;
+      var cx=px+16, cy=py+16;
+      var t=Date.now()/(calm?900:260);
+      c.save();
+      c.lineCap="round";
+      var arms=3;
+      for(var i=0;i<arms;i++){
+        var a0=t+i*(Math.PI*2/arms);
+        c.beginPath();
+        for(var s=0;s<=10;s++){
+          var r=(calm?2.5:3.5)+s*(calm?0.85:1.15);
+          var a=a0+s*0.42;
+          var xx=cx+Math.cos(a)*r, yy=cy+Math.sin(a)*r*0.72;
+          if(s===0)c.moveTo(xx,yy); else c.lineTo(xx,yy);
+        }
+        c.strokeStyle=calm?"rgba(220,245,255,.45)":"rgba(235,250,255,.92)";
+        c.lineWidth=calm?1.6:2.6;
+        c.stroke();
+      }
+      c.beginPath();
+      c.ellipse(cx,cy,calm?4:6,calm?2.8:4.2,0,0,Math.PI*2);
+      c.fillStyle=calm?"rgba(10,60,110,.35)":"rgba(6,45,95,.75)";
+      c.fill();
+      c.restore();
+    }catch(_){}
+  }
+
+  var _dt130=drawTile;
+  drawTile=function(c,x,y,px,py,map){
+    var r=_dt130(c,x,y,px,py,map);
+    try{
+      if(map&&map.field&&isWhirl130(x,y)) swirl130(px,py,!blocked130());
+    }catch(_){}
+    return r;
+  };
+
+  window.__V130={
+    isWhirl:isWhirl130,
+    blocked:blocked130,
+    ring:{x0:X0,x1:X1,y0:Y0,y1:Y1}
   };
 })();
 
