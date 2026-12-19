@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v142-20261220";
-  /* BUILD51="v142-20261220" BUILD52="v142-20261220" BUILD53="v142-20261220" BUILD54="v142-20261220" BUILD55="v142-20261220" BUILD56="v142-20261220" */
+  const BUILD131="v143-20261220";
+  /* BUILD51="v143-20261220" BUILD52="v143-20261220" BUILD53="v143-20261220" BUILD54="v143-20261220" BUILD55="v143-20261220" BUILD56="v143-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -24381,6 +24381,74 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     forcedMaps:function(){
       var out={}; for(var k in forcedMaps142) out[k]=forcedMaps142[k];
       return out;
+    }
+  };
+})();
+</script>
+
+<script>
+/* ===== V143: farewell dialogue portraits =====
+   V123 hides the large dialogue portrait when the speaker is present
+   on the map. During each ending send-off, however, Yu and the
+   companion being farewelled stand at the town entrance behind the
+   dialogue box, so that rule left the farewell lines with no visible
+   character image. Restore the speaker portrait only while the
+   farewell guest is present; V142 still forces Yu as field player. */
+(function(){
+  "use strict";
+  var NAMES143={"ユウ":"jin","シオン":"sera","ガルド":"orban","ノア":"pino","ソラ":"gear"};
+  var shown143={};
+  try{
+    var st=document.createElement("style");
+    st.textContent="#dlgPortrait.v143show{display:block!important;}";
+    document.head.appendChild(st);
+  }catch(_){}
+
+  function farewellGuest143(){
+    try{
+      if(typeof DLG_GUEST_V34!=="undefined"&&DLG_GUEST_V34&&DLG_GUEST_V34.size)
+        return true;
+      var map=(typeof curMap==="function")?curMap():null;
+      return !!(map&&map.npcs&&map.npcs.some(function(n){return n&&n.id==="farewellV28";}));
+    }catch(_){ return false; }
+  }
+  function sync143(){
+    try{
+      var port=document.getElementById("dlgPortrait");
+      var img=document.getElementById("dlgPortraitImg");
+      var who=document.querySelector("#dlg .who");
+      var dlg=document.getElementById("dlg");
+      if(!port||!img||!who||!dlg) return;
+      var name=(who.textContent||"").trim();
+      var id=NAMES143[name];
+      var show=!!(id&&farewellGuest143()&&dlg.style.display!=="none"&&
+                  typeof PORTRAITS!=="undefined"&&PORTRAITS[id]);
+      if(show){
+        if(img.getAttribute("src")!==PORTRAITS[id]) img.src=PORTRAITS[id];
+        if(!port.classList.contains("v143show")){
+          port.classList.add("v143show");
+          shown143[name]=(shown143[name]||0)+1;
+        }
+      }else if(port.classList.contains("v143show")){
+        port.classList.remove("v143show");
+      }
+    }catch(_){}
+  }
+  try{
+    var whoEl=document.querySelector("#dlg .who");
+    var portEl=document.getElementById("dlgPortrait");
+    if(typeof MutationObserver!=="undefined"){
+      if(whoEl) new MutationObserver(sync143).observe(whoEl,{childList:true,characterData:true,subtree:true});
+      if(portEl) new MutationObserver(sync143).observe(portEl,{attributes:true,attributeFilter:["style","class"]});
+    }
+  }catch(_){}
+  setInterval(sync143,50);
+  window.__V143={
+    sync:sync143,
+    shown:function(){var o={};for(var k in shown143)o[k]=shown143[k];return o;},
+    visible:function(){
+      var p=document.getElementById("dlgPortrait");
+      return !!(p&&p.classList.contains("v143show")&&getComputedStyle(p).display!=="none");
     }
   };
 })();
