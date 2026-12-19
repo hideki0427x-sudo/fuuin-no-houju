@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v132-20261219";
-  /* BUILD51="v132-20261219" BUILD52="v132-20261219" BUILD53="v132-20261219" BUILD54="v132-20261219" BUILD55="v132-20261219" BUILD56="v132-20261219" */
+  const BUILD131="v133-20261219";
+  /* BUILD51="v133-20261219" BUILD52="v133-20261219" BUILD53="v133-20261219" BUILD54="v133-20261219" BUILD55="v133-20261219" BUILD56="v133-20261219" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -23635,6 +23635,117 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   window.__V132={scene:sceneKraken132};
 })();
 
+
+/* ===== V133: normal-enemy difficulty scaling to party level/stage =====
+   User 2026-12-19 (video, 霧の孤島・地下1階): party HP 390-902 one-shot
+   レイス (HP96) / 霧の魔導士 (HP56) for 195-294 damage before they could
+   act (enemy spd 10-13 vs party spd 44-72, enemy atk 11-15 vs party
+   def 62-117 = 1 damage). Normal enemies reuse early-game base stats in
+   late areas, so scale them at battle creation from the ACTUAL party:
+   average level (with a mild stage floor), average damage output,
+   average HP/def/spd, party size and enemy group size. Each species
+   keeps its identity via a sqrt factor from its base stats, and stats
+   are only ever raised to a floor (never lowered), so early game is
+   near-unchanged and already-strong endgame species stay as they are.
+   Bosses (boss flag / b_*), scripted dragons (e_drag*), trial guardians
+   and the gold slime are excluded. EXP/gold rise with the HP increase
+   (sqrt, capped x2.6) so longer battles still pay. Save format
+   unchanged. Simulated: early Lv3 slime 34->44HP; mid Lv14 wraith
+   96->234HP atk15->29 spd13->26; video party wraith 96->564HP
+   atk15->55 def8->31 spd13->42, mage 56->431HP atk11->47 spd10->37
+   (about 5 normal attacks total, enemies act and threaten ~50 AoE /
+   ~60 single-target vs the frailest member, healable, not lethal). */
+(function(){
+  "use strict";
+  function clamp133(v,a,b){ return Math.max(a,Math.min(b,v)); }
+  var group133=2;
+  function metrics133(){
+    try{
+      if(typeof G==="undefined"||!G||!G.party||!G.chars) return null;
+      var ids=G.party.filter(function(id){ return G.chars[id]&&G.chars[id].hp>0; });
+      if(!ids.length) ids=G.party.filter(function(id){ return G.chars[id]; });
+      if(!ids.length) return null;
+      var n=ids.length, lv=0,dmg=0,hp=0,df=0,at=0,sp=0;
+      ids.forEach(function(id){
+        var c=G.chars[id]; lv+=c.lv||1;
+        var atk=stat(id,"atk"), mag=stat(id,"mag");
+        dmg+=Math.max(atk*2.3-18, 38+mag*1.7);
+        hp+=maxHp(id); df+=stat(id,"def"); at+=atk; sp+=stat(id,"spd");
+      });
+      var avgLv=lv/n, stage=(typeof G.stage==="number")?G.stage:0;
+      var eff=Math.max(avgLv, Math.min(avgLv+3, stage*1.8));
+      return {n:n,avgLv:avgLv,eff:eff,avgDmg:dmg/n,avgHp:hp/n,
+              avgDef:df/n,avgAtk:at/n,avgSpd:sp/n};
+    }catch(_){ return null; }
+  }
+  function excluded133(id,u){
+    if(!id||!u||u.boss) return true;
+    if(id.indexOf("b_")===0) return true;
+    if(id.indexOf("e_drag")===0) return true;
+    if(id.indexOf("trial_")===0) return true;
+    if(id==="v41_goldslime") return true;
+    if(u.maxhp>=2000) return true;
+    return false;
+  }
+  var last133=[];
+  var _mu133=(typeof makeUnit==="function")?makeUnit:null;
+  if(_mu133){
+    makeUnit=function(id,isEnemy,idx){
+      var u=_mu133(id,isEnemy,idx);
+      try{
+        if(isEnemy&&u&&!excluded133(id,u)){
+          var m=metrics133();
+          if(m){
+            var baseHp=u.maxhp;
+            var hits=Math.min(2.45, 0.95+0.05*m.eff);
+            var partyAdj=Math.min(1,(m.n+1)/4);
+            var groupAdj=(group133<=1)?1.5:(group133>=3?0.85:1);
+            var hpF=clamp133(Math.sqrt(baseHp/110),0.5,1.35);
+            var hpT=m.avgDmg*hits*partyAdj*groupAdj*hpF;
+            if(hpT>u.maxhp){ u.maxhp=Math.round(hpT); u.hp=u.maxhp; }
+            var pct=0.04+0.008*m.n;
+            var atkF=clamp133(Math.sqrt(u.atk/18),0.55,1.25);
+            var atkT=Math.min(26+1.65*m.eff,
+                              (pct*m.avgHp+1.05*m.avgDef)/2.3*atkF);
+            if(atkT>u.atk) u.atk=Math.round(atkT);
+            if(u.mag>=8){
+              var magF=clamp133(Math.sqrt(u.mag/14),0.4,1.25);
+              var magT=(0.07*m.avgHp-48+0.35*m.avgDef)/1.7*magF;
+              if(magT>u.mag) u.mag=Math.round(magT);
+            }
+            var defF=clamp133(Math.sqrt(u.def/9),0.55,1.35);
+            var defT=Math.min(48,0.34*m.avgAtk*defF);
+            if(defT>u.def) u.def=Math.round(defT);
+            var spdF=clamp133(Math.sqrt(u.spd/12),0.6,1.3);
+            var spdT=0.74*m.avgSpd*spdF;
+            if(spdT>u.spd) u.spd=Math.round(spdT);
+            var ratio=u.maxhp/Math.max(1,baseHp);
+            if(ratio>1){
+              var rf=clamp133(Math.sqrt(ratio),1,2.6);
+              u.exp=Math.round(u.exp*rf);
+              u.gold=Math.round(u.gold*rf);
+            }
+            last133.push({id:id,hp:u.maxhp,atk:u.atk,mag:u.mag,
+                          def:u.def,spd:u.spd,exp:u.exp,gold:u.gold});
+            if(last133.length>24) last133.shift();
+          }
+        }
+      }catch(_){}
+      return u;
+    };
+  }
+  var _sb133=(typeof startBattle==="function")?startBattle:null;
+  if(_sb133){
+    startBattle=function(ids,opts){
+      try{
+        if(!(typeof battleLock!=="undefined"&&battleLock)&&ids&&ids.length)
+          group133=ids.length;
+      }catch(_){}
+      return _sb133(ids,opts);
+    };
+  }
+  window.__V133={metrics:metrics133,last:function(){ return last133.slice(); }};
+})();
 </script>
 </body>
 </html>
