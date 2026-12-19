@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v139-20261220";
-  /* BUILD51="v139-20261220" BUILD52="v139-20261220" BUILD53="v139-20261220" BUILD54="v139-20261220" BUILD55="v139-20261220" BUILD56="v139-20261220" */
+  const BUILD131="v140-20261220";
+  /* BUILD51="v140-20261220" BUILD52="v140-20261220" BUILD53="v140-20261220" BUILD54="v140-20261220" BUILD55="v140-20261220" BUILD56="v140-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -23847,13 +23847,8 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     });
   }
 
-  var _ending134=(typeof endingSequence==="function")?endingSequence:null;
-  if(_ending134){
-    endingSequence=async function(){
-      try{ await playEndingMovie134(); }catch(_){}
-      return _ending134();
-    };
-  }
+  /* V140: do not wrap endingSequence. The cinematic is moved to
+     after the ura boss victory (see the V140 block at the end). */
   window.__V134={play:playEndingMovie134,
     plays:function(){ return plays134; },
     playing:function(){ return playing134; }};
@@ -24264,6 +24259,45 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     },
     suppressedOld:function(){ return suppressed139; },
     warmed:function(){ return warmed139; }
+  };
+})();
+</script>
+
+<script>
+/* ===== V140: cinematic only after the ura boss victory =====
+   User 2026-12-20: 「ラスボス第二形態倒した後に動画が流れていますが、
+   違います。この動画は、裏ボスに勝利した後に入れてください。」
+
+   The V135 block no longer wraps endingSequence(), so defeating the
+   final boss's second form goes straight into the existing normal
+   ending. Instead, storyBattle() is wrapped here: only a victorious
+   b_abyss (深淵の古魔神, the ura boss) battle plays the cinematic,
+   immediately after the battle and before control returns to
+   sceneUraBossV33(). The existing ura-boss victory dialogue, random
+   深淵シリーズ reward, kill counter and banquet ending therefore run
+   unchanged after the movie. Defeat/escape, the final boss, the
+   真・深淵 boss and every other battle never trigger it. Skip and
+   playback-failure handling are the existing V134/V135 player's, so
+   the movie can never block the reward or ending flow. Save format,
+   story, battle balance and boss/party data are unchanged. */
+(function(){
+  "use strict";
+  var uraMoviePlays140=0;
+  if(typeof storyBattle==="function"&&window.__V134&&
+     typeof window.__V134.play==="function"){
+    var _storyBattle140=storyBattle;
+    storyBattle=async function(ids,opts){
+      var ok=await _storyBattle140(ids,opts);
+      if(ok&&Array.isArray(ids)&&ids.indexOf("b_abyss")>=0){
+        uraMoviePlays140++;
+        try{ await window.__V134.play(); }catch(_){}
+        try{ mode="event"; }catch(_){}
+      }
+      return ok;
+    };
+  }
+  window.__V140={
+    uraMoviePlays:function(){ return uraMoviePlays140; }
   };
 })();
 </script>
