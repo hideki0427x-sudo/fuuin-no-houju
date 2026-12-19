@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v138-20261220";
-  /* BUILD51="v138-20261220" BUILD52="v138-20261220" BUILD53="v138-20261220" BUILD54="v138-20261220" BUILD55="v138-20261220" BUILD56="v138-20261220" */
+  const BUILD131="v139-20261220";
+  /* BUILD51="v139-20261220" BUILD52="v139-20261220" BUILD53="v139-20261220" BUILD54="v139-20261220" BUILD55="v139-20261220" BUILD56="v139-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -24132,6 +24132,138 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     },
     switches:function(){ return switches138; },
     lastSwitch:function(){ return lastSwitch138; }
+  };
+})();
+</script>
+
+<script>
+/* ===== V139: Yu's old image after the KO-leader auto-switch =====
+   User 2026-12-20 (after V138): the field leader was KO, victory
+   correctly switched the leader to Yu, but 「主人公の前の画像が出て
+   きます」 — Yu's previous image appeared instead of the current one.
+
+   Root cause (reproduced headless on V138: leader=sera, sera KO'd in
+   battle, party wins): the current field frames (SPR44, and SPR47 for
+   Yu's walk cycle) are lazy-loaded per character+pose — the Image is
+   only created on the first draw of that pose (img44/img57 caches).
+   If Yu was never the field leader earlier in the session, his frame
+   image does not exist yet when V138 switches flags.leader86 to
+   "jin" at battle end. On the first field render drawParty44()
+   returns false (image not complete) and the V44 drawSheetChara
+   wrapper falls through to the base sheet renderer, which draws
+   SHEET4.jin — the old illustrated walk sheet. V126 blocked the old
+   chibi CHARLOOK/drawSprite fallbacks, but not this SHEET4 fallback
+   inside drawSheetChara. Headless instrumentation caught exactly
+   one SHEET4.jin drawImage at field return; on iPhone the decode
+   takes longer, so the old image is plainly visible. The same hole
+   existed for every party member switched to for the first time in
+   a session (manual 先頭キャラ change included).
+
+   Fix (display only; battle logic, stats, story, save format and
+   the V138 leader rules are unchanged):
+   1. Preload + decode every current party field frame up front
+      (all SPR44 poses for the five members, all SPR47 Yu walk
+      poses), and warm the lazy img44 cache by drawing each member
+      in all four directions to an offscreen canvas once at load.
+      A leader switch then has the current image ready immediately.
+   2. Never paint the old SHEET4 sheet for a party member: inside
+      drawSheetChara, suppress drawImage calls whose source is that
+      member's SHEET4 image (same philosophy as V126: skip until the
+      current frame is ready rather than show the old avatar).
+      NPC sheets and the special scenes (collapsed Yu drift, Gard
+      asleep at the inn — both draw current art, not SHEET4) are
+      untouched.
+   3. If a frame was suppressed while loading, redraw once it
+      decodes (field mode already redraws every tick; this covers
+      a frozen event/dialogue frame). */
+(function(){
+  "use strict";
+  var PARTY139={jin:1,sera:1,orban:1,pino:1,gear:1};
+  var pre139=[], suppressed139=0, lastSuppress139=0, warmed139=0;
+
+  function maybeRender139(){
+    try{
+      if(!lastSuppress139||Date.now()-lastSuppress139>8000) return;
+      if(typeof G==="undefined"||!G) return;
+      if(typeof mode==="undefined"||(mode!=="field"&&mode!=="event")) return;
+      if(mode==="event"){
+        var dlg=document.getElementById("dlg");
+        if(!dlg||dlg.style.display==="none") return;
+      }
+      render();
+    }catch(_){}
+  }
+  function preload139(uri){
+    if(!uri||typeof uri!=="string") return;
+    try{
+      var im=new Image(); im.src=uri; pre139.push(im);
+      if(im.decode) im.decode().then(maybeRender139).catch(function(){});
+      else im.onload=maybeRender139;
+    }catch(_){}
+  }
+  try{
+    if(typeof SPR44!=="undefined"){
+      for(var id139 in SPR44){
+        var fr139=SPR44[id139]&&SPR44[id139].frames;
+        if(fr139) for(var pose139 in fr139)
+          preload139(fr139[pose139]&&fr139[pose139].uri);
+      }
+    }
+    if(typeof SPR47!=="undefined"){
+      for(var p139 in SPR47) preload139(SPR47[p139]&&SPR47[p139].uri);
+    }
+  }catch(_){}
+
+  /* 2. the old SHEET4 sheet is never painted for a party member */
+  if(typeof drawSheetChara==="function"){
+    var _dsc139=drawSheetChara;
+    drawSheetChara=function(g,id,x,y,dir,frame,alpha,H){
+      if(!PARTY139[id]||!g||typeof g.drawImage!=="function"||
+         typeof SHEET4==="undefined"||!SHEET4[id]||!SHEET4[id].img)
+        return _dsc139(g,id,x,y,dir,frame,alpha,H);
+      var oldImg139=SHEET4[id].img;
+      var origDraw139=g.drawImage;
+      try{
+        g.drawImage=function(img){
+          if(img===oldImg139){
+            suppressed139++; lastSuppress139=Date.now(); return;
+          }
+          return origDraw139.apply(g,arguments);
+        };
+      }catch(_){
+        return _dsc139(g,id,x,y,dir,frame,alpha,H);
+      }
+      try{ return _dsc139(g,id,x,y,dir,frame,alpha,H); }
+      finally{ try{ g.drawImage=origDraw139; }catch(_){} }
+    };
+  }
+
+  /* 1b. warm the lazy per-pose caches (offscreen; nothing is shown) */
+  try{
+    var cv139=document.createElement("canvas");
+    cv139.width=96; cv139.height=96;
+    var g139=cv139.getContext("2d");
+    if(g139&&typeof drawSheetChara==="function"){
+      ["jin","sera","orban","pino","gear"].forEach(function(id){
+        ["down","left","right","up"].forEach(function(dir){
+          [0,1].forEach(function(f){
+            try{ drawSheetChara(g139,id,16,16,dir,f,1); warmed139++; }
+            catch(_){}
+          });
+        });
+      });
+    }
+  }catch(_){}
+
+  window.__V139={
+    preloaded:function(){ return pre139.length; },
+    ready:function(){
+      return pre139.filter(function(im){
+        return im&&im.complete&&im.naturalWidth;
+      }).length;
+    },
+    suppressedOld:function(){ return suppressed139; },
+    warmed:function(){ return warmed139; }
   };
 })();
 </script>
