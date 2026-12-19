@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v140-20261220";
-  /* BUILD51="v140-20261220" BUILD52="v140-20261220" BUILD53="v140-20261220" BUILD54="v140-20261220" BUILD55="v140-20261220" BUILD56="v140-20261220" */
+  const BUILD131="v141-20261220";
+  /* BUILD51="v141-20261220" BUILD52="v141-20261220" BUILD53="v141-20261220" BUILD54="v141-20261220" BUILD55="v141-20261220" BUILD56="v141-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -24298,6 +24298,79 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   }
   window.__V140={
     uraMoviePlays:function(){ return uraMoviePlays140; }
+  };
+})();
+</script>
+
+<script>
+/* ===== V141: Yu rides Ordo during the final-boss farewell tour =====
+   User 2026-12-20: 「ラスボスを倒した後にみんなを送りますが、
+   ドラゴンで移動する時のキャラは選んでいたキャラではなく、
+   主人公にしてください。」
+
+   The farewell tour in endingSequence() reuses the normal field
+   render, whose dragon rider is the selected field leader
+   (flags.leader86). During that ending sequence only, and only
+   while actually flying on the dragon, render with the leader
+   temporarily set to Yu ("jin"), then restore the player's chosen
+   leader immediately after the frame. The stored choice, party
+   order, HP, story, battle logic and save format are unchanged;
+   normal dragon flight outside the ending still shows the chosen
+   leader. If Yu ended the final battle at HP 0, he is treated as
+   standing for this render only (restored in the same frame), so
+   the rider is still Yu rather than a fallback companion. */
+(function(){
+  "use strict";
+  var ending141=false;
+  var forcing141=false;
+  var forcedRenders141=0;
+  var lastRider141=null;
+
+  if(typeof endingSequence==="function"){
+    var _ending141=endingSequence;
+    endingSequence=async function(){
+      ending141=true;
+      try{ return await _ending141(); }
+      finally{ ending141=false; }
+    };
+  }
+
+  if(typeof render==="function"){
+    var _render141=render;
+    render=function(){
+      var force=false;
+      try{
+        force=!!(ending141&&!forcing141&&typeof G!=="undefined"&&G&&
+                 G.flying&&G.map==="field"&&G.flags&&G.chars&&G.chars.jin);
+      }catch(_){ force=false; }
+      if(!force) return _render141();
+
+      var hadLeader=false, savedLeader=null, savedHp=null;
+      forcing141=true;
+      try{
+        hadLeader=Object.prototype.hasOwnProperty.call(G.flags,"leader86");
+        savedLeader=G.flags.leader86;
+        savedHp=G.chars.jin.hp;
+        G.flags.leader86="jin";
+        if(!(G.chars.jin.hp>0)) G.chars.jin.hp=1;
+        forcedRenders141++;
+        lastRider141="jin";
+        return _render141();
+      }finally{
+        try{
+          if(savedHp!==null) G.chars.jin.hp=savedHp;
+          if(hadLeader) G.flags.leader86=savedLeader;
+          else delete G.flags.leader86;
+        }catch(_){}
+        forcing141=false;
+      }
+    };
+  }
+
+  window.__V141={
+    endingActive:function(){ return ending141; },
+    forcedRenders:function(){ return forcedRenders141; },
+    lastRider:function(){ return lastRider141; }
   };
 })();
 </script>
