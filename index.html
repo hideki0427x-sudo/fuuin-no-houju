@@ -24108,14 +24108,13 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   }
   ["joinChar","leaveChar"].forEach(function(fn){
     try{
-      if(typeof window[fn]==="function"||typeof eval(fn)==="function"){
-        var orig=eval(fn);
-        var wrapped=function(id){
+      if(typeof window[fn]==="function"){
+        var orig=window[fn];
+        window[fn]=function(id){
           var r=orig.apply(this,arguments);
           ensureLeader138(fn);
           return r;
         };
-        eval(fn+"=wrapped");
       }
     }catch(_){}
   });
