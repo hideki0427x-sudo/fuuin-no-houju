@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v145-20261220";
-  /* BUILD51="v145-20261220" BUILD52="v145-20261220" BUILD53="v145-20261220" BUILD54="v145-20261220" BUILD55="v145-20261220" BUILD56="v145-20261220" */
+  const BUILD131="v146-20261220";
+  /* BUILD51="v146-20261220" BUILD52="v146-20261220" BUILD53="v146-20261220" BUILD54="v146-20261220" BUILD55="v146-20261220" BUILD56="v146-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -24842,6 +24842,190 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     },
     retagged:function(){ return retagged145; },
     layouts:function(){ return layouts145; }
+  };
+})();
+</script>
+
+<script>
+/* ===== V146: boss + summoned dragons use normal 3-enemy formation =====
+   User: 「普通の敵キャラ3体と同じ配置が良いです。呼び出したドラゴンが
+   離れているのが不自然に見えます。」
+   V145 put the boss at far left and stacked both realistic dragons in a
+   separate column at x=212/226, which read as detached. The normal
+   three-enemy formation (v3 layoutEnemies) is a staggered triangle:
+   slot 0 upper-left (28,68), slot 1 centre (130,94), slot 2 lower-left
+   (28,152). V146 puts the boss in slot 0 and the two summoned dragons
+   in slots 1 and 2, so the three form one group on the enemy side.
+   Because the boss illustration is tall (173x260) and the dragon
+   illustration wide (440x318), both are drawn at normal-enemy scale
+   while this formation is active (boss 82x124, dragons 104x75) and
+   lifted slightly so nothing sits under the message window or status
+   panel; HP bars and ground shadows follow the drawn boxes. Summon
+   rules, stats, rewards and save format are unchanged. */
+(function(){
+  "use strict";
+  /* unit anchors: the normal 3-enemy slots */
+  var SLOT146=[{x:28,y:68},{x:130,y:94},{x:28,y:152}];
+  /* drawn boxes (canvas 480x270; message ~y<48, status panel ~y>218) */
+  var BOX146=[
+    {x:16,y:48,w:82,h:124},    /* boss, slot 0 upper-left */
+    {x:126,y:86,w:104,h:75},   /* dragon, slot 1 centre */
+    {x:48,y:144,w:100,h:72}    /* dragon, slot 2 lower-left */
+  ];
+  var layouts146=0;
+
+  function boss146(){
+    if(typeof B==="undefined"||!B||!B.enemies) return null;
+    for(var i=0;i<B.enemies.length;i++){
+      var e=B.enemies[i];
+      if(e&&(e.id==="b_ark2"||e.id==="b_abyss")) return e;
+    }
+    return null;
+  }
+  function dragons146(){
+    if(typeof B==="undefined"||!B||!B.enemies) return [];
+    return B.enemies.filter(function(e){
+      return e&&(e._sum144||e.id==="e_sum144f"||e.id==="e_sum144u");
+    });
+  }
+  function active146(){
+    var ds=dragons146();
+    return !!(boss146()&&ds.some(function(d){return !d.dead&&d.hp>0;}));
+  }
+
+  /* Place boss + dragons on the normal three-enemy slots. Runs before
+     every battle frame (after V145's layout, which this overrides), so
+     summons and replacements land in the formation on their first
+     frame. Dead dragons keep their slot while fading. */
+  function layout146(){
+    if(!active146()) return false;
+    var boss=boss146();
+    boss.x=SLOT146[0].x; boss.y=SLOT146[0].y;
+    var ds=dragons146();
+    var alive=ds.filter(function(d){return !d.dead&&d.hp>0;});
+    var dead=ds.filter(function(d){return d.dead||d.hp<=0;});
+    alive.forEach(function(d,i){
+      var s=SLOT146[1+Math.min(i,1)]; d.x=s.x; d.y=s.y;
+    });
+    dead.forEach(function(d,i){
+      var s=SLOT146[1+Math.min(i,1)]; d.x=s.x; d.y=s.y;
+    });
+    layouts146++;
+    return true;
+  }
+
+  if(typeof drawBattle==="function"){
+    var _db146=drawBattle;
+    drawBattle=function(){
+      if(!layout146()) return _db146();
+      var boss=boss146();
+      var bossCv=null,bossCvF=null,dragCv=null,dragCvF=null;
+      try{ bossCv=enemyCanvas(boss.spr,null); }catch(_){}
+      try{ bossCvF=enemyCanvas(boss.spr,"#ffffff"); }catch(_){}
+      try{ dragCv=enemyCanvas("sumdrag145",null); }catch(_){}
+      try{ dragCvF=enemyCanvas("sumdrag145","#ffffff"); }catch(_){}
+      if(typeof ctx==="undefined"||!ctx) return _db146();
+
+      var dragDrawn=0;
+      var _di146=ctx.drawImage;
+      var _fr146=ctx.fillRect;
+      var _el146=ctx.ellipse;
+
+      /* Remap the three formation sprites to their drawn boxes. The
+         base renderer draws the boss in a 130x196 box at its slot and
+         V145 draws each dragon 118x85 bottom-anchored in a 136 box;
+         both are recognised by canvas identity. Lunge offsets are
+         preserved as a shift from the slot anchor. */
+      ctx.drawImage=function(img,dx,dy,dw,dh){
+        if(arguments.length===5){
+          if(img===bossCv||img===bossCvF){
+            var b=BOX146[0];
+            /* V145 layout runs inside and puts the boss at (14,40) */
+            return _di146.call(ctx,img,
+              b.x+(dx-14),b.y+(dy-40),b.w,b.h);
+          }
+          if(img===dragCv||img===dragCvF){
+            var i=Math.min(dragDrawn++,1), s=SLOT146[1+i], d=BOX146[1+i];
+            /* V145 slots (212,36)/(226,134), bottom-anchored 118x85
+               in the 136 box: dx = slot.x+9, dy = slot.y+51 */
+            var v145slot=i===0?{x:212,y:36}:{x:226,y:134};
+            return _di146.call(ctx,img,
+              d.x+(dx-(v145slot.x+9)),d.y+(dy-(v145slot.y+51)),d.w,d.h);
+          }
+        }
+        return _di146.apply(ctx,arguments);
+      };
+
+      /* HP bars: base renderer puts a 5px bar under the standard box
+         (boss w=130,h=196; dragon w=136,h=98). Move each bar under
+         its drawn box, keeping the filled fraction. */
+      ctx.fillRect=function(x,y,w,h){
+        if(h===5){
+          var bars=[
+            {sx:18,sy:239,sw:122,box:BOX146[0]},
+            {sx:216,sy:137,sw:128,box:BOX146[1]},
+            {sx:230,sy:235,sw:128,box:BOX146[2]}
+          ];
+          for(var i=0;i<bars.length;i++){
+            var bar=bars[i];
+            if(Math.abs(x-bar.sx)<=11&&Math.abs(y-bar.sy)<=1&&w<=bar.sw+1){
+              var frac=Math.max(0,Math.min(1,w/bar.sw));
+              var nw=(bar.box.w-8)*frac;
+              return _fr146.call(ctx,bar.box.x+4,bar.box.y+bar.box.h+3,nw,5);
+            }
+          }
+        }
+        return _fr146.apply(ctx,arguments);
+      };
+
+      /* Ground shadows follow the drawn boxes too. */
+      ctx.ellipse=function(x,y,rx,ry,rot,a0,a1,ccw){
+        var shadows=[
+          {sx:79,sy:234,box:BOX146[0]},
+          {sx:280,sy:132,box:BOX146[1]},
+          {sx:294,sy:230,box:BOX146[2]}
+        ];
+        for(var i=0;i<shadows.length;i++){
+          var sh=shadows[i];
+          if(Math.abs(x-sh.sx)<=11&&Math.abs(y-sh.sy)<=1&&ry===6){
+            return _el146.call(ctx,sh.box.x+sh.box.w/2,sh.box.y+sh.box.h-2,
+              sh.box.w*0.42,6,rot,a0,a1,ccw);
+          }
+        }
+        return _el146.apply(ctx,arguments);
+      };
+
+      try{ return _db146(); }
+      finally{
+        /* V145's inner layout moved units to its old slots during the
+           draw; restore normal slots for effects and the next frame. */
+        try{ layout146(); }catch(_){}
+        ctx.drawImage=_di146; ctx.fillRect=_fr146; ctx.ellipse=_el146;
+      }
+    };
+  }
+  if(typeof layoutEnemies==="function"){
+    var _layout146=layoutEnemies;
+    layoutEnemies=function(){
+      var r=_layout146();
+      try{ layout146(); }catch(_){}
+      return r;
+    };
+  }
+
+  window.__V146={
+    slots:function(){ return SLOT146.map(function(s){return{x:s.x,y:s.y};}); },
+    boxes:function(){
+      return BOX146.map(function(b){return{x:b.x,y:b.y,w:b.w,h:b.h};});
+    },
+    active:active146,
+    positions:function(){
+      if(typeof B==="undefined"||!B||!B.enemies) return [];
+      return B.enemies.map(function(e){
+        return {id:e.id,x:e.x,y:e.y,dead:!!e.dead,sum:!!e._sum144};
+      });
+    },
+    layouts:function(){ return layouts146; }
   };
 })();
 </script>
