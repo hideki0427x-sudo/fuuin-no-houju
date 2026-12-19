@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v137-20261220";
-  /* BUILD51="v137-20261220" BUILD52="v137-20261220" BUILD53="v137-20261220" BUILD54="v137-20261220" BUILD55="v137-20261220" BUILD56="v137-20261220" */
+  const BUILD131="v138-20261220";
+  /* BUILD51="v138-20261220" BUILD52="v138-20261220" BUILD53="v138-20261220" BUILD54="v138-20261220" BUILD55="v138-20261220" BUILD56="v138-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -23978,5 +23978,164 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
 })();
 
 </script>
+<script>
+/* ===== V138: field leader must not be KO =====
+   User 2026-12-20: 「フィールドを歩くキャラを選択出来るようにしてますが、
+   戦闘不能のキャラは選べないようにしてください。戦闘前に選択していた
+   キャラが戦闘時に戦闘不能になって勝利した後、戦闘不能になっていない
+   キャラに代えてください。」
+   The V86 leader menu already marks KO members dis:true (unselectable by
+   key and tap); this block additionally guarantees it at the outermost
+   listMenu layer and, crucially, rewrites the stored choice
+   (flags.leader86) itself:
+   - on battle finish (win or escape) when the chosen leader is KO,
+     switch to the first non-KO party member before the victory flow
+     renders the field / runs onWin;
+   - on field render, main-menu open, join/leave, and leader-menu open,
+     repair a stored choice that is KO in the current party (old saves,
+     field poison KO, party changes).
+   A chosen leader who is merely absent (solo arcs) keeps the stored
+   choice and falls back for display until they return, as before; if
+   they return KO, the next repair switches. Reviving the old leader
+   does not switch back. All-KO (defeat) leaves the choice untouched;
+   gameOver revives everyone, so it becomes valid again.
+   Battle logic, stats, story and save format are unchanged
+   (flags.leader86 already persisted). */
+(function(){
+  "use strict";
+  var switches138=0, lastSwitch138=null;
+
+  function alive138(id){
+    try{ return !!(id&&G&&G.party&&G.party.indexOf(id)>=0&&
+                   G.chars&&G.chars[id]&&G.chars[id].hp>0); }
+    catch(_){ return false; }
+  }
+  function firstAlive138(){
+    try{
+      if(!G||!Array.isArray(G.party)) return null;
+      for(var i=0;i<G.party.length;i++)
+        if(alive138(G.party[i])) return G.party[i];
+    }catch(_){}
+    return null;
+  }
+  /* Repair the stored leader if it is KO in the current party.
+     Returns the effective leader id (or null when nobody can lead). */
+  function ensureLeader138(reason){
+    try{
+      if(!G||!G.flags||!Array.isArray(G.party)||!G.party.length) return null;
+      var cur=G.flags.leader86;
+      if(alive138(cur)) return cur;
+      /* absent choice (solo arc / temporarily split): keep it stored,
+         display already falls back to the first alive member */
+      if(cur&&G.party.indexOf(cur)<0&&G.chars&&G.chars[cur])
+        return firstAlive138();
+      var next=firstAlive138();
+      if(next&&next!==cur){
+        G.flags.leader86=next;
+        switches138++;
+        lastSwitch138={from:cur||null,to:next,reason:reason||""};
+      }
+      return next;
+    }catch(_){ return null; }
+  }
+
+  /* --- battle finish: switch before victory flow renders/onWin --- */
+  if(typeof finishBattle==="function"){
+    var _fb138=finishBattle;
+    finishBattle=function(resolve){
+      try{
+        if(typeof B!=="undefined"&&B&&B.party&&
+           (B.result==="win"||B.result==="escape")&&
+           G&&G.flags&&G.flags.leader86){
+          var cur=G.flags.leader86;
+          var unit=null, next=null;
+          B.party.forEach(function(u){
+            if(!u) return;
+            if(u.id===cur) unit=u;
+            if(!next&&!u.dead&&u.hp>0) next=u.id;
+          });
+          /* leader fought and ended KO (incl. KO before the battle),
+             and somebody survived: hand the field lead over now */
+          if(unit&&(unit.dead||unit.hp<=0)&&next&&next!==cur){
+            G.flags.leader86=next;
+            switches138++;
+            lastSwitch138={from:cur,to:next,reason:"battle-"+B.result};
+          }
+        }
+      }catch(_){}
+      return _fb138(resolve);
+    };
+  }
+
+  /* --- selection menu: KO members are never selectable --- */
+  if(typeof listMenu==="function"){
+    var _lm138=listMenu;
+    listMenu=function(el,items,opts){
+      try{
+        if(opts&&opts.head==="コマンド") ensureLeader138("menu");
+        if(opts&&opts.head==="先頭キャラ"&&Array.isArray(items)&&
+           G&&Array.isArray(G.party)){
+          ensureLeader138("leader-menu");
+          items=items.map(function(it){
+            if(!it||typeof it.label!=="string") return it;
+            for(var i=0;i<G.party.length;i++){
+              var id=G.party[i];
+              var name=(typeof CHARS!=="undefined"&&CHARS[id])?CHARS[id].name:null;
+              if(name&&(it.label===name||it.label.indexOf(name+"（")===0)){
+                if(!alive138(id))
+                  return {label:name,sub:"戦闘不能",dis:true};
+                return it;
+              }
+            }
+            return it;
+          });
+        }
+      }catch(_){}
+      return _lm138(el,items,opts);
+    };
+  }
+
+  /* --- party changes / revive / old saves: repair on field render --- */
+  if(typeof render==="function"){
+    var _render138=render;
+    render=function(){
+      try{
+        if(typeof mode==="undefined"||mode!=="battle")
+          ensureLeader138("render");
+      }catch(_){}
+      return _render138.apply(this,arguments);
+    };
+  }
+  ["joinChar","leaveChar"].forEach(function(fn){
+    try{
+      if(typeof window[fn]==="function"||typeof eval(fn)==="function"){
+        var orig=eval(fn);
+        var wrapped=function(id){
+          var r=orig.apply(this,arguments);
+          ensureLeader138(fn);
+          return r;
+        };
+        eval(fn+"=wrapped");
+      }
+    }catch(_){}
+  });
+
+  window.__V138={
+    ensure:ensureLeader138,
+    leader:function(){
+      try{ return (G&&G.flags)?(G.flags.leader86||null):null; }
+      catch(_){ return null; }
+    },
+    effective:function(){
+      var cur=null;
+      try{ cur=G&&G.flags?G.flags.leader86:null; }catch(_){}
+      return alive138(cur)?cur:firstAlive138();
+    },
+    switches:function(){ return switches138; },
+    lastSwitch:function(){ return lastSwitch138; }
+  };
+})();
+</script>
+
 </body>
 </html>
