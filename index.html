@@ -10800,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v154-20261220";
-  /* BUILD51="v154-20261220" BUILD52="v154-20261220" BUILD53="v154-20261220" BUILD54="v154-20261220" BUILD55="v154-20261220" BUILD56="v154-20261220" */
+  const BUILD131="v155-20261220";
+  /* BUILD51="v155-20261220" BUILD52="v155-20261220" BUILD53="v155-20261220" BUILD54="v155-20261220" BUILD55="v155-20261220" BUILD56="v155-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -26496,6 +26496,35 @@ window.__V154={ready:ready154,sync:sync154,talk:spiritTalk154,
 try{ sync154(); }catch(_){}
 })();
 
+</script>
+
+<script>
+/* ===== V155: 精霊ボス反転＋土・風は森のダンジョン ===== */
+(function(){
+"use strict";
+var SP155={sp154earth:1,sp154wind:1,sp154water:1,sp154fire:1};
+var flipCache155={};
+if(typeof enemyCanvas==="function"){
+  var _ec155=enemyCanvas;
+  enemyCanvas=function(spr,tint){
+    var cv=_ec155(spr,tint);
+    if(!SP155[spr]||!cv) return cv;
+    var key=spr+"|"+(tint||"");
+    if(flipCache155[key]) return flipCache155[key];
+    var c=document.createElement("canvas"); c.width=cv.width; c.height=cv.height;
+    var g=c.getContext("2d"); g.translate(c.width,0); g.scale(-1,1); g.drawImage(cv,0,0);
+    flipCache155[key]=c; return c;
+  };
+}
+function forest155(id,name,rows){
+  var m=MAPS[id]; if(!m) return;
+  m.name=name; m.bgm="dungeon"; m.zone=null; m.rows=rows.slice(); m.w=20; m.h=14;
+}
+forest155("sp154_earth","ドロームの森",["TTTTTTTTTTTTTTTTTTTT", "T....TT...a...TT...T", "T..f...TT.....f....T", "TTTTTTTTT.TTTTTTTTTT", "T..TT..........TT..T", "T..TT..........TT..T", "TTTTTTTTT..TTTTTTTTT", "T.TT......ss....TT.T", "T....TT...ss..TT...T", "T..f......ss....f..T", "T.TT......ss....TT.T", "T....f........f....T", "T........ss........T", "TTTTTTTTTddTTTTTTTTT"]);
+forest155("sp154_wind","カゼルの森",["TTTTTTTTTTTTTTTTTTTT", "T....TT...a...TT...T", "T..f...TT.....f....T", "T.TT......ss....TT.T", "T....TT...ss..TT...T", "T..f......ss....f..T", "T.TT......ss....TT.T", "T..TT..........TT..T", "T..TT..........TT..T", "T....f....ss..f....T", "T....TT...ss....TT.T", "T....TT...ss..TT...T", "T........ss........T", "TTTTTTTTTddTTTTTTTTT"]);
+window.__V155={earth:MAPS.sp154_earth.rows.slice(),wind:MAPS.sp154_wind.rows.slice(),
+ flipped:function(spr){ return !!SP155[spr]; }};
+})();
 </script>
 </body>
 </html>
