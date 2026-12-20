@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v149-20261220";
-  /* BUILD51="v149-20261220" BUILD52="v149-20261220" BUILD53="v149-20261220" BUILD54="v149-20261220" BUILD55="v149-20261220" BUILD56="v149-20261220" */
+  const BUILD131="v150-20261220";
+  /* BUILD51="v150-20261220" BUILD52="v150-20261220" BUILD53="v150-20261220" BUILD54="v150-20261220" BUILD55="v150-20261220" BUILD56="v150-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -24457,12 +24457,15 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
 <script>
 /* ===== V144: final/ura boss dragon guard =====
    Once 真・魔王ヴォルグ (b_ark2) or 深淵の古魔神 (b_abyss) is at
-   half HP or below, two summoned dragons are maintained for the rest
-   of that battle. The phase is latched: meditation healing the boss
-   back above half does not dismiss them. A defeated dragon is
-   replaced immediately (its battle slot is reused, so repeated
-   replacements cannot grow B.enemies without bound), and the alive
-   summoned-dragon count is capped at two. When the boss falls, the
+   half HP or below, two dragons are summoned. The phase is latched:
+   meditation healing the boss back above half does not dismiss them.
+   V150: a defeated dragon is NOT replaced while its partner lives.
+   Only when BOTH dragons are defeated does re-summoning start: the
+   pair returns right after the boss completes 2 full turns (one
+   turn = one outer enemyAct(boss) call, a gauge turn including
+   double attack / meditation). Battle slots
+   are reused, so B.enemies never grows beyond boss + two dragons,
+   and the alive summoned-dragon count is capped at two. When the boss falls, the
    dragons dissipate with it, so victory/ending flow is never held
    up by leftover summons. Summoned dragons give no EXP/gold, which
    prevents farming the endless replacements. Save format unchanged. */
@@ -24482,7 +24485,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
       mag:44,spd:18,exp:0,gold:0,weak:"ice",skill:"fira"};
   }catch(_){}
 
-  var stats144={summons:0,replacements:0,dissipated:0,activations:0};
+  var stats144={summons:0,replacements:0,dissipated:0,activations:0,waits150:0,resummons150:0};
 
   function boss144(){
     if(typeof B==="undefined"||!B||!B.enemies) return null;
@@ -24514,10 +24517,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
        clear of the party column at x=384. */
     boss.x=22; boss.y=44;
     var slots=[{x:198,y:6},{x:216,y:126}];
-    aliveDragons144().forEach(function(d,i){
-      var s=slots[Math.min(i,1)]; d.x=s.x; d.y=s.y;
-    });
-    dragons144().filter(function(d){return d.dead;}).forEach(function(d,i){
+    dragons144().forEach(function(d,i){
       var s=slots[Math.min(i,1)]; d.x=s.x; d.y=s.y;
     });
   }
@@ -24573,12 +24573,60 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
       if(typeof bmsg==="function"){
         bmsg(first
           ? boss.name+"は ドラゴンを2体呼び出した！"
-          : "倒れたドラゴンの代わりに、新たなドラゴンが現れた！");
+          : boss.name+"は 再びドラゴンを2体呼び出した！");
       }
     }catch(_){}
   }
 
-  /* Maintain exactly two living dragons once the phase is latched. */
+  /* V150: resummon the pair once the 2-boss-turn countdown ends,
+     right after the boss completes its 2nd turn with none alive,
+     so the summon message is not overwritten by the boss's attack. */
+  function resummon150(boss){
+    try{
+      if(typeof B==="undefined"||!B||B.over||!boss||boss.dead||boss.hp<=0) return 0;
+      if(!B._sum150Wait||B._sum150Left>0) return 0;
+      if(aliveDragons144().length) return 0;
+      B._sum150Wait=0; B._sum150Left=0; B._sum150OneMsg=0;
+      var added=[makeDragon144(boss),makeDragon144(boss)];
+      layout144();
+      present144(boss,added,false);
+      stats144.resummons150++;
+      return added.length;
+    }catch(_){ return 0; }
+  }
+
+  /* Watch for the boss's current (2nd) turn to fully complete:
+     boss.turns advances twice per gauge turn (double attack /
+     meditation + second action, incl. the V113 own-action path),
+     and B.animating clears at the end. No time watchdog: stalling
+     in a command menu must not make the dragons return early, and
+     a pending return can never softlock the battle. Boss death,
+     party wipe or battle change cancels the return. */
+  function schedule150(boss){
+    if(B._sum150Sched) return;
+    B._sum150Sched=1;
+    var battle=B, turns0=boss.turns||0;
+    var iv=setInterval(function(){
+      try{
+        if(typeof B==="undefined"||B!==battle||B.over||
+           boss.dead||boss.hp<=0){
+          clearInterval(iv);
+          if(typeof B!=="undefined"&&B===battle) B._sum150Sched=0;
+          return;
+        }
+        if(!B._sum150Wait){
+          clearInterval(iv); B._sum150Sched=0; return;
+        }
+        if((boss.turns||0)>=turns0+2&&!B.animating){
+          clearInterval(iv); B._sum150Sched=0;
+          resummon150(boss);
+        }
+      }catch(_){ clearInterval(iv); }
+    },100);
+  }
+
+  /* Initial summon at half HP; afterwards no single replacement.
+     Both defeated -> start the 2-boss-turn re-summon countdown. */
   function ensure144(){
     try{
       if(typeof B==="undefined"||!B||B.over||!B.enemies) return 0;
@@ -24592,13 +24640,36 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
         first=true;
         stats144.activations++;
       }
-      var need=2-aliveDragons144().length;
-      if(need<=0){ layout144(); return 0; }
-      var added=[];
-      for(var i=0;i<need;i++) added.push(makeDragon144(boss));
-      layout144();
-      present144(boss,added,first);
-      return added.length;
+      var alive150=aliveDragons144().length;
+      if(first){
+        var added150=[makeDragon144(boss),makeDragon144(boss)];
+        layout144();
+        present144(boss,added150,true);
+        return added150.length;
+      }
+      if(alive150>=2){
+        B._sum150Wait=0; B._sum150Left=0; B._sum150OneMsg=0;
+        layout144(); return 0;
+      }
+      if(alive150===1){
+        /* partner still lives: no replacement, ever */
+        if(!B._sum150OneMsg){
+          B._sum150OneMsg=1;
+          if(typeof bmsg==="function") bmsg("ドラゴンを1体倒した！");
+        }
+        layout144(); return 0;
+      }
+      /* both defeated: start countdown once, never summon now */
+      if(!B._sum150Wait){
+        B._sum150Wait=1; B._sum150Left=2; B._sum150OneMsg=0;
+        stats144.waits150++;
+        try{ if(typeof AU!=="undefined"&&AU.se) AU.se("roar"); }catch(_){}
+        if(typeof bmsg==="function"){
+          bmsg(boss.name+"は 再びドラゴンを呼び出そうとしている…！"+
+               "（ボスが2回行動した後、ドラゴン2体が戻る）");
+        }
+      }
+      return 0;
     }catch(_){ return 0; }
   }
 
@@ -24619,6 +24690,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
         if(typeof bmsg==="function") bmsg("召喚竜は 霧散した！");
       }
       B._sum144Active=0;
+      B._sum150Wait=0; B._sum150Left=0; B._sum150OneMsg=0; B._sum150Sched=0;
     }catch(_){}
   }
 
@@ -24658,7 +24730,27 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   if(typeof enemyAct==="function"){
     var _ea144=enemyAct;
     enemyAct=function(e){
-      try{ ensure144(); }catch(_){}
+      try{
+        var boss150=boss144();
+        if(e&&boss150&&e===boss150&&!e.dead&&e.hp>0&&
+           typeof B!=="undefined"&&B&&!B.over&&!B.animating&&
+           B._sum150Wait){
+          if(B._sum150Left>0){
+            try{
+              if(typeof addDmgNum==="function"){
+                addDmgNum(e,"ドラゴン召喚まであと"+B._sum150Left+"回","#ffe9a8");
+              }
+            }catch(_){}
+            B._sum150Left--;
+            if(B._sum150Left<=0) schedule150(boss150);
+          }else if(!B._sum150Sched){
+            /* countdown already at zero (defensive): return now */
+            resummon150(boss150);
+          }
+        }else{
+          ensure144();
+        }
+      }catch(_){}
       return _ea144(e);
     };
   }
@@ -24697,6 +24789,20 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     };
   }
 
+  window.__V150={
+    state:function(){
+      var boss=boss144();
+      return {
+        active:active144(boss),
+        aliveDragons:aliveDragons144().length,
+        wait:!!(typeof B!=="undefined"&&B&&B._sum150Wait),
+        left:(typeof B!=="undefined"&&B)?(B._sum150Left||0):0,
+        bossAlive:!!(boss&&!boss.dead&&boss.hp>0),
+        stats:{waits:stats144.waits150,resummons:stats144.resummons150,
+               summons:stats144.summons}
+      };
+    }
+  };
   window.__V144={
     ensure:ensure144,
     active:function(){return active144(boss144());},
@@ -24774,10 +24880,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     var boss=boss145();
     if(boss){ boss.x=14; boss.y=40; }
     var slots=[{x:212,y:36},{x:226,y:134}];
-    alive.forEach(function(d,i){
-      var s=slots[Math.min(i,1)]; d.x=s.x; d.y=s.y;
-    });
-    ds.filter(function(d){return d.dead||d.hp<=0;}).forEach(function(d,i){
+    ds.forEach(function(d,i){
       var s=slots[Math.min(i,1)]; d.x=s.x; d.y=s.y;
     });
     layouts145++;
@@ -24902,12 +25005,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     var boss=boss146();
     boss.x=SLOT146[0].x; boss.y=SLOT146[0].y;
     var ds=dragons146();
-    var alive=ds.filter(function(d){return !d.dead&&d.hp>0;});
-    var dead=ds.filter(function(d){return d.dead||d.hp<=0;});
-    alive.forEach(function(d,i){
-      var s=SLOT146[1+Math.min(i,1)]; d.x=s.x; d.y=s.y;
-    });
-    dead.forEach(function(d,i){
+    ds.forEach(function(d,i){
       var s=SLOT146[1+Math.min(i,1)]; d.x=s.x; d.y=s.y;
     });
     layouts146++;
@@ -24945,10 +25043,19 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
               b.x+(dx-14),b.y+(dy-40),b.w,b.h);
           }
           if(img===dragCv||img===dragCvF){
-            var i=Math.min(dragDrawn++,1), s=SLOT146[1+i], d=BOX146[1+i];
+            dragDrawn++;
             /* V145 slots (212,36)/(226,134), bottom-anchored 118x85
-               in the 136 box: dx = slot.x+9, dy = slot.y+51 */
-            var v145slot=i===0?{x:212,y:36}:{x:226,y:134};
+               in the 136 box: dx = slot.x+9, dy = slot.y+51.
+               Identify the slot by anchor proximity (lunge offsets
+               stay nearest their own slot), not by draw order: a
+               lone surviving lower dragon keeps the lower box. */
+            var v145slots=[{x:212,y:36},{x:226,y:134}];
+            var i=(Math.abs(dx-(v145slots[0].x+9))+
+                   Math.abs(dy-(v145slots[0].y+51))<=
+                   Math.abs(dx-(v145slots[1].x+9))+
+                   Math.abs(dy-(v145slots[1].y+51)))?0:1;
+            var s=SLOT146[1+i], d=BOX146[1+i];
+            var v145slot=v145slots[i];
             return _di146.call(ctx,img,
               d.x+(dx-(v145slot.x+9)),d.y+(dy-(v145slot.y+51)),d.w,d.h);
           }
@@ -25324,12 +25431,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     var boss=boss148();
     boss.x=BOX148[0].x; boss.y=BOX148[0].y;
     var ds=dragons148();
-    var alive=ds.filter(function(d){return !d.dead&&d.hp>0;});
-    var dead=ds.filter(function(d){return d.dead||d.hp<=0;});
-    alive.forEach(function(d,i){
-      var b=BOX148[1+Math.min(i,1)]; d.x=b.x; d.y=b.y;
-    });
-    dead.forEach(function(d,i){
+    ds.forEach(function(d,i){
       var b=BOX148[1+Math.min(i,1)]; d.x=b.x; d.y=b.y;
     });
     return true;
@@ -25624,12 +25726,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   function layout149(){
     if(!active149()) return false;
     var ds=dragons149();
-    var alive=ds.filter(function(d){return !d.dead&&d.hp>0;});
-    var dead=ds.filter(function(d){return d.dead||d.hp<=0;});
-    alive.forEach(function(d,i){
-      var b=BOX149[Math.min(i,1)]; d.x=b.x; d.y=b.y;
-    });
-    dead.forEach(function(d,i){
+    ds.forEach(function(d,i){
       var b=BOX149[Math.min(i,1)]; d.x=b.x; d.y=b.y;
     });
     return true;
