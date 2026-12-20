@@ -10800,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v158-20261220";
-  /* BUILD51="v158-20261220" BUILD52="v158-20261220" BUILD53="v158-20261220" BUILD54="v158-20261220" BUILD55="v158-20261220" BUILD56="v158-20261220" */
+  const BUILD131="v159-20261220";
+  /* BUILD51="v159-20261220" BUILD52="v159-20261220" BUILD53="v159-20261220" BUILD54="v159-20261220" BUILD55="v159-20261220" BUILD56="v159-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -27055,6 +27055,125 @@ window.__V158={
             fire:LM_KIND["sp156_fire1"]};
   }
 };
+})();
+</script>
+
+<script>
+/* ===== V159: 精霊ダンジョンを「迷宮ではない、ちょっと複雑な自然地形」へ =====
+   V158の1マス幅迷路を撤回。2マス幅の曲がり道・周回路・短い分岐・
+   空き地（目印）を、木立／珊瑚礁／溶岩だまり等の自然な障害物の
+   かたまりで形作るドット絵地形にした。行き止まりはほぼ無く、
+   入口→次フロア／最深部→精霊への到達可能性は生成時に検証済み。
+   セーブポイントはボスエリア（3枚目）だけ、移動中の敵出現は維持。
+   入口ドット絵・ドラゴン深度（V158）はそのまま。セーブ形式不変。
+   旧セーブが障害物の中にいたら入口へ救済。 */
+(function(){
+"use strict";
+var ROWS159={"earth1": ["TTTTTTTTTddTTTTTTTTT", "TTfff...ssss..WWxxxT", "TW.s.W......sss..xTT", "TTfffT.xTTxTs..ss.TT", "TTxss..f..sss...fffT", "TT..s..ssss.s...fs.T", "TT.Tsss.....ss.TfffT", "TT...sf...fffff....T", "TTxTxs..W.ssffTTTWWT", "TTWxTsssss.ff.fffTTT", "TTTTT.sssss...fs.TTT", "TTTTTT..s.ssssfffWxT", "TTTTxxx.ssss....fxxT", "TTTTTTTTTddTTTTTTTTT"], "earth2": ["TTTTTTTTTddTTTTTTTTT", "TTTTT...ssss.TTW..fT", "TTWWsssss....TxTfsfT", "TTWss.s.f.WxTxxf.ffT", "Tfff...sss.TTT..fsfT", "Tfsf.T.sf.sss...ss.T", "T.ffxTxs.W..sssss..T", "T..xTx..ff.f.fsf..xT", "T..TxT..sfsss.s..TTT", "TxTfffTfff..fss.WTWT", "TWW.sss...sss...xTxT", "TxWff.sssss...fxTTTT", "TWWW..f.ssss...xxTTT", "TTTTTTTTTddTTTTTTTTT"], "earth3": ["TTTTTTTTTTTTTTTTTTTT", "TTTTT..ssaass.WTWWWT", "TTT....ssssssfTTTTWT", "TTfff..ssssss..TTWWT", "T.fsf..ssssss..TTTTT", "T.fff..ss...s...TWTT", "TTWxsss...TTsss.xxTT", "TTxffs.....fsf.ss.xT", "TTT.s.ssssfsf...s..T", "TWTTss..f.fff.TTfffT", "T...f.ssss....fffsfT", "T.TxT...s.ssssfsfffT", "TTTTT...ssss..fff..T", "TTTTTTTTTddTTTTTTTTT"], "wind1": ["TTTTTTTTTddTTTTTTTTT", "TWWf....ssss..Wfff.T", "TWW.sssss.....Tfsf.T", "TWxss.s...WTWTx.f..T", "Tfff...sss...TTTs..T", "Tfsf.fs...sss.fs..WT", "Tf.fWfs.xW..sss..WTT", "T.f....sfff.f.s.TTWT", "T..W.W.fsfs..fs.TxWT", "TWT.ffWff.sssss.TTxT", "TWWfsss..ssss...xxTT", "TWTfffsss.s...fxTTWT", "TTT.....ssss..xxTWWT", "TTTTTTTTTddTTTTTTTTT"], "wind2": ["TTTTTTTTTddTTTTTTTTT", "Tfff....ssss..xxxxTT", "TfsfTTT...f.sss.TTTT", "T.sfxTTTxWTxs..ss.xT", "T.s..TTxxxsss...ssfT", "T.ss...ssss.s.TTfs.T", "TT..sss.....s.xTfffT", "TW...s....ffff....fT", "TWWWxsssssssf.f.xTxT", "TTTxTss...ff..f.fTTT", "TWxWx.sssss.fsfsf.TT", "TTWTTff..ssss.fff..T", "TTTTW.f.ssss...f...T", "TTTTTTTTTddTTTTTTTTT"], "wind3": ["TTTTTTTTTTTTTTTTTTTT", "TTTT...ssaass.TTTxxT", "TTTT...ssssss...xxxT", "TWTTTf.ssssss...ff.T", "TTWWW..ssssss..fs..T", "TWWxW..s..sss.TfffWT", "TWWWsss.....sssf.WTT", "TTfss..sff.f..s..TTT", "TTss..x.sfssssss.TxT", "Tfff.WTfff....ss.WTT", "Tfsfff....sssss..TTT", "T..fsfssssss.....TTT", "TTxfff..ssss...TTTTT", "TTTTTTTTTddTTTTTTTTT"], "water1": ["#########dd#########", "#uugguuugggguUUUppp#", "#uggguuuuuugggguupp#", "#Uuggup#UUUpggugguu#", "#uugguuuuugggguuggg#", "#UUuguugggguguuuggg#", "#Uppgggguuuuggu#gug#", "#UU#uguuugugguuuup##", "#Up#UguuuuggguuUUUU#", "##pUpgggggggguuguUp#", "#UUU#uggggguuggguuU#", "#UU##UuuguggggugguU#", "##pUUppugggguuuuuUU#", "#########dd#########"], "water2": ["#########dd#########", "#pUUuugggggguUpUugg#", "#pU#ggggguuuup#pggg#", "#pUgguguugUUUUUUugg#", "#gggguugggugpppppgu#", "#ggguuuggugggup#ggu#", "#gggpU#gu#uugggggug#", "#ugppppggguuuuguugu#", "#uuuupugggggguguuuu#", "##pgguuguguuuggu#pU#", "###gggguuuggguuuUUU#", "##UuugggggguuuppppU#", "#UUUugguggggg##p####", "#########dd#########"], "water3": ["####################", "#UUUuuuggaaggup#####", "#Uuuuuugggggguu###U#", "#uguguugggggguuUUUU#", "#guggguggggggupppUU#", "#pggguugguuuguuu#Up#", "#UpUggguuupUggguuUU#", "#Uuuuguuuuggguggguu#", "#Uuuguggggggguguguu#", "#UUpgguuuuguguUpugu#", "###puugggguuuuggggg#", "#UpppUuuguggggggggg#", "#pUpUUUgggggguggu###", "#########dd#########"], "fire1": ["#########dd#########", "#xlxxxxgggggyyygggy#", "#xxlgggggyyyylygggy#", "#llgggggyyylxxlgggy#", "#gggyyygggyygyyygyy#", "#gggyygyyygggyygggy#", "#ggyxlgy#xyygggyy###", "#yxxxyygggyyyygyyxl#", "#llllyyyggggxygyxxx#", "#xlgggyggygggggylll#", "#yyygggygggggyyylll#", "#gyggygggygyyylllll#", "#l####ygggggylllllx#", "#########dd#########"], "fire2": ["#########dd#########", "#yyyx##yggggyylll#x#", "#gggxllyyyyygggy#xl#", "#ggglxlllxllggyggyl#", "#ygyyyyyyygggyyyggg#", "#yggyyyggggygyylggy#", "#xyygggyyyyygyylyyg#", "#lyyygyy##yggyyyyxx#", "#lxyggggggggyyyyl#x#", "#l#lyggyyyggylgggll#", "#l###ygggggygggggll#", "#ll#lgyyyggggygggll#", "#lllllggggggyylxlll#", "#########dd#########"], "fire3": ["####################", "#lllllyggaaggyxlxxx#", "#lllllyggggggyxxlxx#", "#lllllyggggggylgggy#", "#lllllyggggggyyggyy#", "#x#lllygyggggylggyy#", "#xl#gggyy#yygggyyyl#", "##yggyygggygyygyyyx#", "#yggyyygggggggggyyx#", "#gggyylyggygyyggyll#", "#gggyyyyyygggggyyyy#", "#yggggggggggyygygyg#", "#llggyyyggggyyyyxxx#", "#########dd#########"]};
+var MET159={"earth1": {"path": 17, "reach": 158, "dead": 0, "branches": 135, "open": 154, "wide": 81, "seed": 176031}, "earth2": {"path": 13, "reach": 159, "dead": 0, "branches": 128, "open": 155, "wide": 88, "seed": 175186}, "earth3": {"path": 9, "reach": 165, "dead": 1, "branches": 145, "open": 163, "wide": 102, "seed": 167986}, "wind1": {"path": 13, "reach": 166, "dead": 0, "branches": 141, "open": 162, "wide": 87, "seed": 174920}, "wind2": {"path": 17, "reach": 163, "dead": 0, "branches": 140, "open": 159, "wide": 86, "seed": 178544}, "wind3": {"path": 9, "reach": 164, "dead": 0, "branches": 147, "open": 162, "wide": 105, "seed": 185243}, "water1": {"path": 17, "reach": 161, "dead": 1, "branches": 139, "open": 157, "wide": 94, "seed": 187708}, "water2": {"path": 13, "reach": 158, "dead": 0, "branches": 133, "open": 154, "wide": 83, "seed": 198548}, "water3": {"path": 9, "reach": 162, "dead": 0, "branches": 142, "open": 160, "wide": 102, "seed": 197867}, "fire1": {"path": 13, "reach": 161, "dead": 1, "branches": 137, "open": 157, "wide": 86, "seed": 201439}, "fire2": {"path": 17, "reach": 156, "dead": 0, "branches": 133, "open": 152, "wide": 81, "seed": 203628}, "fire3": {"path": 9, "reach": 165, "dead": 0, "branches": 148, "open": 163, "wide": 102, "seed": 216190}};
+var IDS159={};
+["earth","wind","water","fire"].forEach(function(k){
+  IDS159[k]=["sp156_"+k+"1","sp156_"+k+"2","sp154_"+k];
+  for(var f=1;f<=3;f++){
+    var id=IDS159[k][f-1];
+    if(MAPS[id]) MAPS[id].rows=ROWS159[k+f].slice();
+    try{ SAVEPOINTS[id]=(f===3)?[{x:11,y:11}]:[]; }catch(_){}
+  }
+});
+function rescue159(){
+  try{
+    if(typeof G==="undefined"||!G) return false;
+    var all=[].concat(IDS159.earth,IDS159.wind,IDS159.water,IDS159.fire);
+    if(all.indexOf(G.map)<0) return false;
+    var m=curMap();
+    if(m&&typeof walkable==="function"&&!walkable(m,G.x,G.y)){
+      G.x=9; G.y=12; if(typeof syncPx==="function") syncPx();
+      return true;
+    }
+  }catch(_){}
+  return false;
+}
+try{
+  var _load159=loadData;
+  loadData=function(d){ var r=_load159(d); rescue159(); return r; };
+}catch(_){}
+/* natural dot-art detail inside spirit dungeons only:
+   grass tufts / path stones / bubbles / embers over the base tiles */
+try{
+  var _dt159=drawTile;
+  drawTile=function(c,x,y,px,py,map){
+    /* themed terrain repaint: stone path / coral pillar / rock / reef wall
+       (base tiles read as houses in seabed & volcano, so redraw them) */
+    try{
+      if(map&&map.zone&&String(map.zone).indexOf("sp156")===0&&(c==="g"||c==="p"||c==="x"||c==="#")){
+        var zone=String(map.zone), h0=((x*37+y*61)%10)/10;
+        ctx.save();
+        if(zone==="sp156water"){
+          if(c==="g"){ ctx.fillStyle=h0>0.5?"#35707f":"#2f6778"; ctx.fillRect(px,py,32,32);
+            ctx.fillStyle="rgba(230,215,170,.55)"; ctx.fillRect(px+4+(x*7)%18,py+9+(y*5)%14,6,3); ctx.fillRect(px+18,py+23,5,3);
+            ctx.fillStyle="rgba(190,235,255,.5)"; ctx.beginPath(); ctx.arc(px+9+(x*11)%14,py+7+(y*3)%10,1.6,0,7); ctx.fill(); }
+          else if(c==="p"){ ctx.fillStyle="#1d4e6e"; ctx.fillRect(px,py,32,32);
+            ctx.fillStyle="#8a7a5c"; ctx.fillRect(px+10,py+3,12,26); ctx.fillStyle="#c9b18a"; ctx.fillRect(px+8,py+2,16,5); ctx.fillRect(px+8,py+25,16,5);
+            ctx.strokeStyle="#e88ab0"; ctx.lineWidth=3; ctx.lineCap="round"; ctx.beginPath();
+            ctx.moveTo(px+11,py+26); ctx.lineTo(px+6,py+16); ctx.moveTo(px+21,py+26); ctx.lineTo(px+26,py+15); ctx.stroke(); }
+          else if(c==="#"){ ctx.fillStyle=h0>0.5?"#17384a":"#14303f"; ctx.fillRect(px,py,32,32);
+            ctx.fillStyle="#24506a"; ctx.fillRect(px+3,py+4,12,8); ctx.fillRect(px+17,py+16,11,9);
+            ctx.fillStyle="rgba(160,220,255,.35)"; ctx.fillRect(px+5,py+5,7,2); }
+          else { ctx.fillStyle="#1d4e6e"; ctx.fillRect(px,py,32,32); ctx.fillStyle="#5c6a72";
+            ctx.beginPath(); ctx.arc(px+13,py+21,9,0,7); ctx.arc(px+22,py+17,7,0,7); ctx.fill(); }
+        }else if(zone==="sp156fire"){
+          if(c==="g"){ ctx.fillStyle=h0>0.5?"#5a4638":"#524034"; ctx.fillRect(px,py,32,32);
+            ctx.fillStyle="rgba(0,0,0,.28)"; ctx.fillRect(px,py+15,32,2); ctx.fillRect(px+15,py,2,16); ctx.fillRect(px+7,py+16,2,16);
+            ctx.fillStyle="rgba(255,160,80,.4)"; ctx.fillRect(px+5+(x*9)%18,py+8+(y*7)%16,4,2); }
+          else if(c==="#"){ ctx.fillStyle=h0>0.5?"#2b211d":"#261c18"; ctx.fillRect(px,py,32,32);
+            ctx.fillStyle="#45332a"; ctx.fillRect(px+2,py+3,13,9); ctx.fillRect(px+17,py+15,12,10);
+            ctx.fillStyle="rgba(255,120,50,.35)"; ctx.fillRect(px+6,py+24,9,2); }
+          else { ctx.fillStyle="#3a2e2a"; ctx.fillRect(px,py,32,32); ctx.fillStyle="#6e625a";
+            ctx.beginPath(); ctx.arc(px+12,py+22,10,0,7); ctx.arc(px+22,py+18,8,0,7); ctx.fill();
+            ctx.fillStyle="#8a7d72"; ctx.beginPath(); ctx.arc(px+10,py+18,5,0,7); ctx.fill(); }
+        }else{
+          if(c==="x"){ ctx.fillStyle="#69a84f"; ctx.fillRect(px,py,32,32); ctx.fillStyle="#7d7a72";
+            ctx.beginPath(); ctx.arc(px+12,py+22,10,0,7); ctx.arc(px+22,py+18,8,0,7); ctx.fill();
+            ctx.fillStyle="#a8a49a"; ctx.beginPath(); ctx.arc(px+10,py+18,5,0,7); ctx.fill();
+            ctx.fillStyle="rgba(60,140,60,.7)"; ctx.fillRect(px+6,py+12,7,4); }
+          else { var r0=_dt159(c,x,y,px,py,map); ctx.restore(); return r0; }
+        }
+        ctx.restore(); return;
+      }
+    }catch(_){}
+    var r=_dt159(c,x,y,px,py,map);
+    try{
+      if(!map||!map.zone||String(map.zone).indexOf("sp156")!==0) return r;
+      var h=((x*73+y*149)%100)/100;
+      ctx.save();
+      if(c==="."||c==="f"){
+        ctx.fillStyle="rgba(28,84,32,.55)";
+        if(h<0.6){ ctx.fillRect(px+5+(x*7)%18,py+20,2,6); ctx.fillRect(px+9+(x*7)%18,py+17,2,9); }
+        if(h>0.75){ ctx.fillStyle="rgba(255,246,180,.8)"; ctx.fillRect(px+20,py+7,3,3); }
+      }else if(c==="s"||c==="g"){
+        ctx.fillStyle="rgba(90,70,45,.35)";
+        ctx.fillRect(px+4+(x*11)%16,py+8+(y*7)%14,5,3);
+        ctx.fillRect(px+18-(y*5)%10,py+22,4,3);
+      }else if(c==="u"){
+        ctx.fillStyle="rgba(210,240,255,.55)";
+        if(h<0.5){ ctx.beginPath(); ctx.arc(px+8+(x*13)%16,py+10+(y*9)%14,1.8,0,7); ctx.fill(); }
+      }else if(c==="y"){
+        ctx.fillStyle="rgba(255,150,70,.5)";
+        if(h<0.45) ctx.fillRect(px+6+(x*9)%18,py+12+(y*11)%12,3,2);
+      }else if(c==="T"){
+        ctx.fillStyle="rgba(20,60,24,.45)";
+        ctx.beginPath(); ctx.arc(px+10+(x%3)*5,py+9+(y%3)*4,5,0,7); ctx.fill();
+        ctx.fillStyle="rgba(150,220,120,.35)";
+        ctx.beginPath(); ctx.arc(px+20,py+8,4,0,7); ctx.fill();
+      }
+      ctx.restore();
+    }catch(_){}
+    return r;
+  };
+}catch(_){}
+window.__V159={ids:IDS159,metrics:MET159,rescue:rescue159,
+  savepoints:function(){var o={};Object.keys(IDS159).forEach(function(k){
+    o[k]=IDS159[k].map(function(id){return (SAVEPOINTS[id]||[]).length;});});return o;}};
 })();
 </script>
 </body>
