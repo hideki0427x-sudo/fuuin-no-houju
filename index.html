@@ -10800,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v157-20261220";
-  /* BUILD51="v157-20261220" BUILD52="v157-20261220" BUILD53="v157-20261220" BUILD54="v157-20261220" BUILD55="v157-20261220" BUILD56="v157-20261220" */
+  const BUILD131="v158-20261220";
+  /* BUILD51="v158-20261220" BUILD52="v158-20261220" BUILD53="v158-20261220" BUILD54="v158-20261220" BUILD55="v158-20261220" BUILD56="v158-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -26968,6 +26968,92 @@ drawBattle=function(){
 };
 window.__V157={
   names:function(){ var o={}; Object.keys(SP157).forEach(function(k){ o[k]=SKILLS[SP157[k].skill].name; }); return o; }
+};
+})();
+</script>
+
+<script>
+/* ===== V158: 精霊ダンジョン複雑化＋入口ドット絵＋ドラゴン深度 =====
+   - セーブポイントは各精霊ダンジョンのボスエリア（3枚目・最深部）だけ。
+     1枚目・2枚目のセーブポイントは撤去。
+   - 12マップすべて迷路状に再生成（行き止まり・分岐・周回路あり）。
+     入口→次フロア／最深部→精霊への到達可能性は生成時に検証済み。
+     移動中の敵出現（エンカウントゾーン）は維持。
+   - フィールド上の土・風・火の入口に、それらしいドット絵イラスト
+     （苔むした石門／風車の祠／火山の洞窟）をランドマークとして表示。
+   - 移動している（飛行中の）ドラゴンは船より上（手前・厚み）に描画。
+   セーブ形式不変。旧セーブが新マップの壁の中にいたら入口へ救済。 */
+(function(){
+"use strict";
+var ROWS158={"earth1": ["TTTTTTTTTddTTTTTTTTT", "T.T...........T...TT", "T.T.T.T.TTTTTfT.TTTT", "T...Tf..T...T.Tff.TT", "TTTTT...TTT...TfT.TT", "T...T.T...T...T.T.TT", "T...TTT.T.T.TTT.T.TT", "T.....T.T.Tf..T...TT", "TfTTT.TTT.TTT.TTT.TT", "T...Tf...fTfT.....TT", "T.T.TTTTTTTfTTTTT.TT", "T.T..f..f.........TT", "TTTTTTTT.....T.TTTTT", "TTTTTTTTTddTTTTTTTTT"], "earth2": ["TTTTTTTTTddTTTTTTTTT", "T......f..ff.fT..fTT", "TfT.T..TTTTTTfT.TTTT", "T.T.......T...T...TT", "TTTTT.TTT.T.TTT.T.TT", "T...T...TfTfT..f..TT", "T..fTTTTT..fT.TTT.TT", "T.T.f....f....T.T.TT", "T...TTTTTTTTTTT.T.TT", "T.T.T...T.f....fT..T", "T.TTT.T.TTT.T.TTT.TT", "T...f.T......f....TT", "TTTTTTTT.....TTTTTTT", "TTTTTTTTTddTTTTTTTTT"], "earth3": ["TTTTTTTTTTTTTTTTTTTT", "T.......saass...f.TT", "T.TTTTT.sssss.TTT.TT", "T.T.f.T.sssss.T.f.TT", "T.T.T.T...fT.TT.T.TT", "T.T.T.T.T...T.T...TT", "T.T.T.TTTTT.T.TTT.TT", "T.T.T.......T...T.TT", "TTT.TTTTTTTTT.T.T.TT", "T.f.T...T.....TfT.TT", "T..TT.T.TT...TTff.TT", "T.....T.....ffTf..TT", "TTTTTTTT...f.TTTTTTT", "TTTTTTTTTddTTTTTTTTT"], "wind1": ["TTTTTTTTTddTTTTTTTTT", "T.......T.........TT", "T.TTT.T.TTTTTfT.TTTT", "T...TfT.....T.T...TT", "T.TTT.TTTTT.TTTTT.TT", "T.....T...Tf...f..TT", "TTT.TTT...TTTTTTT.TT", "Tf..T...T.....T.T.TT", "TfT.T.TTTf.TT.T.T.TT", "T.T...T.T...T.T...TT", "T.TT..T...T.T.T.TTTT", "T.........f..fT...TT", "TTTTTTTT.....TTTTTTT", "TTTTTTTTTddTTTTTTTTT"], "wind2": ["TTTTTTTTTddTTTTTTTTT", "T.f...T...........TT", "TT..TTT.TTTTTTT.TfTT", "Tf..T...T.....T.T.TT", "Tf..T.TTT...T.TTT.TT", "T.....T..f..Tf..T.TT", "T.TTTTT.TTT.T...T.TT", "T.T.T...Tf....T...TT", "Tff.T.TTT..TTTTTT.TT", "T.T.T.T.........T.TT", "T.T.T.TTTTT.TTT.T.TT", "T...T..ff.....T...TT", "TTTTTTTT...f.TTTTTTT", "TTTTTTTTTddTTTTTTTTT"], "wind3": ["TTTTTTTTTTTTTTTTTTTT", "T.......saass.f...TT", "T.TTTTTTsssssT..T.TT", "T.T...f.sssss...T.TT", "TfTTTTTT...f.TT.T.TT", "Tf..f...T...Tf.fT.TT", "T.TTTTT.TTTTT.TTTfTT", "T.T.....T.........TT", "T.T.T.T.TTTTTTT.TTTT", "T.T.T.T....f..T.T.TT", "T.T.TTT.TTT.T.T.T.TT", "T.T...........T...TT", "TTT.TTTT.....TTTTTTT", "TTTTTTTTTddTTTTTTTTT"], "water1": ["#########dd#########", "#uuuuu#uuuuugg#uuu##", "##guuu####Uuug###u##", "#uuuUuuguuuu#ugguu##", "#g###u#U######U##u##", "#uUuuu#uuuuuuuuu#uU#", "#u####Uu#####g#g####", "#uuuuuuuug#uuu#uuu##", "#u#u#######u#gU##u##", "#uuu#uuu#uug#u#uuu##", "###u#u#u#uUU#uUuuu##", "#uuuuu#uuuuuuuuu#g##", "#U######uuuuu#######", "#########dd#########"], "water2": ["#########dd#########", "#uuu#uuguuug#uuuuu##", "#uuu#u###u#U#u#u####", "#u#u#u#u#uuu#u#uuu##", "#u#UUuUu###u#u###uU#", "#uuu#uuu#uUuuu#ggu##", "#uUu##UuUu#####u#u##", "#u#uuuuuuuuugu#uuu##", "#u####U########u#gu#", "#uuuuu#u#uuuuu#uuuU#", "##U#uuuu#uU##uuuUuU#", "#uuuuuuuuuuuuuuu#u##", "####U###uuuuuU###U##", "#########dd#########"], "water3": ["####################", "#uuu#uuugaagguuugu##", "###uuu#uggggg#Ug####", "#uguuuuuggggguUuuu##", "#gUuUuu#u#uuu####u##", "#uUu#uuuguuu#uuguu##", "#uUu#uU#U###Uu#U#u##", "#u#u#u#uguuu#uuu#u##", "#u#uUu#u###u#u#u####", "#uuuuuUu#uuu#u#uuuU#", "#g#u###u##Uu#####g##", "#uuuuu#uuuuuguuugu##", "#UU####Uuuuuu###U###", "#########dd#########"], "fire1": ["#########dd#########", "#yyyyy#yyyyy#yyyyy##", "#y##l##yyy###y###y##", "#ygyyyyyly#yyy#yyy##", "#y####ll#yly###yy###", "#yyyyy#gyy#yly#yyy##", "#####y#yyy#y#y###yl#", "#yyyyy#yyyyyyygy#y##", "#yg##y###########y##", "#gyg#g#gyyyyyylyyy##", "##ly#y#yl#l##yly#yy#", "#yyyyg#yyyyyyyyy#yl#", "#l#####lyyyyy#######", "#########dd#########"], "fire2": ["#########dd#########", "#gyyyyyyyyyyyyyyyy##", "##l#yy#####l####yy##", "#yyyyy#yyylyyyyyyy##", "#y###y#yyylllg######", "#ylyyyly#yyy#y#yyy##", "#y###l#y#l#y###y#y##", "#y#yyy#yyy#yyyyy#y##", "#y#ygyyy#####y###g##", "#y#g#y#y#yyy#ylgyy##", "#y#y#y#yyy#g###g#y##", "#yyylyyyyyyyyyyylg##", "#l######yyyyy####l##", "#########dd#########"], "fire3": ["####################", "#y#yyygygaaggyyygy##", "#y#y##lyggggg####y##", "#y#g#g#ygggggyyy#yl#", "#y#yyy##g#yyyy###g##", "#y#gyy#yyyyy#y#yyy##", "#y#glyyy##l####y#l##", "#yyyyyyy#yyyyy#yyg##", "#y#yl###ly###y#y#yl#", "#yyg#ylyyy#yyy#y#y##", "#y###ylyl##y#y###yl#", "#ygyyy#yyyyyyyyyyy##", "###yll#lyyyyy##y#l##", "#########dd#########"]};
+var MET158={"earth1": {"path": 31, "reach": 124, "dead": 8, "branches": 36, "open": 120, "seed": 164439}, "earth2": {"path": 35, "reach": 126, "dead": 7, "branches": 37, "open": 122, "seed": 207397}, "earth3": {"path": 35, "reach": 129, "dead": 6, "branches": 50, "open": 127, "seed": 162554}, "wind1": {"path": 47, "reach": 125, "dead": 6, "branches": 37, "open": 121, "seed": 237154}, "wind2": {"path": 31, "reach": 127, "dead": 6, "branches": 46, "open": 123, "seed": 238857}, "wind3": {"path": 31, "reach": 129, "dead": 6, "branches": 42, "open": 127, "seed": 232383}, "water1": {"path": 37, "reach": 124, "dead": 8, "branches": 38, "open": 120, "seed": 252260}, "water2": {"path": 35, "reach": 125, "dead": 10, "branches": 39, "open": 121, "seed": 252076}, "water3": {"path": 37, "reach": 130, "dead": 7, "branches": 48, "open": 128, "seed": 234391}, "fire1": {"path": 41, "reach": 124, "dead": 7, "branches": 37, "open": 120, "seed": 234510}, "fire2": {"path": 33, "reach": 124, "dead": 7, "branches": 37, "open": 120, "seed": 198362}, "fire3": {"path": 33, "reach": 131, "dead": 8, "branches": 51, "open": 129, "seed": 262558}};
+var IDS158={};
+["earth","wind","water","fire"].forEach(function(k){
+  IDS158[k]=["sp156_"+k+"1","sp156_"+k+"2","sp154_"+k];
+  for(var f=1;f<=3;f++){
+    var id=IDS158[k][f-1];
+    if(MAPS[id]) MAPS[id].rows=ROWS158[k+f].slice();
+    try{ SAVEPOINTS[id]=(f===3)?[{x:11,y:11}]:[]; }catch(_){}
+  }
+});
+/* old-save rescue: standing inside a new maze wall -> dungeon entrance */
+function rescue158(){
+  try{
+    if(typeof G==="undefined"||!G) return false;
+    var all=[].concat(IDS158.earth,IDS158.wind,IDS158.water,IDS158.fire);
+    if(all.indexOf(G.map)<0) return false;
+    var m=curMap();
+    if(m&&typeof walkable==="function"&&!walkable(m,G.x,G.y)){
+      G.x=9; G.y=12; if(typeof syncPx==="function") syncPx();
+      return true;
+    }
+  }catch(_){}
+  return false;
+}
+try{
+  var _load158=loadData;
+  loadData=function(d){ var r=_load158(d); rescue158(); return r; };
+}catch(_){}
+/* field entrance dot illustrations via the landmark system
+   (drawLandmarks + V88 Y-sort depth apply unchanged) */
+try{
+  var ART158={"sp158earth": {"pal": {"G": "#2e6b34", "g": "#3f8a44", "L": "#79c25e", "B": "#5a3a22", "b": "#3d2817", "S": "#8d8a7d", "s": "#b5b09c", "K": "#10151c", "O": "#7ee787", "l": "#eaffea", "M": "#4d9b4d", "F": "#ffd166"}, "rows": ["....................g...................", "..............gggLggggggggg.............", "........G.L.gggLLLLLgggggLggg..G........", "....GGGGLLLLLggggLgggggLLLLLggGGGGGG....", "...LGGGGGGLggggggggggggggLggggGGGGGGG...", ".LLLLLGGGGgggggggggggggggggggggGGGGLGG..", ".GGLGGGGGGGgggggggggLgggggggggGGGLLLLLG.", ".GGGGGGGGGGgggggggLLLLLgggggggGGGGGLGGG.", "GGGGGgGGGGGGggggggggLggggggggGGGGGgGGGGG", ".GgggggLgGGGGGgggggggggggggGGGGgLgggggG.", "gggggLLLLLgGGGGG....g...GGGGGgLLLLLggggg", "ggggggBBBBgGssssssMMssssssssGgBBBBgggggg", "ggggggBBBBggSMMSSSSSSSSSSMMSggBBBBgggggg", "ggggggbBBbgGSSSSSKKKKKKSSSSSGgbBBbgggggg", "ggggggBBBBg.SSSSKKKKKKKKSSSS.gBBBBgggggg", "..ggggBBBB..SSSSKKKKKKKKSSSS..BBBBgggg..", ".....gbBBb..sSSsKKKlOKKKsSSs..bBBbg.....", "......BBBB..SSSSKKlllOKKSSSS..BBBB......", "......BBBB..SSSSKKOlOOKKSSSS..BBBB......", "......BBBb..SSSSKKOOOOKKSSSS..bBBBB.....", ".....BBBBB..sSMMKKKOOKKKsSSs..BBBBBB....", "....BBBBBB..SSSSKKKKKKKKSSSS..BBBBBBB...", "...BBBbBBb..SSSSKKKKKKKKSSSS..bBBb.BBB..", "..BBB.BBBB..SSSSKKKKKKKKSSMM..BBBB..BBB.", "..BB..BBBB..sSSsKKKKKKKKsSSs..BBBB...BB.", "......bBBb..SSSSKKKKKKKKSSSS..bBBb......", "......BBBB.FSSSSKKKKKKKKSSSSF.BBBB......", "......BBBB.GSSSSKKKKKKKKSSSSG.BBBB......", "......bBBb..MMSsKKKKKKKKsSSs..bBBb......", "....F.BBBB..SSSSKKKKKKKKSSSMM.BBBB.F....", "....G.BBBBF.SSSSKKKKKKKKSSSS.FBBBB.G....", "...BBBBBBBssssssssssssssssssssBBBBBBB..."]}, "sp158wind": {"pal": {"W": "#f4fbff", "T": "#2bb3a3", "Y": "#ffd166", "S": "#e8e0cc", "s": "#b8ab8d", "R": "#3d7ea6", "r": "#6ec6ff", "K": "#10202c", "O": "#8ef0d2", "l": "#ffffff", "F": "#ffd6e8", "G": "#58a65c"}, "rows": ["........................................", "........WW.....................WW.......", "........WTWW.................WTWW.......", ".........WTTW...............TTWW........", "...........WTTW...........TTWW..........", "............WWTWW.......WTWWW...........", "..............WTTW.....TTWW.............", "................WTTTTTTWW...............", ".................WTYYTWW................", "..................TYYT..................", ".................TTTTTTW................", "...............rrrrrrrrrr...............", "..............RRRRRRRRRRRRW.............", "............TTRRRRRRRRRRRRTTW...........", "..........TTWWRRRRRlRRRRRRWWTT..........", ".........TWWW...sSlllOSs....WWTW........", "........WWWW...sSSOlOOSSs....WWWW.......", "........WW.....sSSOOOOSSs......WW.......", "........W......sSSSSSSSSs...............", "......WW.......TSKKKKKKST...........W...", ".....WT.......sTKKKKKKKKTs........WW....", "..............sTKKKKKKKKTs.......WT.....", "...........W..sTKKKKKKKKTs..............", ".........WW..sSTKKKKKKKKTSs.............", "........WT...sSTKKKKKKKKTSs......W......", ".......W.....sSTKKKKKKKKTSs....WW.......", ".....WW......sSTKKKKKKKKTSs...WT......W.", "....WT......sSSTKKKKKKKKTSSs........WW..", "............sSSTKKKKKKKKTSSs.......WT...", "............FSSTKKKKKKKKTSSF............", "...........sGSSTKKKKKKKKTSSGs...........", "..........FssssssssssssssssssF.........."]}, "sp158fire": {"pal": {"B": "#3a2e2a", "b": "#211a17", "K": "#120d0c", "L": "#e85d17", "Y": "#ffb347", "R": "#5a463c", "O": "#ff7b24", "W": "#fff3b0", "E": "#ffcf70"}, "rows": ["........................................", "........................................", "..............................E.........", "...........E....KKKKKKKK.....E..........", "..........E....KKLLLLLLKK...............", "................KKKKKKKK................", "................bBYLBYLb................", "...............bBBYLBLYLb...............", "..............bBBYLYLBYLBb........E.....", ".......E......bRYLLYLBLYLR.......E......", "......E......RRRRRBYLBBRRRRR............", ".............bBRYLBYLBBLYRb.............", "............bBBYYLYLLBBBYLBb............", "...........bBBYYLLYLBBBBYLLBb...........", "...........bBBYYLBYLBBBBLYLBb...........", "..........bBBBYLLBYLBBBBBYLLBb..........", ".........bBBBYYLBBLLBBBBBLYLBBb.....E...", ".....E...bBBBYLLKKKKKKKKBBYLLBb....E....", "....E...bBBBYLLLLLLLLLLLLBLYLBBb........", "........bBBBRLBLKKKKKKKKLBBLYLBb........", ".......bBBRRRRRLKKKKKKKKLBBBRLBBb.......", "......bBBBBYRBBLKKKKKKKKLBRRRRRBBb......", "......bBBBYLLBBLKKOOOOKKLBBBRYLBBb......", ".....bBBBBYLBBBLKOOOOOOKLBBBBLYLBBb.....", "....bBBBBYLLBBBLKOOYYOOKLBBBBBYLBBBb....", "....bBBBBLLBBBBLKOYYYYOKLBBBBBLYLBBb....", "...bBBBBBRBBBBBLKOYWWYOKLBBBBBBLLBBBb...", "...bBBBRRRRRBBBLKOYWWYOKLBBBBBBRBBBBb...", "..bBBBBBBRBBBBBLKKOWWOKKLBBBBRRRRRBBBb..", ".bBBBBBBBBBBBBBLKKKKKKKKLBBBBBBRBBBBBBb.", ".bBBBBBBBBBBBBBLKKKKKKKKLBBBBBBBBBBBBBb.", "bBBBBbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBBb"]}};
+  Object.keys(ART158).forEach(function(kind){
+    LANDMARKS[kind]=ART158[kind];
+    try{ _lmCache[kind]=pixCanvas(ART158[kind].rows,ART158[kind].pal,3); }catch(_){}
+  });
+  LM_KIND["sp156_earth1"]="sp158earth";
+  LM_KIND["sp156_wind1"]="sp158wind";
+  LM_KIND["sp156_fire1"]="sp158fire";
+}catch(_){}
+/* flying dragon in front of the ship (上・厚み):
+   the parked-boat overlay is painted after the base render, so redraw the
+   moving dragon last, exactly as the base render draws it. */
+var _render158=render;
+render=function(){
+  var r=_render158();
+  try{
+    if(typeof G!=="undefined"&&G&&G.flying&&G.map==="field"&&
+       typeof mode!=="undefined"&&mode!=="battle"){
+      var sx=px-camX, sy=py-camY-26+Math.sin(Date.now()/300)*3;
+      drawDragonTo(ctx,sx-10,sy+10,2.3,(Date.now()/150|0)%4,1,G.dir);
+    }
+  }catch(_){}
+  return r;
+};
+window.__V158={
+  ids:IDS158, metrics:MET158, rescue:rescue158,
+  savepoints:function(){
+    var o={};
+    Object.keys(IDS158).forEach(function(k){
+      o[k]=IDS158[k].map(function(id){ return (SAVEPOINTS[id]||[]).length; });
+    });
+    return o;
+  },
+  entrances:function(){
+    return {earth:LM_KIND["sp156_earth1"],wind:LM_KIND["sp156_wind1"],
+            fire:LM_KIND["sp156_fire1"]};
+  }
 };
 })();
 </script>
