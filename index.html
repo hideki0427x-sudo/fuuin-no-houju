@@ -10800,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v163-20261220";
-  /* BUILD51="v163-20261220" BUILD52="v163-20261220" BUILD53="v163-20261220" BUILD54="v163-20261220" BUILD55="v163-20261220" BUILD56="v163-20261220" */
+  const BUILD131="v164-20261220";
+  /* BUILD51="v164-20261220" BUILD52="v164-20261220" BUILD53="v164-20261220" BUILD54="v164-20261220" BUILD55="v164-20261220" BUILD56="v164-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -27500,6 +27500,85 @@ window.__V161={
   clear:function(){ active161=null; },
   replacements:function(){ return replacements161; },
   seen:function(){ var o={}; for(var id in seen161) o[id]=Object.keys(seen161[id]).map(Number).sort(); return o; }
+};
+})();
+</script>
+
+<script>
+/* ===== V164: 精霊ダンジョン入場条件 =====
+   全4精霊: ノアがパーティにいること。
+   土・風: 船大破後、ノアとソラが仲間になる時点（東編）で解禁され、
+   その後（合流後・クリア後）もノア同行なら入れる。それ以前は不可。
+   水・火: ノア同行のみ（時期制限なし）。
+   拒否時は結界・気配の描写だけを示し、条件や時期は明かさない。
+   内部の階層移動・出口・敗北再挑戦・内部セーブは対象外。
+   セーブ形式不変（新規フラグなし）。 */
+(function(){
+"use strict";
+var MSG164={
+  earth:"木々が根を絡ませ、道を塞いでいる。奥から大地の気配はするが、今は通してくれないようだ。",
+  wind:"強い風が吹き戻し、先へ進めない。奥から笑い声のような風の音がするが、今は通してくれないようだ。",
+  water:"渦の流れに押し戻された。海底から歌のような響きがするが、今は潜らせてくれないようだ。",
+  fire:"熱気が壁のように立ちはだかり、先へ進めない。奥から炎の気配はするが、今は通してくれないようだ。"
+};
+function party164(){ return (typeof G!=="undefined"&&G&&G.party)||[]; }
+function hasNoa164(){ return party164().indexOf("pino")>=0; }
+/* 土・風の解禁: 東編でソラがノアと仲間になった時点以降ずっと有効 */
+function earthWindUnlocked164(){
+  try{
+    if(typeof G==="undefined"||!G||!G.flags) return false;
+    var arc=G.flags.arc63||"";
+    if(arc==="done") return true;                 /* 合流後〜クリア後 */
+    if(arc==="east") return party164().indexOf("gear")>=0; /* ノア+ソラ期 */
+    if(arc==="west"||arc==="south") return false; /* 大破後でも東編前 */
+    /* arc63のない旧セーブ: 東編相当（stage10以降）まで進んでいれば解禁済み。
+       V80の東編復旧状態（ノア+ソラのみ・西/南完了）も解禁済みとして扱う。 */
+    if(G.flags.cleared||G.stage>=10) return true;
+    var p=party164();
+    if(p.indexOf("pino")>=0&&p.indexOf("gear")>=0&&
+       p.indexOf("jin")<0&&p.indexOf("sera")<0&&p.indexOf("orban")<0&&
+       G.stage>=9&&G.flags.westDone&&(G.flags.southDone||G.flags.bossDone_s1)) return true;
+    return false;
+  }catch(_){ return false; }
+}
+function canEnter164(k){
+  if(!hasNoa164()) return false;
+  if(k==="earth"||k==="wind") return earthWindUnlocked164();
+  return true; /* water / fire: ノア同行のみ */
+}
+var busy164=false;
+async function refuse164(k){
+  if(busy164) return;
+  busy164=true;
+  var prevMode=(typeof mode!=="undefined")?mode:"field";
+  try{
+    mode="event";
+    try{ AU.se("cancel"); }catch(_){}
+    await say([["",MSG164[k]]]);
+  }catch(_){}
+  try{ mode="field"; render(); }catch(_){}
+  busy164=false;
+}
+var _tt164=travelTo;
+travelTo=function(mid,tx,ty){
+  try{
+    var m=String(mid||"").match(/^sp156_(earth|wind|water|fire)1$/)||
+          String(mid||"").match(/^sp154_(earth|wind|water|fire)$/);
+    var from=(typeof G!=="undefined"&&G)?G.map:null;
+    /* フィールドからの入場だけを判定する。内部移動・出口・内部セーブは不変 */
+    if(m&&from==="field"&&!canEnter164(m[1])){
+      refuse164(m[1]);
+      return Promise.resolve(false);
+    }
+  }catch(_){}
+  return _tt164(mid,tx,ty);
+};
+window.__V164={
+  canEnter:canEnter164,
+  earthWindUnlocked:earthWindUnlocked164,
+  hasNoa:hasNoa164,
+  messages:MSG164,
+  entrances:{earth:[75,27],wind:[68,56],water:[52,44],fire:[104,67]}
 };
 })();
 </script>
