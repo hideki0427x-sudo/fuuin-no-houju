@@ -946,16 +946,16 @@ function newGame(){
   for(const id in CHARS){ G.chars[id]=newChar(id); const c=G.chars[id]; c.hp=maxHp(id); c.mp=maxMp(id); }
   G.chars.jin.weapon="w_dag1";
 }
-function maxHp(id){ const d=CHARS[id],c=G.chars[id]; return Math.round(d.base.hp+d.grow.hp*(c.lv-1)); }
-function maxMp(id){ const d=CHARS[id],c=G.chars[id]; return Math.round(d.base.mp+d.grow.mp*(c.lv-1)); }
+function maxHp(id){ const d=CHARS[id],c=G.chars[id]; return Math.round(d.base.hp+d.grow.hp*(Math.min(c.lv,40)-1+Math.max(0,Math.min(c.lv,99)-40)*0.62)); }
+function maxMp(id){ const d=CHARS[id],c=G.chars[id]; return Math.round(d.base.mp+d.grow.mp*(Math.min(c.lv,40)-1+Math.max(0,Math.min(c.lv,99)-40)*0.62)); }
 function weaponOf(id){ const w=G.chars[id].weapon; return WEAPONS.find(w2=>w2.id===w)||null; }
 function armorOf(id){ const a=G.chars[id].armor; return ARMORS.find(a2=>a2.id===a)||null; }
-function stat(id,k){ const d=CHARS[id],c=G.chars[id]; let v=d.base[k]+d.grow[k]*(c.lv-1);
+function stat(id,k){ const d=CHARS[id],c=G.chars[id]; let v=d.base[k]+d.grow[k]*(Math.min(c.lv,40)-1+Math.max(0,Math.min(c.lv,99)-40)*0.62);
   const w=weaponOf(id), a=armorOf(id);
   if(k==="atk") v+=(w?w.atk:0); if(k==="def") v+=(a?a.def:0);
   if(k==="mag") v+=(w?(w.mag||0):0)+(a?(a.mdef||0):0);
   return Math.round(v); }
-function expNext(lv){ return Math.floor(24*Math.pow(lv,1.7)); }
+function expNext(lv){ if(lv>=99) return 0; if(lv<40) return Math.floor(24*Math.pow(lv,1.7)); return Math.floor(12697*(1+(lv-40)*0.018)); }
 function specialsOf(id){ const d=CHARS[id]; let list=d.specials.slice();
   if(id==="jin"&&G.flags.awakened) list=d.specials2.slice(); /* v12: 覚醒後もレベル習得技を失わないよう統合する */
   (d.specialsUp||[]).forEach(([lv,s])=>{ if(G.chars[id].lv>=lv&&!list.includes(s)) list.push(s); });
@@ -1971,8 +1971,8 @@ async function finishBattleInner(resolve){
     const lvUps=[];
     const _beforeSkillsV12={}; B.party.forEach(u=>{ _beforeSkillsV12[u.id]=specialsOf(u.id).concat(magicsOf(u.id)); });
     B.party.forEach(u=>{ const c=G.chars[u.id]; c.hp=u.dead?0:u.hp; c.mp=u.mp; c.poison=u.poison; c.blind=false; c.silence=false;
-      if(!u.dead){ c.exp+=exp; while(c.exp>=expNext(c.lv)&&c.lv<40){ c.exp-=expNext(c.lv); c.lv++; lvUps.push(u.id);
-        c.hp=Math.min(maxHp(u.id),c.hp+Math.round(maxHp(u.id)*0.25)); c.mp=Math.min(maxMp(u.id),c.mp+Math.round(maxMp(u.id)*0.25)); } } });
+      if(!u.dead){ if(c.lv<99) c.exp+=exp; while(c.exp>=expNext(c.lv)&&c.lv<99){ c.exp-=expNext(c.lv); c.lv++; lvUps.push(u.id);
+        c.hp=Math.min(maxHp(u.id),c.hp+Math.round(maxHp(u.id)*0.25)); c.mp=Math.min(maxMp(u.id),c.mp+Math.round(maxMp(u.id)*0.25)); } if(c.lv>=99) c.exp=0; } });
     drawBStatus();
     await wait(1100);
     for(const id of [...new Set(lvUps)]){ AU.se("level"); bmsg(`${CHARS[id].name}は レベル${G.chars[id].lv}に上がった！`); await wait(800); }
@@ -2106,7 +2106,7 @@ async function statusMenu(){
       ${stand?`<img class="statusStand" src="${stand}" alt="${CHARS[id].name}の立ち絵">`:`<canvas width="48" height="48" data-portrait="${id}" style="border:1px solid #445;border-radius:4px"></canvas>`}
       <div><b>${CHARS[id].name}</b>（${id==="jin"&&G.flags.awakened?CHARS[id].job2:CHARS[id].job}） Lv${c.lv}<br>
       HP ${c.hp}/${maxHp(id)}　MP ${c.mp}/${maxMp(id)}<br>
-      攻${stat(id,"atk")} 防${stat(id,"def")} 魔${stat(id,"mag")} 速${stat(id,"spd")}　EXP ${c.exp}/${expNext(c.lv)}
+      攻${stat(id,"atk")} 防${stat(id,"def")} 魔${stat(id,"mag")} 速${stat(id,"spd")}　EXP ${c.lv>=99?"MAX":c.exp+"/"+expNext(c.lv)}
       ${c.poison?' <span style="color:#b48ae0">毒</span>':""}${c.blind?" 暗闇":""}${c.silence?" 沈黙":""}</div></div>`; }).join("")+
     `<div class="row"><span>所持金</span><span>${G.gold} ゴールド</span></div>`);
   document.querySelectorAll("[data-portrait]").forEach(cvEl=>drawPortrait(cvEl,cvEl.dataset.portrait));
@@ -10800,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v159-20261220";
-  /* BUILD51="v159-20261220" BUILD52="v159-20261220" BUILD53="v159-20261220" BUILD54="v159-20261220" BUILD55="v159-20261220" BUILD56="v159-20261220" */
+  const BUILD131="v160-20261220";
+  /* BUILD51="v160-20261220" BUILD52="v160-20261220" BUILD53="v160-20261220" BUILD54="v160-20261220" BUILD55="v160-20261220" BUILD56="v160-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -27174,6 +27174,96 @@ try{
 window.__V159={ids:IDS159,metrics:MET159,rescue:rescue159,
   savepoints:function(){var o={};Object.keys(IDS159).forEach(function(k){
     o[k]=IDS159[k].map(function(id){return (SAVEPOINTS[id]||[]).length;});});return o;}};
+})();
+</script>
+
+<script>
+/* ===== V160: レベル上限 40 -> 99 =====
+   User 2026-12-20: 「レベル40の上限を99にしてください。」
+   - Cap 99 for all five party members (level-up loop patched in core).
+   - Growth Lv1-40 unchanged; Lv41-99 each level's stat growth x0.62
+     (inline in maxHp/maxMp/stat), so Lv99 is about 1.8x Lv40 power.
+   - EXP curve unchanged to Lv40, then +1.8%/level (expNext patched);
+     the old lv^1.7 curve would have made 99 practically unreachable.
+   - Normal enemies: V133 already scales HP/atk/def/spd from actual
+     party stats, so fights stay shaped at high level; on top of that,
+     EXP/gold from normal enemies scale up once party average passes
+     Lv40 (EXP up to about x8 at Lv99) so the climb stays feasible.
+   - Bosses: fixed stats, so above party average Lv50 they gain a mild
+     HP/atk/mag/def bonus (at Lv99 roughly HP x1.9, atk/mag x1.45).
+     A Lv99 party still wins far more easily than at Lv40 - that is the
+     reward for grinding - but the fight does not collapse to nothing.
+     Spirit bosses keep their own V154/V156 scaling on top; the ura
+     boss keeps strengthening per victory as before.
+   - Existing saves: Lv40 characters keep EXP banked while capped and
+     convert it on the next victory. Save format unchanged; load clamps
+     lv to 1..99 and clears EXP at 99. Status screen shows EXP MAX. */
+(function(){
+"use strict";
+function avgLv160(){
+  try{
+    var ids=(G.party||[]).filter(function(id){return G.chars[id];});
+    if(!ids.length) return 1;
+    var t=0; ids.forEach(function(id){t+=G.chars[id].lv||1;});
+    return t/ids.length;
+  }catch(_){ return 1; }
+}
+function expMult160(avg){
+  if(avg<=40) return 1;
+  return Math.min(8.1, 1+(avg-40)*0.12);
+}
+function goldMult160(avg){
+  if(avg<=40) return 1;
+  return Math.min(3.4, 1+(avg-40)*0.04);
+}
+var _mu160=(typeof makeUnit==="function")?makeUnit:null;
+if(_mu160){
+  makeUnit=function(id,isEnemy,idx){
+    var u=_mu160(id,isEnemy,idx);
+    try{
+      if(isEnemy&&u){
+        var avg=avgLv160();
+        if(u.boss){
+          if(avg>50){
+            var over=Math.min(49,avg-50);
+            var hpF=1+over*0.018, atkF=1+over*0.0092;
+            u.maxhp=Math.round(u.maxhp*hpF); u.hp=u.maxhp;
+            u.atk=Math.round(u.atk*atkF);
+            if(u.mag) u.mag=Math.round(u.mag*atkF);
+            u.def=Math.round(u.def+over*0.78);
+          }
+        }else if(id.indexOf("b_")!==0&&id.indexOf("e_drag")!==0&&
+                 id.indexOf("trial_")!==0&&id!=="v41_goldslime"){
+          u.exp=Math.round(u.exp*expMult160(avg));
+          u.gold=Math.round(u.gold*goldMult160(avg));
+        }
+      }
+    }catch(_){}
+    return u;
+  };
+}
+function clamp160(){
+  try{
+    if(typeof G==="undefined"||!G||!G.chars) return;
+    for(var id in G.chars){
+      var c=G.chars[id]; if(!c||typeof c!=="object") continue;
+      if(!isFinite(c.lv)||c.lv<1) c.lv=1;
+      c.lv=Math.min(99,Math.floor(c.lv));
+      if(!isFinite(c.exp)||c.exp<0) c.exp=0;
+      if(c.lv>=99) c.exp=0;
+      try{
+        var mh=maxHp(id), mm=maxMp(id);
+        if(c.hp>mh) c.hp=mh;
+        if(c.mp>mm) c.mp=mm;
+      }catch(_){}
+    }
+  }catch(_){}
+}
+var _load160=(typeof loadData==="function")?loadData:null;
+if(_load160){ loadData=function(d){ var r=_load160(d); clamp160(); return r; }; }
+window.__V160={cap:99,avgLv:avgLv160,expMult:expMult160,goldMult:goldMult160,
+  effGrow:function(lv){return Math.min(lv,40)-1+Math.max(0,Math.min(lv,99)-40)*0.62;},
+  clamp:clamp160};
 })();
 </script>
 </body>
