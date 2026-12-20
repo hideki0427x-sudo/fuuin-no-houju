@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v148-20261220";
-  /* BUILD51="v148-20261220" BUILD52="v148-20261220" BUILD53="v148-20261220" BUILD54="v148-20261220" BUILD55="v148-20261220" BUILD56="v148-20261220" */
+  const BUILD131="v149-20261220";
+  /* BUILD51="v149-20261220" BUILD52="v149-20261220" BUILD53="v149-20261220" BUILD54="v149-20261220" BUILD55="v149-20261220" BUILD56="v149-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -25567,6 +25567,177 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     breaths:function(){ return breaths148; },
     lastBreath:function(){ return lastBreath148.slice(); },
     order:function(){ return order148.slice(); },
+    positions:function(){
+      if(typeof B==="undefined"||!B||!B.enemies) return [];
+      return B.enemies.map(function(e){
+        return {id:e.id,x:e.x,y:e.y,dead:!!e.dead,sum:!!e._sum144};
+      });
+    }
+  };
+})();
+</script>
+
+<script>
+/* ===== V149: summoned dragons stay large =====
+   User: 「ドラゴンも小さくしないで」
+   V148 restored the boss to solo size but left each realistic
+   summoned dragon at 118x85, which still reads small beside the
+   130x196 boss. V149 enlarges both dragons to 168x121 (about
+   42% larger in each dimension) without shrinking the boss.
+   The formation overlaps as one group; draw order remains
+   boss -> upper dragon -> lower dragon, so the lower dragon is
+   in front (厚み). Charge exit/return and lunge offsets from
+   V148 are preserved. HP bars, shadows and unit anchors follow
+   the enlarged boxes. Summon rules, attacks, stats, rewards and
+   save format are unchanged. */
+(function(){
+  "use strict";
+  var SRC149=[
+    {x:176,y:60,w:118,h:85},
+    {x:138,y:136,w:118,h:85}
+  ];
+  var BOX149=[
+    {x:154,y:44,w:168,h:121},
+    {x:112,y:110,w:168,h:121}
+  ];
+  var order149=[];
+
+  function boss149(){
+    if(typeof B==="undefined"||!B||!B.enemies) return null;
+    for(var i=0;i<B.enemies.length;i++){
+      var e=B.enemies[i];
+      if(e&&(e.id==="b_ark2"||e.id==="b_abyss")) return e;
+    }
+    return null;
+  }
+  function dragons149(){
+    if(typeof B==="undefined"||!B||!B.enemies) return [];
+    return B.enemies.filter(function(e){
+      return e&&(e._sum144||e.id==="e_sum144f"||e.id==="e_sum144u");
+    });
+  }
+  function active149(){
+    return !!(boss149()&&dragons149().some(function(d){
+      return !d.dead&&d.hp>0;
+    }));
+  }
+  function layout149(){
+    if(!active149()) return false;
+    var ds=dragons149();
+    var alive=ds.filter(function(d){return !d.dead&&d.hp>0;});
+    var dead=ds.filter(function(d){return d.dead||d.hp<=0;});
+    alive.forEach(function(d,i){
+      var b=BOX149[Math.min(i,1)]; d.x=b.x; d.y=b.y;
+    });
+    dead.forEach(function(d,i){
+      var b=BOX149[Math.min(i,1)]; d.x=b.x; d.y=b.y;
+    });
+    return true;
+  }
+
+  if(typeof drawBattle==="function"){
+    var _db149=drawBattle;
+    drawBattle=function(){
+      if(!active149()) return _db149();
+      var dragCv=null,dragCvF=null;
+      try{ dragCv=enemyCanvas("sumdrag145",null); }catch(_){}
+      try{ dragCvF=enemyCanvas("sumdrag145","#ffffff"); }catch(_){}
+      if(typeof ctx==="undefined"||!ctx) return _db149();
+
+      order149=[];
+      var _di149=ctx.drawImage;
+      var _fr149=ctx.fillRect;
+      var _el149=ctx.ellipse;
+
+      /* V148 paints the dragons at 118x85. Recognise those exact
+         draws by canvas identity and remap to the enlarged boxes,
+         preserving any animation offset from the V148 position. */
+      ctx.drawImage=function(img,dx,dy,dw,dh){
+        if(arguments.length===5&&(img===dragCv||img===dragCvF)&&
+           dw===SRC149[0].w&&dh===SRC149[0].h){
+          var idx=-1;
+          for(var i=0;i<SRC149.length;i++){
+            var s=SRC149[i];
+            /* home, lunge and charge offsets all stay nearer to
+               their own slot than to the other slot */
+            if(Math.abs(dx-s.x)+Math.abs(dy-s.y)<=
+               Math.abs(dx-SRC149[1-i].x)+Math.abs(dy-SRC149[1-i].y)){
+              idx=i; break;
+            }
+          }
+          if(idx>=0){
+            var b=BOX149[idx], src=SRC149[idx];
+            order149.push(idx===0?"upper":"lower");
+            return _di149.call(ctx,img,
+              b.x+(dx-src.x),b.y+(dy-src.y),b.w,b.h);
+          }
+        }
+        return _di149.apply(ctx,arguments);
+      };
+
+      /* HP bars painted by V148 under the 118x85 boxes:
+         upper (180,148,w<=110), lower (142,224,w<=110).
+         Move them to the enlarged boxes, keeping the lower bar
+         just above the status window. */
+      ctx.fillRect=function(x,y,w,h){
+        if(h===5){
+          var bars=[
+            {sx:180,sy:148,box:BOX149[0],by:BOX149[0].y+BOX149[0].h-3},
+            {sx:142,sy:224,box:BOX149[1],by:BOX149[1].y+BOX149[1].h-5}
+          ];
+          for(var i=0;i<bars.length;i++){
+            var bar=bars[i];
+            if(Math.abs(x-bar.sx)<=1&&Math.abs(y-bar.sy)<=1&&w<=111){
+              var frac=Math.max(0,Math.min(1,w/110));
+              return _fr149.call(ctx,bar.box.x+4,bar.by,
+                (bar.box.w-8)*frac,5);
+            }
+          }
+        }
+        return _fr149.apply(ctx,arguments);
+      };
+
+      /* Ground shadows painted by V148 at the old centres. */
+      ctx.ellipse=function(x,y,rx,ry,rot,a0,a1,ccw){
+        var shadows=[
+          {sx:235,sy:143,box:BOX149[0]},
+          {sx:197,sy:219,box:BOX149[1]}
+        ];
+        for(var i=0;i<shadows.length;i++){
+          var sh=shadows[i];
+          if(Math.abs(x-sh.sx)<=1&&Math.abs(y-sh.sy)<=1&&ry===6){
+            return _el149.call(ctx,sh.box.x+sh.box.w/2,
+              sh.box.y+sh.box.h-2,sh.box.w*0.42,6,rot,a0,a1,ccw);
+          }
+        }
+        return _el149.apply(ctx,arguments);
+      };
+
+      try{
+        return _db149();
+      }finally{
+        ctx.drawImage=_di149; ctx.fillRect=_fr149; ctx.ellipse=_el149;
+        try{ layout149(); }catch(_){}
+      }
+    };
+  }
+  if(typeof layoutEnemies==="function"){
+    var _layout149=layoutEnemies;
+    layoutEnemies=function(){
+      var r=_layout149();
+      try{ layout149(); }catch(_){}
+      return r;
+    };
+  }
+
+  window.__V149={
+    boxes:function(){
+      return BOX149.map(function(b){
+        return {x:b.x,y:b.y,w:b.w,h:b.h};
+      });
+    },
+    active:active149,
+    order:function(){ return order149.slice(); },
     positions:function(){
       if(typeof B==="undefined"||!B||!B.enemies) return [];
       return B.enemies.map(function(e){
