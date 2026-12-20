@@ -10800,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v156-20261220";
-  /* BUILD51="v156-20261220" BUILD52="v156-20261220" BUILD53="v156-20261220" BUILD54="v156-20261220" BUILD55="v156-20261220" BUILD56="v156-20261220" */
+  const BUILD131="v157-20261220";
+  /* BUILD51="v157-20261220" BUILD52="v157-20261220" BUILD53="v157-20261220" BUILD54="v157-20261220" BUILD55="v157-20261220" BUILD56="v157-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -25899,10 +25899,10 @@ function setF154(k,v){ if(typeof G!=="undefined"&&G&&G.flags) G.flags["sp154_"+k
 function hasNoa154(){ return typeof G!=="undefined"&&G&&G.party&&G.party.indexOf("pino")>=0; }
 
 /* ---------- 特技の定義と習得 ---------- */
-SKILLS.sp_earth154={name:"大地の守護",kind:"spirit154",mp:12,elem:"earth",desc:"ドローム召喚：味方全員の守備アップ＋敵全体に土ダメージ"};
-SKILLS.sp_wind154={name:"疾風の加護",kind:"spirit154",mp:16,elem:"none",desc:"カゼル召喚：味方全員の行動速度・回避アップ＋敵全体に風ダメージ"};
-SKILLS.sp_water154={name:"深海の癒し",kind:"spirit154",mp:24,elem:"water",desc:"アクアリス召喚：味方全員のHPを大きく回復し、状態異常を治す"};
-SKILLS.sp_fire154={name:"業火の裁き",kind:"spirit154",mp:32,elem:"fire",desc:"ホムラ召喚：敵全体に大ダメージ＋炎上させる"};
+SKILLS.sp_earth154={name:"ドローム",kind:"spirit154",mp:12,elem:"earth",desc:"ドローム召喚：味方全員の守備アップ＋敵全体に土ダメージ"};
+SKILLS.sp_wind154={name:"カゼル",kind:"spirit154",mp:16,elem:"none",desc:"カゼル召喚：味方全員の行動速度・回避アップ＋敵全体に風ダメージ"};
+SKILLS.sp_water154={name:"アクアリス",kind:"spirit154",mp:24,elem:"water",desc:"アクアリス召喚：味方全員のHPを大きく回復し、状態異常を治す"};
+SKILLS.sp_fire154={name:"ホムラ",kind:"spirit154",mp:32,elem:"fire",desc:"ホムラ召喚：敵全体に大ダメージ＋炎上させる"};
 var _spec154=specialsOf;
 specialsOf=function(id){
   var list=_spec154(id);
@@ -26131,16 +26131,16 @@ var UNSEAL154={
 var CONTRACT154={
  earth:[["ドローム","ほっほ。お主らの足は、大地に根を張っておる。よかろう、力を貸そう"],
         ["ノア","ありがとう、ドローム！"],
-        ["","ノアは特技『大地の守護』を覚えた！"]],
+        ["","ノアは特技『ドローム』を覚えた！"]],
  wind:[["カゼル","捕まっちゃった。……ううん、捕まったんじゃない。一緒に飛びたくなったの"],
        ["ノア","ありがとう、カゼル！ 約束するよ。君は、自由な風のままだ"],
-       ["","ノアは特技『疾風の加護』を覚えた！"]],
+       ["","ノアは特技『カゼル』を覚えた！"]],
  water:[["アクアリス","瘴気が、晴れていく……。ありがとう、ノア。あなたの心は、澄んだ水のようね"],
         ["ノア","ありがとう、アクアリス！"],
-        ["","ノアは特技『深海の癒し』を覚えた！"]],
+        ["","ノアは特技『アクアリス』を覚えた！"]],
  fire:[["ホムラ","見事だ。その心の炎、闇をも焼き尽くすだろう。力を貸そう！"],
        ["ノア","ありがとう、ホムラ！"],
-       ["","ノアは特技『業火の裁き』を覚えた！"]]
+       ["","ノアは特技『ホムラ』を覚えた！"]]
 };
 var SEALED154={
  earth:"苔むした石像だ。岩のような寝息が、かすかに聞こえる……。",
@@ -26540,37 +26540,37 @@ window.__V155={earth:MAPS.sp154_earth.rows.slice(),wind:MAPS.sp154_wind.rows.sli
 "use strict";
 var SP156={
  earth:{name:"土の精霊ドローム",short:"ドローム",enemy:"b_sp_earth154",spr:"sp154earth",bg:"forest",lv:14,base:[1450,34,30],
-   skillName:"大地の守護",color:"#a8e063",dungeon:"ドロームの森",exit:[75,28],
+   skillName:"ドローム",color:"#a8e063",dungeon:"ドロームの森",exit:[75,28],
    intro:[["ドローム","……ふぁあ。森の奥まで来たか。わしは土の精霊ドロームじゃ"],
           ["ノア","ドローム。僕たちに、力を貸してほしいんだ"],
           ["ドローム","大地は軽々しく力を貸さん。お主らの足が、大地に根を張っておるか見せてみよ！"]],
    win:[["ドローム","ほっほ。お主らの足は、大地に根を張っておる。よかろう、力を貸そう"],
-        ["ノア","ありがとう、ドローム！"],["","ノアは特技『大地の守護』を覚えた！"]],
+        ["ノア","ありがとう、ドローム！"],["","ノアは特技『ドローム』を覚えた！"]],
    revisit:"大地は逃げん。お主も、焦らず進めばよい"},
  wind:{name:"風の精霊カゼル",short:"カゼル",enemy:"b_sp_wind154",spr:"sp154wind",bg:"forest",lv:20,base:[2100,40,24],
-   skillName:"疾風の加護",color:"#8ef0d2",dungeon:"カゼルの森",exit:[68,57],
+   skillName:"カゼル",color:"#8ef0d2",dungeon:"カゼルの森",exit:[68,57],
    intro:[["カゼル","あはは！ 森の奥まで追いかけてきたんだ。あたしは風の精霊カゼル"],
           ["ノア","カゼル。僕たちに、力を貸してほしいんだ"],
           ["カゼル","捕まえられるものなら捕まえてみなさいな！ あたしは風。縛られるのは、ごめんだからね！"]],
    win:[["カゼル","捕まっちゃった。……ううん、捕まったんじゃない。一緒に飛びたくなったの"],
         ["ノア","ありがとう、カゼル！ 約束するよ。君は、自由な風のままだ"],
-        ["","ノアは特技『疾風の加護』を覚えた！"]],
+        ["","ノアは特技『カゼル』を覚えた！"]],
    revisit:"今日の風はいい感じ。遠くまで飛べそうよ"},
  water:{name:"水の精霊アクアリス",short:"アクアリス",enemy:"b_sp_water154",spr:"sp154water",bg:"sea",lv:32,base:[4600,52,38],
-   skillName:"深海の癒し",color:"#6ec6ff",dungeon:"海底ダンジョン",exit:[52,44],
+   skillName:"アクアリス",color:"#6ec6ff",dungeon:"海底ダンジョン",exit:[52,44],
    intro:[["アクアリス","海の底まで来てくれたのね。私は水の精霊アクアリス"],
           ["ノア","アクアリス。僕たちに、力を貸してほしいんだ"],
           ["アクアリス","あなたの心は、澄んだ水のようね。……けれど、力を託す前に、その心の澄み具合を見せてちょうだい"]],
    win:[["アクアリス","ありがとう、ノア。あなたの心は、澄んだ水のようね。力を託しましょう"],
-        ["ノア","ありがとう、アクアリス！"],["","ノアは特技『深海の癒し』を覚えた！"]],
+        ["ノア","ありがとう、アクアリス！"],["","ノアは特技『アクアリス』を覚えた！"]],
    revisit:"海は今日も穏やか。あなたの旅路も、そうありますように"},
  fire:{name:"炎の精霊ホムラ",short:"ホムラ",enemy:"b_sp_fire154",spr:"sp154fire",bg:"mount",lv:42,base:[7200,68,46],
-   skillName:"業火の裁き",color:"#ffb347",dungeon:"ホムラの火山",exit:[104,68],
+   skillName:"ホムラ",color:"#ffb347",dungeon:"ホムラの火山",exit:[104,68],
    intro:[["ホムラ","火山の奥まで来たか、小僧。我は炎の精霊ホムラ"],
           ["ノア","ホムラ。僕たちに、力を貸してほしいんだ"],
           ["ホムラ","燃え尽きる覚悟があるなら、力を貸そう！ まずは、その炎を見せてみよ！"]],
    win:[["ホムラ","見事だ。その心の炎、闇をも焼き尽くすだろう。力を貸そう！"],
-        ["ノア","ありがとう、ホムラ！"],["","ノアは特技『業火の裁き』を覚えた！"]],
+        ["ノア","ありがとう、ホムラ！"],["","ノアは特技『ホムラ』を覚えた！"]],
    revisit:"心の炎を絶やすな。貴様らなら、闇をも焼き尽くせる"}
 };
 var KEYS156=["earth","wind","water","fire"];
@@ -26770,6 +26770,204 @@ window.__V156={
   floors:function(k){ return [floorId156(k,1),floorId156(k,2),floorId156(k,3)]; },
   talk:spiritTalk156,
   zones:function(){ return KEYS156.map(function(k){ return "sp156"+k; }); }
+};
+})();
+</script>
+
+<script>
+/* ===== V157: ノアの精霊特技名＝精霊名＋召喚演出 =====
+   特技名は「ドローム／カゼル／アクアリス／ホムラ」。
+   召喚時は左向き（敵側を向いた反転）イラストが現れ、属性ごとの
+   全画面エフェクト（土=岩と土煙／風=疾風と木の葉／水=波と泡／
+   火=炎と火の粉）が広がり、効果発動後に精霊は消える。 */
+(function(){
+"use strict";
+var SP157={
+ earth:{name:"ドローム",spr:"sp154earth",color:"#a8e063",skill:"sp_earth154"},
+ wind:{name:"カゼル",spr:"sp154wind",color:"#8ef0d2",skill:"sp_wind154"},
+ water:{name:"アクアリス",spr:"sp154water",color:"#6ec6ff",skill:"sp_water154"},
+ fire:{name:"ホムラ",spr:"sp154fire",color:"#ffb347",skill:"sp_fire154"}
+};
+Object.keys(SP157).forEach(function(k){
+  try{ if(SKILLS[SP157[k].skill]) SKILLS[SP157[k].skill].name=SP157[k].name; }catch(_){}
+});
+function rnd157(i,n){ var x=Math.sin(i*127.1+n*311.7)*43758.5453; return x-Math.floor(x); }
+function effect157(k,el,a){
+  var t=el;
+  ctx.save();
+  /* elemental full-screen tint */
+  var tint={earth:"rgba(70,52,20,",wind:"rgba(20,70,60,",water:"rgba(8,50,110,",fire:"rgba(90,25,5,"}[k];
+  ctx.fillStyle=tint+(0.42*a)+")"; ctx.fillRect(0,0,VW,VH);
+  if(k==="earth"){
+    /* dust clouds along the ground */
+    for(var i=0;i<26;i++){
+      var x=(rnd157(i,1)*VW+t*22*(i%3+1))%(VW+80)-40;
+      var y=VH-18-rnd157(i,2)*70-Math.sin(t*2+i)*4;
+      var r=22+rnd157(i,3)*42;
+      var g=ctx.createRadialGradient(x,y,2,x,y,r);
+      g.addColorStop(0,"rgba(196,164,110,"+(0.34*a)+")");
+      g.addColorStop(1,"rgba(140,110,64,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+    }
+    /* rising rocks */
+    for(var j=0;j<34;j++){
+      var p=(t*0.55+rnd157(j,4))%1;
+      var rx=rnd157(j,5)*VW, ry=VH-p*(VH*0.92), rs=3+rnd157(j,6)*10;
+      ctx.save(); ctx.translate(rx,ry); ctx.rotate(t*2+j);
+      ctx.globalAlpha=a*(1-p*0.55);
+      ctx.fillStyle=j%3?"#8a7350":"#6e5a3c";
+      ctx.beginPath(); ctx.moveTo(-rs,rs*0.6); ctx.lineTo(-rs*0.3,-rs);
+      ctx.lineTo(rs,-rs*0.4); ctx.lineTo(rs*0.7,rs*0.8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="rgba(255,240,200,.35)"; ctx.fillRect(-rs*0.3,-rs,rs*0.5,2);
+      ctx.restore();
+    }
+    /* shockwave ring + glowing cracks */
+    ctx.globalAlpha=a*0.8; ctx.strokeStyle="#e8cf8a"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.ellipse(VW/2,VH-26,40+((t*260)%300),10+((t*260)%300)*0.22,0,0,7); ctx.stroke();
+    ctx.strokeStyle="rgba(255,190,80,.75)"; ctx.lineWidth=2;
+    for(var c=0;c<7;c++){
+      ctx.beginPath(); var cx0=VW*(0.12+c*0.13);
+      ctx.moveTo(cx0,VH); ctx.lineTo(cx0+14,VH-16); ctx.lineTo(cx0+4,VH-30); ctx.lineTo(cx0+20,VH-44); ctx.stroke();
+    }
+  }else if(k==="wind"){
+    /* rushing wind streaks */
+    ctx.lineCap="round";
+    for(var i2=0;i2<44;i2++){
+      var sp=340+rnd157(i2,7)*420;
+      var x2=VW-((t*sp+rnd157(i2,8)*VW*1.4)%(VW*1.4))+60;
+      var y2=rnd157(i2,9)*VH+Math.sin(t*3+i2)*9;
+      var len=44+rnd157(i2,10)*110;
+      ctx.strokeStyle="rgba(220,255,246,"+(0.16+0.4*rnd157(i2,11))*a+")";
+      ctx.lineWidth=1.5+rnd157(i2,12)*2.6;
+      ctx.beginPath(); ctx.moveTo(x2,y2);
+      ctx.quadraticCurveTo(x2+len*0.5,y2-13,x2+len,y2+4); ctx.stroke();
+    }
+    /* spiral gusts */
+    for(var s2=0;s2<5;s2++){
+      var gx=VW*(0.16+s2*0.18), gy=VH*(0.3+0.13*(s2%3));
+      ctx.strokeStyle="rgba(142,240,210,"+(0.5*a)+")"; ctx.lineWidth=3;
+      for(var arc=0;arc<3;arc++){
+        ctx.beginPath();
+        ctx.arc(gx,gy,14+arc*13,t*7+s2+arc*2.1,t*7+s2+arc*2.1+3.8); ctx.stroke();
+      }
+    }
+    /* leaves */
+    for(var l=0;l<30;l++){
+      var p2=(t*0.4+rnd157(l,13))%1;
+      var lx=VW-p2*(VW+60)+30, ly=rnd157(l,14)*VH+Math.sin(t*4+l)*16;
+      ctx.save(); ctx.translate(lx,ly); ctx.rotate(t*5+l);
+      ctx.globalAlpha=a*0.9; ctx.fillStyle=l%2?"#7ac74f":"#a8e063";
+      ctx.beginPath(); ctx.ellipse(0,0,7,3.2,0,0,7); ctx.fill(); ctx.restore();
+    }
+  }else if(k==="water"){
+    /* layered waves */
+    for(var wv=0;wv<5;wv++){
+      var baseY=VH*(0.52+wv*0.11), amp=9+wv*3;
+      ctx.fillStyle="rgba("+(30+wv*14)+","+(120+wv*16)+",220,"+(0.20*a)+")";
+      ctx.beginPath(); ctx.moveTo(0,VH);
+      for(var x3=0;x3<=VW;x3+=14)
+        ctx.lineTo(x3,baseY+Math.sin(x3/46+t*4.2+wv*1.4)*amp);
+      ctx.lineTo(VW,VH); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="rgba(230,250,255,"+(0.5*a)+")"; ctx.lineWidth=2;
+      ctx.beginPath();
+      for(var x4=0;x4<=VW;x4+=14){
+        var yy=baseY+Math.sin(x4/46+t*4.2+wv*1.4)*amp;
+        if(x4===0) ctx.moveTo(x4,yy); else ctx.lineTo(x4,yy);
+      }
+      ctx.stroke();
+    }
+    /* bubbles + droplets */
+    for(var b=0;b<52;b++){
+      var p3=(t*0.34+rnd157(b,15))%1;
+      var bx=rnd157(b,16)*VW+Math.sin(t*2+b)*7, by=VH-p3*VH;
+      var br=1.6+rnd157(b,17)*5.2;
+      ctx.globalAlpha=a*(0.35+0.6*(1-p3));
+      ctx.strokeStyle="rgba(220,245,255,.9)"; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.arc(bx,by,br,0,7); ctx.stroke();
+      ctx.fillStyle="rgba(255,255,255,.75)";
+      ctx.beginPath(); ctx.arc(bx-br*0.35,by-br*0.35,br*0.28,0,7); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }else if(k==="fire"){
+    /* flame tongues along the bottom */
+    for(var f=0;f<30;f++){
+      var fx=(f/29)*VW+Math.sin(t*6+f*1.7)*7;
+      var fh=VH*(0.30+0.34*rnd157(f,18))*(0.82+0.28*Math.sin(t*9+f*2.3));
+      var fw=15+rnd157(f,19)*20;
+      var grad=ctx.createLinearGradient(0,VH,0,VH-fh);
+      grad.addColorStop(0,"rgba(255,190,60,"+(0.85*a)+")");
+      grad.addColorStop(0.45,"rgba(255,100,20,"+(0.62*a)+")");
+      grad.addColorStop(1,"rgba(190,30,5,0)");
+      ctx.fillStyle=grad;
+      ctx.beginPath(); ctx.moveTo(fx-fw,VH);
+      ctx.quadraticCurveTo(fx-fw*0.7,VH-fh*0.55,fx+Math.sin(t*7+f)*10,VH-fh);
+      ctx.quadraticCurveTo(fx+fw*0.7,VH-fh*0.55,fx+fw,VH);
+      ctx.closePath(); ctx.fill();
+    }
+    /* embers */
+    for(var e=0;e<64;e++){
+      var p4=(t*0.5+rnd157(e,20))%1;
+      var ex=rnd157(e,21)*VW+Math.sin(t*3+e)*13, ey=VH-p4*VH*1.02;
+      ctx.globalAlpha=a*(1-p4);
+      ctx.fillStyle=e%3?"#ffb347":"#ffe9a8";
+      ctx.beginPath(); ctx.arc(ex,ey,1.4+rnd157(e,22)*2.8,0,7); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    var glow=ctx.createRadialGradient(VW/2,VH,30,VW/2,VH,VW*0.75);
+    glow.addColorStop(0,"rgba(255,130,30,"+(0.34*a)+")");
+    glow.addColorStop(1,"rgba(255,80,10,0)");
+    ctx.fillStyle=glow; ctx.fillRect(0,0,VW,VH);
+  }
+  ctx.restore();
+}
+var _db157=drawBattle;
+drawBattle=function(){
+  var summon=null;
+  try{ if(typeof B!=="undefined"&&B&&B.sp154) summon=B.sp154; }catch(_){}
+  if(!summon) return _db157();
+  /* suppress the old V154 overlay, draw the new presentation instead */
+  B.sp154=null;
+  var r=_db157();
+  B.sp154=summon;
+  try{
+    var k=summon.key, sp=SP157[k]; if(!sp) return r;
+    var el=(Date.now()-summon.t0)/1000;
+    var appear=Math.min(1,el/0.38);
+    var vanish=el>1.28?Math.max(0,1-(el-1.28)/0.5):1;
+    var a=appear*vanish;
+    if(a<=0) return r;
+    effect157(k,el,a);
+    var im=(typeof _eImgObjs!=="undefined")?_eImgObjs[sp.spr]:null;
+    if(im&&im.complete&&im.naturalWidth){
+      var h=VH*0.78, w=h*im.naturalWidth/im.naturalHeight;
+      if(w>VW*0.82){ w=VW*0.82; h=w*im.naturalHeight/im.naturalWidth; }
+      var slide=(1-appear)*70;            /* glides in, then fades away */
+      var bob=Math.sin(Date.now()/240)*4;
+      var cx=VW/2+slide, cy=(VH-h)/2-12+bob-(1-vanish)*26;
+      ctx.save();
+      ctx.globalAlpha=a;
+      ctx.shadowColor=sp.color; ctx.shadowBlur=30;
+      /* left-facing: horizontally flipped toward the enemies */
+      ctx.translate(cx,0); ctx.scale(-1,1);
+      ctx.drawImage(im,-w/2,cy,w,h);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha=a;
+      ctx.font="bold 22px sans-serif"; ctx.textAlign="center";
+      ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,.85)";
+      ctx.strokeText(sp.name,VW/2,VH-36);
+      ctx.fillStyle=sp.color; ctx.fillText(sp.name,VW/2,VH-36);
+      ctx.textAlign="left"; ctx.restore();
+    }
+    /* foreground particles over the spirit for depth */
+    ctx.save(); ctx.globalAlpha=0.55;
+    effect157(k,el+0.37,a*0.55);
+    ctx.restore();
+  }catch(_){}
+  return r;
+};
+window.__V157={
+  names:function(){ var o={}; Object.keys(SP157).forEach(function(k){ o[k]=SKILLS[SP157[k].skill].name; }); return o; }
 };
 })();
 </script>
