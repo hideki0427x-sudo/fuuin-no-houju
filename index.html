@@ -10800,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v155-20261220";
-  /* BUILD51="v155-20261220" BUILD52="v155-20261220" BUILD53="v155-20261220" BUILD54="v155-20261220" BUILD55="v155-20261220" BUILD56="v155-20261220" */
+  const BUILD131="v156-20261220";
+  /* BUILD51="v156-20261220" BUILD52="v156-20261220" BUILD53="v156-20261220" BUILD54="v156-20261220" BUILD55="v156-20261220" BUILD56="v156-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -26524,6 +26524,253 @@ forest155("sp154_earth","ドロームの森",["TTTTTTTTTTTTTTTTTTTT", "T....TT..
 forest155("sp154_wind","カゼルの森",["TTTTTTTTTTTTTTTTTTTT", "T....TT...a...TT...T", "T..f...TT.....f....T", "T.TT......ss....TT.T", "T....TT...ss..TT...T", "T..f......ss....f..T", "T.TT......ss....TT.T", "T..TT..........TT..T", "T..TT..........TT..T", "T....f....ss..f....T", "T....TT...ss....TT.T", "T....TT...ss..TT...T", "T........ss........T", "TTTTTTTTTddTTTTTTTTT"]);
 window.__V155={earth:MAPS.sp154_earth.rows.slice(),wind:MAPS.sp154_wind.rows.slice(),
  flipped:function(spr){ return !!SP155[spr]; }};
+})();
+</script>
+
+<script>
+/* ===== V156: 精霊ダンジョン再設計 =====
+   土・風=森ダンジョン3枚、海=船で潜る海底ダンジョン3枚、
+   火=全体マップ南東の火山島（船では上陸不可、ドラゴン着陸）内の
+   火山ダンジョン3枚。謎解き・封印ギミックは撤去。移動中に敵が出現し、
+   3枚目の最深部に精霊がイラストで見える形で待つ。話しかけると試練
+   バトル（逃走不可）、勝利で契約しノアの特技になる。敗北しても
+   ゲームオーバーにならず最深部入口で全回復して再挑戦可。取り逃しなし。
+   敵としての精霊イラスト反転（V155）は維持。セーブ形式不変。 */
+(function(){
+"use strict";
+var SP156={
+ earth:{name:"土の精霊ドローム",short:"ドローム",enemy:"b_sp_earth154",spr:"sp154earth",bg:"forest",lv:14,base:[1450,34,30],
+   skillName:"大地の守護",color:"#a8e063",dungeon:"ドロームの森",exit:[75,28],
+   intro:[["ドローム","……ふぁあ。森の奥まで来たか。わしは土の精霊ドロームじゃ"],
+          ["ノア","ドローム。僕たちに、力を貸してほしいんだ"],
+          ["ドローム","大地は軽々しく力を貸さん。お主らの足が、大地に根を張っておるか見せてみよ！"]],
+   win:[["ドローム","ほっほ。お主らの足は、大地に根を張っておる。よかろう、力を貸そう"],
+        ["ノア","ありがとう、ドローム！"],["","ノアは特技『大地の守護』を覚えた！"]],
+   revisit:"大地は逃げん。お主も、焦らず進めばよい"},
+ wind:{name:"風の精霊カゼル",short:"カゼル",enemy:"b_sp_wind154",spr:"sp154wind",bg:"forest",lv:20,base:[2100,40,24],
+   skillName:"疾風の加護",color:"#8ef0d2",dungeon:"カゼルの森",exit:[68,57],
+   intro:[["カゼル","あはは！ 森の奥まで追いかけてきたんだ。あたしは風の精霊カゼル"],
+          ["ノア","カゼル。僕たちに、力を貸してほしいんだ"],
+          ["カゼル","捕まえられるものなら捕まえてみなさいな！ あたしは風。縛られるのは、ごめんだからね！"]],
+   win:[["カゼル","捕まっちゃった。……ううん、捕まったんじゃない。一緒に飛びたくなったの"],
+        ["ノア","ありがとう、カゼル！ 約束するよ。君は、自由な風のままだ"],
+        ["","ノアは特技『疾風の加護』を覚えた！"]],
+   revisit:"今日の風はいい感じ。遠くまで飛べそうよ"},
+ water:{name:"水の精霊アクアリス",short:"アクアリス",enemy:"b_sp_water154",spr:"sp154water",bg:"sea",lv:32,base:[4600,52,38],
+   skillName:"深海の癒し",color:"#6ec6ff",dungeon:"海底ダンジョン",exit:[52,44],
+   intro:[["アクアリス","海の底まで来てくれたのね。私は水の精霊アクアリス"],
+          ["ノア","アクアリス。僕たちに、力を貸してほしいんだ"],
+          ["アクアリス","あなたの心は、澄んだ水のようね。……けれど、力を託す前に、その心の澄み具合を見せてちょうだい"]],
+   win:[["アクアリス","ありがとう、ノア。あなたの心は、澄んだ水のようね。力を託しましょう"],
+        ["ノア","ありがとう、アクアリス！"],["","ノアは特技『深海の癒し』を覚えた！"]],
+   revisit:"海は今日も穏やか。あなたの旅路も、そうありますように"},
+ fire:{name:"炎の精霊ホムラ",short:"ホムラ",enemy:"b_sp_fire154",spr:"sp154fire",bg:"mount",lv:42,base:[7200,68,46],
+   skillName:"業火の裁き",color:"#ffb347",dungeon:"ホムラの火山",exit:[104,68],
+   intro:[["ホムラ","火山の奥まで来たか、小僧。我は炎の精霊ホムラ"],
+          ["ノア","ホムラ。僕たちに、力を貸してほしいんだ"],
+          ["ホムラ","燃え尽きる覚悟があるなら、力を貸そう！ まずは、その炎を見せてみよ！"]],
+   win:[["ホムラ","見事だ。その心の炎、闇をも焼き尽くすだろう。力を貸そう！"],
+        ["ノア","ありがとう、ホムラ！"],["","ノアは特技『業火の裁き』を覚えた！"]],
+   revisit:"心の炎を絶やすな。貴様らなら、闇をも焼き尽くせる"}
+};
+var KEYS156=["earth","wind","water","fire"];
+var ROWS156={"earth1": ["TTTTTTTTTddTTTTTTTTT", "T....T..ssss......TT", "TT..f....sssssTTTT.T", "TT.....T....TsTT.TTT", "T......sssssss..T.TT", "T......s.....T.....T", "T...T..ssssss......T", "T.......TT..sTTTTTTT", "T....ssssssss.f.f.TT", "T....sTTfTT........T", "T..TTsssss.......T.T", "TTTT.....s.T.......T", "T....T.Tssss..TTTTTT", "TTTTTTTTTddTTTTTTTTT"], "earth2": ["TTTTTTTTTddTTTTTTTTT", "TT.TT.T.ssss......fT", "T....sssss....T....T", "T....s...TTT.....f.T", "TTTTTsssssss.T..TT.T", "T..........sT.f....T", "T.TT..ssssss...f...T", "T.TT..sT..T...T....T", "T.TT.TssssssssT..TTT", "T....T...TTTTs.T..fT", "T..TTT...sssss.....T", "T.....fTTs.f..TT...T", "T....T..ssss..TT...T", "TTTTTTTTTddTTTTTTTTT"], "earth3": ["TTTTTTTTTTTTTTTTTTTT", "TTTT...ssaass...T..T", "T.T....ssssssf..T..T", "T......ssssssTT....T", "T.TTTT.ssssss..TT..T", "T....T...s.TT.TT...T", "T..TT.T..ssss.T.T.fT", "T........fT.s......T", "T.....sssssssTTT...T", "T.fT..s.......T....T", "T.....ssss..TT.T...T", "T.T....f.sTTT.TT...T", "T.......ssss.fTT...T", "TTTTTTTTTddTTTTTTTTT"], "wind1": ["TTTTTTTTTddTTTTTTTTT", "TTT.f...ssss...T.f.T", "T.....TT.sssss....TT", "T...TT.......s.T...T", "T.TT.f.sssssssf....T", "T..TT..s...T...TT..T", "TT.....ssssss..TTT.T", "T.......T.T.s.TT...T", "T....ssssssssT.....T", "T...TsTT.....TT....T", "TfTT.sssss....TT..fT", "T......TTs..TTTTTTTT", "T....T..ssssT...fTTT", "TTTTTTTTTddTTTTTTTTT"], "wind2": ["TTTTTTTTTddTTTTTTTTT", "T......Tssss.......T", "TTT..sssss.f.....T.T", "T..TTs..f....T.....T", "T..TTsssssss...TT..T", "T.TTT...TT.sTT....fT", "T.....ssssss..T....T", "T..TTTsTTf.T.TTTT..T", "TT.T..ssssssss....TT", "TTTf....T....s..TT.T", "T......TTsssss...TTT", "TT.TT....sTTfT.....T", "T.Tf.TT.ssss.....T.T", "TTTTTTTTTddTTTTTTTTT"], "wind3": ["TTTTTTTTTTTTTTTTTTTT", "T......ssaassTT....T", "T......ssssss......T", "T....TTssssss...f..T", "T..TT.Tssssss.TTT.TT", "T....TTTTs.TT.T....T", "T.TT.....ssss...T..T", "TTT...TTTT..s.....fT", "T..TT.sssssssTT....T", "T...TTsTT...TT....fT", "TT.TT.ssss..f..TT..T", "TTT.TTT..s.........T", "T..TT..TssssTT.....T", "TTTTTTTTTddTTTTTTTTT"], "water1": ["#########dd#########", "#UuuUUuugggguUUuuuu#", "#uuuuUpuugggggUUUUU#", "#UuuuuuUUuuuugUuuUU#", "#uuUUuUggggggguUUuu#", "#uuuuuugpUUuuupuupu#", "#uuuUUuggggggUUUupp#", "#uuuuuUuuUuugUUuuuu#", "#UuuugggggggguupUuu#", "#UupUgUuuuuuuUUuuuu#", "#uuuuggggguuuuUUUuU#", "#uUUuuuUuguuuuuuuuu#", "#UUuuuUUgggguuuuUUu#", "#########dd#########"], "water2": ["#########dd#########", "#uUUUuUUgggguuuuuuU#", "#uUuuggggguuuUUuuUu#", "#uUUuguUUuuUUuuuuuu#", "#uuUuggggggguuuUUuu#", "#uUUUuuuuuUguUuuUuU#", "#uuUuugggggguUuuuuu#", "#uuUUUgUUUuuuuuuuuu#", "#uuuupgggggggguuUUu#", "#UuuUUUUuuUUuguuuuu#", "#uuuUuuUuggggguuuuu#", "#UuupuuUuguuuuuupuu#", "#uuuUuUUgggguUUUuuU#", "#########dd#########"], "water3": ["####################", "#uuuuUuggaagguuuuUU#", "#uuuuuUgggggguuUUuu#", "#uuuupugggggguUuUuu#", "#uUUuuugggggguuuuuu#", "#UpuuUuUUgUUupuuuUU#", "#uUuuuuuUggggUUuuup#", "#upuUUUuuuuUgUUUUuu#", "#uuuuuggggggguUUuup#", "#uuuuuguUUuuuuuuuUU#", "#uUUuuggggUuuUuUuUU#", "#uuuUUuuuguUuuuuUUu#", "#uUuuuuUgggguuUUUuu#", "#########dd#########"], "fire1": ["#########dd#########", "#yyyyyyygggglllyyyy#", "#xllyyyyyggggglyyyl#", "#lyllllllyyyygyyyyy#", "#lyyxlxgggggggyylly#", "#yyyllygyllyyyylyll#", "#yyyylyggggggyyyyyy#", "#ylyylyyylyygyyylyy#", "#llyygggggggglyyyyy#", "#yyllgyyyyyyllyylll#", "#yyyyggggglyyyyylly#", "#ylyllyyygyyyyyyyyy#", "#llyyyyyggggyyllyyl#", "#########dd#########"], "fire2": ["#########dd#########", "#lyyyxlyggggylyyyll#", "#yyyygggggyyyyyyyyy#", "#yyyygyyyyyylxyyyyy#", "#llyygggggggyyllxyy#", "#yyyyyyyyllgyyyylly#", "#yyyylggggggylyllll#", "#yyyyygyyyyllyyylyy#", "#lyyyygggggggglylly#", "#ylyllyllyyyygllyyy#", "#yyxyyyyygggggyllyy#", "#lyyyyyyygyllyyyyyy#", "#llylyllggggyyylyyl#", "#########dd#########"], "fire3": ["####################", "#yyyyyyggaaggyyyyll#", "#xlyyyyggggggyyylyy#", "#lyyyllggggggyllyyy#", "#yllyyygggggglllyxy#", "#ylllyyyygyyyyylyyy#", "#llllyllyggggyxyyyy#", "#yyyyllyyyyygxyxyll#", "#yyyllgggggggyyyyyx#", "#yyyyygyylyyylyylly#", "#lyyyyggggllylllyyy#", "#yyyyylllgyyyxyylyy#", "#yylylyyggggllyyyyy#", "#########dd#########"]};
+function F156(k){ return !!(typeof G!=="undefined"&&G&&G.flags&&G.flags["sp154_"+k]); }
+function setF156(k,v){ if(typeof G!=="undefined"&&G&&G.flags) G.flags["sp154_"+k]=v; }
+function hasNoa156(){ return typeof G!=="undefined"&&G&&G.party&&G.party.indexOf("pino")>=0; }
+function deepId156(k){ return "sp154_"+k; }
+function floorId156(k,f){ return f===3?deepId156(k):"sp156_"+k+f; }
+
+/* ---- encounter zones (移動中に敵が出現) ---- */
+try{
+  ZONES.sp156earth={bg:"forest",list:[["imp","wolf"],["goblin","imp"],["wolf","wolf"],["bat","imp"],["golem"],["harpy","wolf"]]};
+  ZONES.sp156wind={bg:"forest",list:[["harpy"],["harpy","wolf"],["skeleton","harpy"],["wolf","wolf"],["mage","harpy"],["golem","bat"]]};
+  ZONES.sp156water={bg:"sea",list:[["wraith","mage"],["knight"],["chimera"],["wraith","wraith"],["golem","mage"],["knight","mage"]]};
+  ZONES.sp156fire={bg:"mount",list:[["chimera","imp"],["knight","chimera"],["moond"],["wraith","chimera"],["knight","knight"],["moond","wraith"]]};
+}catch(_){}
+
+/* ---- custom dot tiles: seabed / volcano ---- */
+try{ BLOCKED.add("U"); BLOCKED.add("l"); }catch(_){}
+var _dt156=drawTile;
+drawTile=function(c,x,y,px,py,map){
+  if(c==="u"||c==="U"||c==="y"||c==="l"){
+    var h=((x*37+y*61)%10)/10;
+    ctx.save();
+    if(c==="u"||c==="U"){
+      ctx.fillStyle=h>0.5?"#1d4e6e":"#1a4564"; ctx.fillRect(px,py,32,32);
+      ctx.fillStyle="rgba(160,220,255,.20)";
+      ctx.fillRect(px+3+((x*7)%20),py+5+((y*5)%18),7,2);
+      ctx.fillStyle="rgba(230,245,255,.5)";
+      ctx.beginPath(); ctx.arc(px+8+((x*11)%16),py+24-((y*3)%10),1.6,0,7); ctx.fill();
+      ctx.fillStyle="#c9b18a"; ctx.fillRect(px+4+((x*13)%18),py+26,5,3);
+      if(c==="U"){
+        ctx.fillStyle="#14384e"; ctx.fillRect(px+3,py+20,26,12); ctx.strokeStyle="#c96a86"; ctx.lineWidth=3; ctx.lineCap="round";
+        ctx.beginPath(); ctx.moveTo(px+16,py+30); ctx.lineTo(px+14,py+16);
+        ctx.moveTo(px+15,py+21); ctx.lineTo(px+7,py+12);
+        ctx.moveTo(px+15,py+18); ctx.lineTo(px+24,py+9); ctx.stroke();
+        ctx.strokeStyle="#f0a35e"; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(px+9,py+30); ctx.lineTo(px+8,py+20);
+        ctx.moveTo(px+23,py+30); ctx.lineTo(px+25,py+19); ctx.stroke();
+        ctx.fillStyle="#7ad0a8"; ctx.fillRect(px+5,py+10,3,7); ctx.fillRect(px+24,py+7,3,7);
+      }
+    }else{
+      ctx.fillStyle=h>0.5?"#3a2e2a":"#332824"; ctx.fillRect(px,py,32,32);
+      ctx.fillStyle="rgba(255,140,60,.35)";
+      ctx.fillRect(px+4+((x*7)%18),py+8+((y*5)%16),4,2);
+      if(c==="l"){
+        var t=Date.now()/600, glow=0.75+0.25*Math.sin(t+x+y);
+        ctx.fillStyle="#7a1e06"; ctx.fillRect(px,py,32,32);
+        ctx.fillStyle="rgba(216,78,20,"+glow+")"; ctx.fillRect(px+2,py+3,28,26);
+        ctx.fillStyle="#ffb347";
+        ctx.fillRect(px+5+((x*9)%14),py+7+((y*7)%12),9,3);
+        ctx.fillRect(px+8+((x*5)%12),py+19,7,3);
+        ctx.fillStyle="#ffe9a8"; ctx.fillRect(px+12,py+13,4,3);
+      }
+    }
+    ctx.restore(); return;
+  }
+  return _dt156(c,x,y,px,py,map);
+};
+
+/* ---- build 3-floor dungeons ---- */
+KEYS156.forEach(function(k){
+  var sp=SP156[k];
+  for(var f=1;f<=3;f++){
+    var id=floorId156(k,f);
+    var portals=[];
+    if(f===1){
+      portals.push({x:9,y:13,to:"field",tx:sp.exit[0],ty:sp.exit[1]});
+      portals.push({x:10,y:13,to:"field",tx:sp.exit[0],ty:sp.exit[1]});
+    }else{
+      portals.push({x:9,y:13,to:floorId156(k,f-1),tx:9,ty:1});
+      portals.push({x:10,y:13,to:floorId156(k,f-1),tx:9,ty:1});
+    }
+    if(f<3){
+      portals.push({x:9,y:0,to:floorId156(k,f+1),tx:9,ty:12});
+      portals.push({x:10,y:0,to:floorId156(k,f+1),tx:9,ty:12});
+    }
+    var npcs=[];
+    if(f===3) npcs.push({id:"sp154_"+k+"_spirit",x:10,y:3,spr:"ghost",name:sp.name});
+    var suffix=f===1?"・入口":(f===2?"・奥地":"・最深部");
+    MAPS[id]=MK(sp.dungeon+suffix,"dungeon","sp156"+k,ROWS156[k+f],portals,npcs,[]);
+    try{ SAVEPOINTS[id]=[{x:11,y:11}]; }catch(_){}
+  }
+});
+/* field entrances now lead to floor 1 */
+try{
+  MAPS.field.portals.forEach(function(p){
+    KEYS156.forEach(function(k){
+      if(p.to==="sp154_"+k){ p.to="sp156_"+k+"1"; p.tx=9; p.ty=12; }
+    });
+  });
+}catch(_){}
+/* leaving the seabed by ship: restore sailing at the whirlpool */
+var _tt156=travelTo;
+travelTo=function(mid,tx,ty){
+  var from=(typeof G!=="undefined"&&G)?G.map:null;
+  var p=_tt156(mid,tx,ty);
+  if(from==="sp156_water1"&&mid==="field"){
+    Promise.resolve(p).then(function(){ try{ G.sailing=true; G.boatPos={x:52,y:44}; render(); }catch(_){} });
+  }
+  if(mid==="sp156_water1"){ try{ G.sailing=false; }catch(_){} }
+  return p;
+};
+
+/* ---- spirit visible as illustration at the deepest floor ---- */
+var _render156=render;
+render=function(){
+  var r=_render156();
+  try{
+    if(typeof G==="undefined"||!G||mode==="battle") return r;
+    var k=null;
+    KEYS156.forEach(function(x){ if(G.map===deepId156(x)) k=x; });
+    if(!k) return r;
+    var sp=SP156[k], im=(typeof _eImgObjs!=="undefined")?_eImgObjs[sp.spr]:null;
+    if(!im||!im.complete||!im.naturalWidth) return r;
+    var cx=10*TILE+16-camX, baseY=3*TILE+34-camY;
+    var bob=Math.sin(Date.now()/450)*3;
+    var h=116, w=h*im.naturalWidth/im.naturalHeight;
+    if(w>128){ w=128; h=w*im.naturalHeight/im.naturalWidth; }
+    ctx.save();
+    var grad=ctx.createRadialGradient(cx,baseY-44+bob,6,cx,baseY-44+bob,74);
+    grad.addColorStop(0,sp.color+"55"); grad.addColorStop(1,sp.color+"00");
+    ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(cx,baseY-44+bob,74,0,7); ctx.fill();
+    ctx.fillStyle="rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.ellipse(cx,baseY+2,34,7,0,0,7); ctx.fill();
+    ctx.drawImage(im,cx-w/2,baseY-h+bob,w,h);
+    ctx.font="bold 12px sans-serif"; ctx.textAlign="center";
+    var tw=ctx.measureText(sp.name).width+16;
+    ctx.fillStyle="rgba(10,10,24,.72)";
+    ctx.fillRect(cx-tw/2,baseY+6,tw,17);
+    ctx.fillStyle="#fff"; ctx.fillText(sp.name,cx,baseY+19);
+    ctx.restore();
+  }catch(_){}
+  return r;
+};
+
+/* ---- talk -> trial battle -> contract (no puzzles) ---- */
+function scaleBoss156(k){
+  try{
+    var lv=0,n=0; G.party.forEach(function(id){ lv+=G.chars[id].lv; n++; });
+    var avg=n?lv/n:1, over=Math.max(0,avg-SP156[k].lv-8);
+    var base=SP156[k].base, e=ENEMIES[SP156[k].enemy];
+    e.hp=Math.round(base[0]*Math.min(2.2,1+over*0.045));
+    e.atk=Math.round(base[1]*Math.min(1.5,1+over*0.02));
+    e.def=Math.round(base[2]*Math.min(1.6,1+over*0.025));
+  }catch(_){}
+}
+async function spiritTalk156(k){
+  var sp=SP156[k];
+  if(F156(k+"_contract")){ await say([[sp.short,sp.revisit]]); return; }
+  if(!hasNoa156()){
+    await say([[sp.short,"魔導書を持つ者を連れてくるがよい。名を呼べるのは、その者だけじゃ"]]);
+    return;
+  }
+  await say(sp.intro);
+  scaleBoss156(k);
+  var ok=await storyBattle([sp.enemy],{boss:true,bg:sp.bg,cantRun:true,onLose:function(){}});
+  if(!ok){
+    G.party.forEach(function(id){ var c=G.chars[id];
+      c.hp=maxHp(id); c.mp=maxMp(id); c.poison=false; c.blind=false; c.silence=false; });
+    G.map=deepId156(k); G.x=9; G.y=11; syncPx();
+    try{ $("placename").textContent=curMap().name; }catch(_){}
+    AU.play(curMap().bgm); render();
+    await say([[ "","気がつくと、最深部の入口で目覚めていた。精霊は奥で待っている。"],
+               ["ノア","大丈夫、また挑戦できるよ。準備を整えて、もう一度行こう"]]);
+    return;
+  }
+  setF156(k+"_contract",1);
+  await say(sp.win);
+  toast("ノアが「"+sp.skillName+"」を覚えた！");
+  if(KEYS156.every(function(x){ return F156(x+"_contract"); })&&!F156("all_done")){
+    setF156("all_done",1);
+    await say([["ノア","土と風、水と炎……4つの精霊が、みんな応えてくれた"],
+               ["ドローム","大地は、お主らの足元に"],
+               ["カゼル","風は、いつでも背中を押してあげる"],
+               ["アクアリス","水は、傷ついた心を癒しましょう"],
+               ["ホムラ","炎は、闇を焼き尽くすためにある！"],
+               ["ノア","ありがとう、みんな。僕たちは、きっと世界を取り戻すよ！"]]);
+  }
+  writeAuto();
+}
+var _nt156=npcTalk;
+npcTalk=async function(npc){
+  if(npc&&typeof npc.id==="string"){
+    var m=npc.id.match(/^sp154_(earth|wind|water|fire)_spirit$/);
+    if(m){
+      mode="event"; try{ AU.se("cursor"); }catch(_){}
+      try{ await spiritTalk156(m[1]); }catch(e){ try{ console.error(e); }catch(_){} }
+      mode="field"; render(); return;
+    }
+    if(npc.id.indexOf("sp154_")===0){ return; } /* old puzzle NPCs are gone */
+  }
+  return _nt156(npc);
+};
+window.__V156={
+  floors:function(k){ return [floorId156(k,1),floorId156(k,2),floorId156(k,3)]; },
+  talk:spiritTalk156,
+  zones:function(){ return KEYS156.map(function(k){ return "sp156"+k; }); }
+};
 })();
 </script>
 </body>
