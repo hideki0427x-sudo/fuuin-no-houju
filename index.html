@@ -1711,28 +1711,35 @@ function magicDamage(att,tgt,pow,elem){
 async function openCmdMenu(u){
   if(!B||B.over){ return; }
   B.menuFor=u; drawBStatus();
-  const items=[{label:"たたかう"},{label:"とくぎ"},{label:"まほう"},{label:"どうぐ"},{label:"にげる",dis:B.opts.cantRun}];
+  /* V153: 「まほう」は魔法を使えるキャラ（シオン／ノア）だけ。
+     ユウ／ガルド／ソラには出さない。判定は習得済み魔法の有無で、
+     沈黙中・MP不足でもコマンド自体は残る。分岐は添字ではなく
+     cmdキーで行うので、項目が減っても どうぐ／にげる がずれない。 */
+  const items=[{label:"たたかう",cmd:"attack"},{label:"とくぎ",cmd:"special"}];
+  if(magicsOf(u.id).length) items.push({label:"まほう",cmd:"magic"});
+  items.push({label:"どうぐ",cmd:"item"},{label:"にげる",cmd:"run",dis:B.opts.cantRun});
   const sel=await listMenu($("cmdmenu"),items,{head:u.name,noCancel:true});
   if(B.over){ B.menuFor=null; return; }
-  if(sel===0){ const t=await pickTarget(aliveEnemies(),"敵"); if(t) doAction(u,{type:"attack",target:t}); }
-  else if(sel===1){ const list=specialsOf(u.id).map(sid=>({label:SKILLS[sid].name,sub:SKILLS[sid].mp?`MP${SKILLS[sid].mp}`:(SKILLS[sid].hpCost?"HP消費":""),dis:(SKILLS[sid].mp&&u.mp<SKILLS[sid].mp)||(u.silence&&SKILLS[sid].mp>0)}));
+  const cmd=items[sel]?items[sel].cmd:"";
+  if(cmd==="attack"){ const t=await pickTarget(aliveEnemies(),"敵"); if(t) doAction(u,{type:"attack",target:t}); }
+  else if(cmd==="special"){ const list=specialsOf(u.id).map(sid=>({label:SKILLS[sid].name,sub:SKILLS[sid].mp?`MP${SKILLS[sid].mp}`:(SKILLS[sid].hpCost?"HP消費":""),dis:(SKILLS[sid].mp&&u.mp<SKILLS[sid].mp)||(u.silence&&SKILLS[sid].mp>0)}));
     list.push({label:"もどる"});
     const s2=await listMenu($("cmdmenu"),list,{head:"とくぎ"});
     if(s2>=0&&s2<list.length-1){ const sid=specialsOf(u.id)[s2]; await useSkill(u,sid); }
     else { B.menuFor=null; B.ready.unshift(u); return; } }
-  else if(sel===2){ const list=magicsOf(u.id).map(sid=>({label:SKILLS[sid].name,sub:`MP${SKILLS[sid].mp}`,dis:u.mp<SKILLS[sid].mp||u.silence}));
+  else if(cmd==="magic"){ const list=magicsOf(u.id).map(sid=>({label:SKILLS[sid].name,sub:`MP${SKILLS[sid].mp}`,dis:u.mp<SKILLS[sid].mp||u.silence}));
     if(!list.length) list.push({label:"（魔法を覚えていない）",dis:true});
     list.push({label:"もどる"});
     const s2=await listMenu($("cmdmenu"),list,{head:"まほう"});
     if(s2>=0&&s2<magicsOf(u.id).length){ const sid=magicsOf(u.id)[s2]; await useSkill(u,sid); }
     else { B.menuFor=null; B.ready.unshift(u); return; } }
-  else if(sel===3){ const ids=Object.keys(G.items).filter(i=>ITEMS[i]&&["heal","mp","revive","curePoison","dmg"].includes(ITEMS[i].kind));
+  else if(cmd==="item"){ const ids=Object.keys(G.items).filter(i=>ITEMS[i]&&["heal","mp","revive","curePoison","dmg"].includes(ITEMS[i].kind));
     const list=ids.map(i=>({label:ITEMS[i].name,sub:`×${G.items[i]}`}));
     list.push({label:"もどる"});
     const s2=await listMenu($("cmdmenu"),list,{head:"どうぐ"});
     if(s2>=0&&s2<ids.length){ const t=await pickItemTarget(ids[s2]); if(t){ await useItem(u,ids[s2],t); } else { B.menuFor=null; B.ready.unshift(u); return; } }
     else { B.menuFor=null; B.ready.unshift(u); return; } }
-  else if(sel===4){ B.menuFor=null;
+  else if(cmd==="run"){ B.menuFor=null;
     if(Math.random()<0.65){ bmsg("うまく逃げ切った！"); AU.se("door"); B.escaped=true; B.over=true; B.result="escape"; }
     else { bmsg("逃げられなかった！"); u.gauge=0; await wait(600); }
     return; }
@@ -10793,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v152-20261220";
-  /* BUILD51="v152-20261220" BUILD52="v152-20261220" BUILD53="v152-20261220" BUILD54="v152-20261220" BUILD55="v152-20261220" BUILD56="v152-20261220" */
+  const BUILD131="v153-20261220";
+  /* BUILD51="v153-20261220" BUILD52="v153-20261220" BUILD53="v153-20261220" BUILD54="v153-20261220" BUILD55="v153-20261220" BUILD56="v153-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -24802,7 +24809,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     };
   }
 
-  window.__V152={
+  window.__V153={
     state:function(){
       var boss=boss144();
       var timers=(typeof B!=="undefined"&&B&&B._sum151Timers)
@@ -24821,8 +24828,9 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
       };
     }
   };
-  window.__V151=window.__V152;
-  window.__V150=window.__V152;
+  window.__V152=window.__V153;
+  window.__V151=window.__V153;
+  window.__V150=window.__V153;
   window.__V144={
     ensure:ensure144,
     active:function(){return active144(boss144());},
