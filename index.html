@@ -10793,8 +10793,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v147-20261220";
-  /* BUILD51="v147-20261220" BUILD52="v147-20261220" BUILD53="v147-20261220" BUILD54="v147-20261220" BUILD55="v147-20261220" BUILD56="v147-20261220" */
+  const BUILD131="v148-20261220";
+  /* BUILD51="v148-20261220" BUILD52="v148-20261220" BUILD53="v148-20261220" BUILD54="v148-20261220" BUILD55="v148-20261220" BUILD56="v148-20261220" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -25259,6 +25259,320 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     imageReady:function(){ return !!(img147.complete&&img147.naturalWidth); },
     imageSize:function(){ return {w:img147.naturalWidth,h:img147.naturalHeight}; },
     stats:function(){ return JSON.parse(JSON.stringify(stats147)); }
+  };
+})();
+</script>
+
+<script>
+/* ===== V148: summoned formation keeps original sprite sizes =====
+   User: 「ドラゴン2体を呼んだことで3体が小さくなっています。
+   大きさを変えないでください。多少重なっても良いです。
+   画像優先は下が上(厚み)です。」
+   V146 shrank the boss to 82x124 and the dragons to 104x75/100x72
+   to fit the normal three-enemy slots. V148 restores the sizes the
+   sprites already had: the boss at its solo size/position
+   (58,56, 130x196) and each realistic dragon at the V145 size
+   (118x85). The three overlap as one group on the enemy side, and
+   depth is by height on screen: the lower dragon is painted after
+   (in front of) the boss and the upper dragon. Lunge and the V147
+   charge exit/return offsets are preserved as shifts from the
+   V146 boxes. HP bars and ground shadows follow the restored
+   boxes. The summoned dragons' rotation also gains 炎のブレス
+   (realistic V98 particle fire via B.d96) alongside the V147
+   突進: breath / basic / charge / basic, staggered between the
+   two dragons so both skills are guaranteed in rotation.
+   Summon rules, stats, rewards and save format unchanged. */
+(function(){
+  "use strict";
+  /* V146 drawn boxes actually painted (boss, upper dragon, lower) */
+  var SRC148=[
+    {x:16,y:48,w:82,h:124},
+    {x:126,y:48,w:104,h:75},
+    {x:48,y:106,w:100,h:72}
+  ];
+  /* restored boxes: boss solo size/pos, dragons V145 size */
+  var BOX148=[
+    {x:58,y:56,w:130,h:196},
+    {x:176,y:60,w:118,h:85},
+    {x:138,y:136,w:118,h:85}
+  ];
+  var order148=[];
+
+  function boss148(){
+    if(typeof B==="undefined"||!B||!B.enemies) return null;
+    for(var i=0;i<B.enemies.length;i++){
+      var e=B.enemies[i];
+      if(e&&(e.id==="b_ark2"||e.id==="b_abyss")) return e;
+    }
+    return null;
+  }
+  function dragons148(){
+    if(typeof B==="undefined"||!B||!B.enemies) return [];
+    return B.enemies.filter(function(e){
+      return e&&(e._sum144||e.id==="e_sum144f"||e.id==="e_sum144u");
+    });
+  }
+  function active148(){
+    return !!(boss148()&&dragons148().some(function(d){
+      return !d.dead&&d.hp>0;
+    }));
+  }
+  /* keep unit anchors on the restored boxes between frames so
+     effects, cursors and damage numbers aim at the drawn sprites */
+  function layout148(){
+    if(!active148()) return false;
+    var boss=boss148();
+    boss.x=BOX148[0].x; boss.y=BOX148[0].y;
+    var ds=dragons148();
+    var alive=ds.filter(function(d){return !d.dead&&d.hp>0;});
+    var dead=ds.filter(function(d){return d.dead||d.hp<=0;});
+    alive.forEach(function(d,i){
+      var b=BOX148[1+Math.min(i,1)]; d.x=b.x; d.y=b.y;
+    });
+    dead.forEach(function(d,i){
+      var b=BOX148[1+Math.min(i,1)]; d.x=b.x; d.y=b.y;
+    });
+    return true;
+  }
+
+  if(typeof drawBattle==="function"){
+    var _db148=drawBattle;
+    drawBattle=function(){
+      if(!active148()) return _db148();
+      var boss=boss148();
+      var bossCv=null,bossCvF=null,dragCv=null,dragCvF=null;
+      try{ bossCv=enemyCanvas(boss.spr,null); }catch(_){}
+      try{ bossCvF=enemyCanvas(boss.spr,"#ffffff"); }catch(_){}
+      try{ dragCv=enemyCanvas("sumdrag145",null); }catch(_){}
+      try{ dragCvF=enemyCanvas("sumdrag145","#ffffff"); }catch(_){}
+      if(typeof ctx==="undefined"||!ctx) return _db148();
+
+      order148=[];
+      var upperPainted=false, pendingLower=null;
+      var _di148=ctx.drawImage;
+      var _fr148=ctx.fillRect;
+      var _el148=ctx.ellipse;
+
+      function paint148(kind,img,dx,dy,dw,dh,alpha,transform){
+        order148.push(kind);
+        var prevAlpha=ctx.globalAlpha, prevT=null;
+        try{
+          if(alpha!=null) ctx.globalAlpha=alpha;
+          if(transform&&ctx.setTransform){
+            try{ prevT=ctx.getTransform(); }catch(_){}
+            ctx.setTransform(transform);
+          }
+          return _di148.call(ctx,img,dx,dy,dw,dh);
+        }finally{
+          ctx.globalAlpha=prevAlpha;
+          if(prevT&&ctx.setTransform){
+            try{ ctx.setTransform(prevT); }catch(_){}
+          }
+        }
+      }
+      function flushLower148(){
+        if(!pendingLower) return;
+        var p=pendingLower; pendingLower=null;
+        paint148("lower",p.img,p.dx,p.dy,p.dw,p.dh,p.alpha,p.transform);
+      }
+
+      /* Remap the three formation sprites to the restored boxes.
+         Main sprite draws are recognised by canvas identity and
+         the exact V146 sizes, so effect draws of the same art at
+         other sizes pass through untouched. Offsets from the V146
+         box (lunge, charge exit/return) are preserved. The lower
+         dragon is deferred until the upper one has painted, so
+         lower/front always wins the overlap (厚み). */
+      ctx.drawImage=function(img,dx,dy,dw,dh){
+        if(arguments.length===5){
+          if((img===bossCv||img===bossCvF)&&dw===SRC148[0].w&&dh===SRC148[0].h){
+            var b=BOX148[0], s=SRC148[0];
+            return paint148("boss",img,
+              b.x+(dx-s.x),b.y+(dy-s.y),b.w,b.h,null,null);
+          }
+          if(img===dragCv||img===dragCvF){
+            var idx=-1;
+            if(dw===SRC148[1].w&&dh===SRC148[1].h) idx=1;
+            else if(dw===SRC148[2].w&&dh===SRC148[2].h) idx=2;
+            if(idx>0){
+              var d=BOX148[idx], sd=SRC148[idx];
+              var ndx=d.x+(dx-sd.x), ndy=d.y+(dy-sd.y);
+              if(idx===1){
+                var r=paint148("upper",img,ndx,ndy,d.w,d.h,null,null);
+                upperPainted=true;
+                flushLower148();
+                return r;
+              }
+              if(upperPainted){
+                return paint148("lower",img,ndx,ndy,d.w,d.h,null,null);
+              }
+              var tr=null;
+              try{ tr=ctx.getTransform?ctx.getTransform():null; }catch(_){}
+              pendingLower={img:img,dx:ndx,dy:ndy,dw:d.w,dh:d.h,
+                alpha:ctx.globalAlpha,transform:tr};
+              return;
+            }
+          }
+        }
+        return _di148.apply(ctx,arguments);
+      };
+
+      /* HP bars: V146 moved each bar under its shrunk box
+         (boss 20,175 w<=74; upper 130,164 w<=96; lower 52,219
+         w<=92). Move them under the restored boxes. */
+      ctx.fillRect=function(x,y,w,h){
+        if(h===5){
+          var bars=[
+            {sx:20,sy:175,sw:74,box:BOX148[0]},
+            {sx:130,sy:164,sw:96,box:BOX148[1]},
+            {sx:52,sy:219,sw:92,box:BOX148[2]}
+          ];
+          for(var i=0;i<bars.length;i++){
+            var bar=bars[i];
+            if(Math.abs(x-bar.sx)<=1&&Math.abs(y-bar.sy)<=1&&w<=bar.sw+1){
+              var frac=Math.max(0,Math.min(1,w/bar.sw));
+              return _fr148.call(ctx,bar.box.x+4,
+                bar.box.y+bar.box.h+3,(bar.box.w-8)*frac,5);
+            }
+          }
+        }
+        return _fr148.apply(ctx,arguments);
+      };
+
+      /* Ground shadows follow the restored boxes too. */
+      ctx.ellipse=function(x,y,rx,ry,rot,a0,a1,ccw){
+        var shadows=[
+          {sx:57,sy:170,box:BOX148[0]},
+          {sx:178,sy:159,box:BOX148[1]},
+          {sx:98,sy:214,box:BOX148[2]}
+        ];
+        for(var i=0;i<shadows.length;i++){
+          var sh=shadows[i];
+          if(Math.abs(x-sh.sx)<=1&&Math.abs(y-sh.sy)<=1&&ry===6){
+            return _el148.call(ctx,sh.box.x+sh.box.w/2,
+              sh.box.y+sh.box.h-2,sh.box.w*0.42,6,rot,a0,a1,ccw);
+          }
+        }
+        return _el148.apply(ctx,arguments);
+      };
+
+      try{
+        var r=_db148();
+        /* upper dragon hidden (charge flight) or absent: the lower
+           one still paints, in front of everything behind it */
+        flushLower148();
+        return r;
+      }finally{
+        ctx.drawImage=_di148; ctx.fillRect=_fr148; ctx.ellipse=_el148;
+        try{ layout148(); }catch(_){}
+      }
+    };
+  }
+  if(typeof layoutEnemies==="function"){
+    var _layout148=layoutEnemies;
+    layoutEnemies=function(){
+      var r=_layout148();
+      try{ layout148(); }catch(_){}
+      return r;
+    };
+  }
+
+
+  /* ---- 炎のブレス in the summoned dragons' rotation ----
+     V148 wraps enemyAct outside V147. Every 4th action (staggered
+     by slot) is flame breath; the other actions delegate to the
+     V147 chain, whose own cadence charges on delegated actions
+     2, 5, 8..., giving breath / basic / charge / basic per dragon.
+     Breath reuses the enemy-dragon presentation state B.d96, so
+     the realistic V98 particle fire and label play unchanged. */
+  var breaths148=0, lastBreath148=[];
+  function isSummon148(e){
+    return !!(e&&e._sum144&&(e.id==="e_sum144f"||e.id==="e_sum144u"));
+  }
+  function breath148(e){
+    breaths148++; lastBreath148=[];
+    e.gauge=0; e.turns++; B.animating=true;
+    try{ layout148(); }catch(_){}
+    var home={x:e.x,y:e.y};
+    var pow=(e.id==="e_sum144u")?46:40;
+    try{ bmsg(e.name+"の 炎のブレス！ 大きく息を吸い込んだ！"); }catch(_){}
+    try{ AU.se("roar"); }catch(_){}
+    B.d96={mode:"breath",t0:performance.now(),unit:e,home:home,trail:[],
+      label:{name:"炎のブレス",color:"#ffb35a",t0:performance.now()}};
+    var hit=false, finished=false;
+    function finish(){
+      if(finished) return; finished=true;
+      clearInterval(iv);
+      e.x=home.x; e.y=home.y;
+      if(B){
+        if(B.d96&&B.d96.unit===e) B.d96.mode="idle";
+        B.animating=false;
+        try{ drawBStatus(); }catch(_){}
+        try{ checkEnd(); }catch(_){}
+      }
+    }
+    var iv=setInterval(function(){
+      if(!B||B.over||e.dead){ finish(); return; }
+      var t=performance.now()-B.d96.t0;
+      if(!hit&&t>=620){
+        hit=true;
+        try{
+          AU.se("boom"); shake(6);
+          aliveAllies().slice().forEach(function(u){
+            var before=u.hp;
+            burst(u.x+16,u.y+26,"#ff7a3a",16);
+            burst(u.x+16,u.y+26,"#fff3b0",8);
+            magicFx(u,"fire");
+            magicDamage(e,u,pow,"fire");
+            lastBreath148.push(before-u.hp);
+          });
+          drawBStatus();
+        }catch(_){}
+      }
+      if(t>=1600) finish();
+    },16);
+    setTimeout(finish,2600); /* watchdog: never softlock */
+  }
+  if(typeof enemyAct==="function"){
+    var _ea148=enemyAct;
+    enemyAct=function(e){
+      try{
+        if(isSummon148(e)&&typeof B!=="undefined"&&B&&!B.over&&
+           !B.animating&&!(window.__V147&&__V147.state())){
+          if(e._rot148==null){
+            var alive=dragons148().filter(function(d){
+              return !d.dead&&d.hp>0;
+            });
+            e._rot148=Math.max(0,alive.indexOf(e))*2;
+            e._act148=0;
+          }
+          e._act148++;
+          if((e._act148+e._rot148)%4===1){
+            breath148(e);
+            return;
+          }
+        }
+      }catch(_){}
+      return _ea148(e);
+    };
+  }
+
+  window.__V148={
+    boxes:function(){
+      return BOX148.map(function(b){
+        return {x:b.x,y:b.y,w:b.w,h:b.h};
+      });
+    },
+    active:active148,
+    breaths:function(){ return breaths148; },
+    lastBreath:function(){ return lastBreath148.slice(); },
+    order:function(){ return order148.slice(); },
+    positions:function(){
+      if(typeof B==="undefined"||!B||!B.enemies) return [];
+      return B.enemies.map(function(e){
+        return {id:e.id,x:e.x,y:e.y,dead:!!e.dead,sum:!!e._sum144};
+      });
+    }
   };
 })();
 </script>
