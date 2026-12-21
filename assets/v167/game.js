@@ -10479,8 +10479,8 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v170-20261221";
-  /* BUILD51="v170-20261221" BUILD52="v170-20261221" BUILD53="v170-20261221" BUILD54="v170-20261221" BUILD55="v170-20261221" BUILD56="v170-20261221" */
+  const BUILD131="v171-20261222";
+  /* BUILD51="v171-20261222" BUILD52="v171-20261222" BUILD53="v171-20261222" BUILD54="v171-20261222" BUILD55="v171-20261222" BUILD56="v171-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd167");
@@ -26633,11 +26633,27 @@ window.__V156={
 (function(){
 "use strict";
 var SP157={
- earth:{name:"ドローム",spr:"sp154earth",color:"#a8e063",skill:"sp_earth154"},
- wind:{name:"カゼル",spr:"sp154wind",color:"#8ef0d2",skill:"sp_wind154"},
- water:{name:"アクアリス",spr:"sp154water",color:"#6ec6ff",skill:"sp_water154"},
- fire:{name:"ホムラ",spr:"sp154fire",color:"#ffb347",skill:"sp_fire154"}
+ earth:{name:"ドローム",spr:"sp154earth",color:"#a8e063",skill:"sp_earth154",row:0},
+ wind:{name:"カゼル",spr:"sp154wind",color:"#8ef0d2",skill:"sp_wind154",row:1},
+ water:{name:"アクアリス",spr:"sp154water",color:"#6ec6ff",skill:"sp_water154",row:2},
+ fire:{name:"ホムラ",spr:"sp154fire",color:"#ffb347",skill:"sp_fire154",row:3}
 };
+/* V171: approved 4x6 spirit skill frame sheet (original, unflipped).
+   Rows earth/wind/water/fire; frames idle/gather/charge/release/
+   follow-through/return. White background removed, alpha preserved. */
+var SPFR171=new Image();
+SPFR171.src="assets/v167/spirit-frames-v171.webp?v=v171-20261222";
+function frame171(el){
+  if(el<0.25) return 0;
+  if(el<0.50) return 1;
+  if(el<0.80) return 2;
+  if(el<1.15) return 3;
+  if(el<1.45) return 4;
+  return 5;
+}
+window.__V171={frameAt:frame171,
+  sheetReady:function(){ return !!(SPFR171.complete&&SPFR171.naturalWidth); },
+  rows:function(){ var o={}; Object.keys(SP157).forEach(function(k){ o[k]=SP157[k].row; }); return o; }};
 Object.keys(SP157).forEach(function(k){
   try{ if(SKILLS[SP157[k].skill]) SKILLS[SP157[k].skill].name=SP157[k].name; }catch(_){}
 });
@@ -26782,24 +26798,33 @@ drawBattle=function(){
   try{
     var k=summon.key, sp=SP157[k]; if(!sp) return r;
     var el=(Date.now()-summon.t0)/1000;
-    var appear=Math.min(1,el/0.38);
-    var vanish=el>1.28?Math.max(0,1-(el-1.28)/0.5):1;
+    var appear=Math.min(1,el/0.25);
+    var vanish=el>1.55?Math.max(0,1-(el-1.55)/0.25):1;
     var a=appear*vanish;
     if(a<=0) return r;
-    effect157(k,el,a);
-    var im=(typeof _eImgObjs!=="undefined")?_eImgObjs[sp.spr]:null;
+    /* full-screen elemental effect builds at charge, peaks on release */
+    var fxA=a*(el<0.5?0.25:el<0.8?0.55:1);
+    effect157(k,el,fxA);
+    var sheet=(SPFR171.complete&&SPFR171.naturalWidth)?SPFR171:null;
+    var im=sheet||((typeof _eImgObjs!=="undefined")?_eImgObjs[sp.spr]:null);
     if(im&&im.complete&&im.naturalWidth){
-      var h=VH*0.78, w=h*im.naturalWidth/im.naturalHeight;
-      if(w>VW*0.82){ w=VW*0.82; h=w*im.naturalHeight/im.naturalWidth; }
+      var h=VH*0.86, w=h;                 /* square frame cells */
+      if(w>VW*0.9){ w=VW*0.9; h=w; }
       var slide=(1-appear)*70;            /* glides in, then fades away */
       var bob=Math.sin(Date.now()/240)*4;
-      var cx=VW/2+slide, cy=(VH-h)/2-12+bob-(1-vanish)*26;
+      var cx=VW/2+slide, cy=(VH-h)/2-8+bob-(1-vanish)*26;
       ctx.save();
       ctx.globalAlpha=a;
       ctx.shadowColor=sp.color; ctx.shadowBlur=30;
-      /* left-facing: horizontally flipped toward the enemies */
-      ctx.translate(cx,0); ctx.scale(-1,1);
-      ctx.drawImage(im,-w/2,cy,w,h);
+      if(sheet){
+        /* original unflipped frames already face the enemies (left) */
+        var fr=frame171(el), cw=sheet.naturalWidth/6, ch=sheet.naturalHeight/4;
+        ctx.drawImage(sheet,fr*cw,sp.row*ch,cw,ch,cx-w/2,cy,w,h);
+      }else{
+        var ow=h*im.naturalWidth/im.naturalHeight;
+        ctx.translate(cx,0); ctx.scale(-1,1);
+        ctx.drawImage(im,-ow/2,cy,ow,h);
+      }
       ctx.restore();
       ctx.save();
       ctx.globalAlpha=a;
@@ -26811,7 +26836,7 @@ drawBattle=function(){
     }
     /* foreground particles over the spirit for depth */
     ctx.save(); ctx.globalAlpha=0.55;
-    effect157(k,el+0.37,a*0.55);
+    effect157(k,el+0.37,fxA*0.55);
     ctx.restore();
   }catch(_){}
   return r;
