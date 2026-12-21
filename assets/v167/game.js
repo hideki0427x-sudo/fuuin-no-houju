@@ -806,7 +806,7 @@ function closeAllMenus(){ [...activeMenus].forEach(f=>{ try{ f(); }catch(e){} })
 function listMenu(el,items,opts){ opts=opts||{};
   return new Promise(resolve=>{
     el.innerHTML=(opts.head?`<div class="mhead">${opts.head}</div>`:"")+
-      items.map((it,i)=>`<div class="mi ${it.dis?"dis":""}" data-i="${i}">${it.label}${it.sub?`<small>${it.sub}</small>`:""}${it.detail?`<span class="mi-detail">${it.detail}</span>`:""}</div>`).join("")+
+      items.map((it,i)=>`<div class="mi ${it.dis?"dis":""} ${it.cls||""}" data-i="${i}">${it.label}${it.sub?`<small>${it.sub}</small>`:""}${it.detail?`<span class="mi-detail">${it.detail}</span>`:""}</div>`).join("")+
       `<div class="scrollhint" style="display:none">▼ ▼ ▼</div>`;
     el.style.display="block"; el.scrollTop=0; let sel=opts.start||0, done=false;
     if(sel<0) sel=0; if(sel>=items.length) sel=Math.max(0,items.length-1);
@@ -9678,12 +9678,16 @@ async function questMenuV41(){
 while(true){
 const items=QUESTS_V41.map(q=>{
 const st=questStateV41(q);
-const label=(st===0?"":st===1?"":st===2?"":"")+" "+q.name;
+const qmeta=st===2?{cls:"q-achieved",badge:"★ 達成・報告待ち",bcls:"qb-achieved"}:
+st>=3?{cls:"q-done",badge:"✓ 完了",bcls:"qb-done"}:
+st===1?{cls:"q-progress",badge:"進行中",bcls:"qb-progress"}:
+{cls:"q-unaccepted",badge:"未受注",bcls:"qb-unaccepted"};
+const label=`<span class="qbadge ${qmeta.bcls}">${qmeta.badge}</span>${q.name}`;
 const sub=q.type==="hunt"||q.type==="collect"?(questProgressV41(q)+"/"+q.n):"";
-return {label:label,sub:sub};
+return {label:label,sub:sub,cls:qmeta.cls};
 });
 items.push({label:"とじる"});
-const sel=await listMenu($("mainmenu"),items,{head:"クエスト"});
+const sel=await listMenu($("mainmenu"),items,{head:"クエスト（★達成＝報告待ち／✓完了）"});
 if(sel<0||sel>=QUESTS_V41.length) break;
 const q=QUESTS_V41[sel]; const st=questStateV41(q);
 if(st===0){ qset("qv41_"+q.id,1); qset("qc_"+q.id,0); questCheckV41(q); await say([["","クエスト「"+q.name+"」を受注した。"+q.desc]]);}
@@ -10475,8 +10479,8 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v167-20261221";
-  /* BUILD51="v167-20261221" BUILD52="v167-20261221" BUILD53="v167-20261221" BUILD54="v167-20261221" BUILD55="v167-20261221" BUILD56="v167-20261221" */
+  const BUILD131="v168-20261221";
+  /* BUILD51="v168-20261221" BUILD52="v168-20261221" BUILD53="v168-20261221" BUILD54="v168-20261221" BUILD55="v168-20261221" BUILD56="v168-20261221" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd167");
