@@ -9574,12 +9574,12 @@ WEAPONS.push(
 {id:"w_rod4",name:"氷晶の竪琴",type:"竪琴",atk:20,mag:30,price:0},
 {id:"w_stf4",name:"星図の筆",type:"筆",atk:18,mag:34,price:0},
 {id:"w_ksw4",name:"深淵を断つ大剣",type:"騎士剣",atk:48,price:0},
-{id:"w_tool4",name:"宝島の工作具",type:"工作具",atk:40,mag:18,price:0},
+{id:"w_tool4",name:"宝島の工作具",type:"工具",atk:40,mag:18,price:0},
 {id:"w_dag6",name:"真・勇者の短剣",type:"短剣",atk:58,mag:10,price:0},
 {id:"w_rod5",name:"真・星明かりの竪琴",type:"竪琴",atk:26,mag:42,price:0},
 {id:"w_ksw5",name:"真・守護の聖剣",type:"騎士剣",atk:60,price:0},
 {id:"w_stf5",name:"真・星の裁きの筆",type:"筆",atk:24,mag:46,price:0},
-{id:"w_tool5",name:"真・オルドの工作具",type:"工作具",atk:52,mag:24,price:0}
+{id:"w_tool5",name:"真・オルドの工作具",type:"工具",atk:52,mag:24,price:0}
 );
 ARMORS.push(
 {id:"a6",name:"鉄壁の鎧",def:30,price:0},
@@ -10479,8 +10479,8 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v168-20261221";
-  /* BUILD51="v168-20261221" BUILD52="v168-20261221" BUILD53="v168-20261221" BUILD54="v168-20261221" BUILD55="v168-20261221" BUILD56="v168-20261221" */
+  const BUILD131="v169-20261221";
+  /* BUILD51="v169-20261221" BUILD52="v169-20261221" BUILD53="v169-20261221" BUILD54="v169-20261221" BUILD55="v169-20261221" BUILD56="v169-20261221" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd167");
@@ -27369,4 +27369,64 @@ function tick165(){
 setTimeout(function(){ setInterval(tick165,500); },2500);
 window.__V165={tick:tick165,completeVisit:completeVisit165,awakenNoa:awakenNoa165,
   state:function(){ var f=flags165(); return f?{map:G.map,stage:G.stage,q7:f.qv41_q7||0,q21:f.qv41_q21||0,awNoa:f.aw41_pino||0,mode:mode,menuOpen:!!menuOpen}:null; }};
+})();
+
+
+/* ===== V169: 宝島の工作具が装備一覧に出ない不具合 =====
+   Root cause: w_tool4/w_tool5 had type "工作具", while Sora's
+   weaponType is "工具"; equipMenu filters by exact type, so owned
+   items were hidden. Normalize both definitions. Existing saves that
+   already opened the Treasure Island chest but do not own/equip
+   w_tool4 receive exactly one copy on load (flag prevents duplicates).
+   Save format unchanged (one new flag only). */
+(function(){
+"use strict";
+try{
+  WEAPONS.forEach(function(w){
+    if(w.id==="w_tool4"||w.id==="w_tool5") w.type="工具";
+  });
+}catch(_){}
+function recover169(){
+  try{
+    if(typeof G==="undefined"||!G||!G.flags||!G.chests) return false;
+    if(!G.chests.c_isle4||G.flags.v169Tool4Recovered) return false;
+    if(!G.equipBag) G.equipBag={};
+    var owned=(G.equipBag.w_tool4||0)>0;
+    var equipped=false;
+    if(G.chars){
+      for(var id in G.chars){
+        if(G.chars[id]&&G.chars[id].weapon==="w_tool4") equipped=true;
+      }
+    }
+    G.flags.v169Tool4Recovered=1;
+    if(!owned&&!equipped){
+      G.equipBag.w_tool4=1;
+      setTimeout(function(){
+        try{ toast("宝島の工作具を受け取った！（ソラの武器）"); }catch(_){}
+      },800);
+      try{ if(typeof writeAuto==="function") writeAuto(); }catch(_){}
+      return true;
+    }
+    try{ if(typeof writeAuto==="function") writeAuto(); }catch(_){}
+    return false;
+  }catch(_){ return false; }
+}
+if(typeof loadData==="function"){
+  var _load169=loadData;
+  loadData=function(d){ var r=_load169(d); recover169(); return r; };
+}
+window.__V169={recover:recover169,
+  state:function(){
+    var w4=null,w5=null;
+    try{
+      w4=WEAPONS.find(function(w){return w.id==="w_tool4";});
+      w5=WEAPONS.find(function(w){return w.id==="w_tool5";});
+    }catch(_){}
+    return {soraType:(typeof CHARS!=="undefined"&&CHARS.gear)?CHARS.gear.weaponType:null,
+      tool4Type:w4?w4.type:null,tool5Type:w5?w5.type:null,
+      chest:(typeof G!=="undefined"&&G&&G.chests)?(G.chests.c_isle4||0):0,
+      bag:(typeof G!=="undefined"&&G&&G.equipBag)?(G.equipBag.w_tool4||0):0,
+      equipped:(typeof G!=="undefined"&&G&&G.chars&&G.chars.gear)?G.chars.gear.weapon:null,
+      recovered:(typeof G!=="undefined"&&G&&G.flags)?(G.flags.v169Tool4Recovered||0):0};
+  }};
 })();
