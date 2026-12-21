@@ -10479,8 +10479,8 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v171-20261222";
-  /* BUILD51="v171-20261222" BUILD52="v171-20261222" BUILD53="v171-20261222" BUILD54="v171-20261222" BUILD55="v171-20261222" BUILD56="v171-20261222" */
+  const BUILD131="v172-20261222";
+  /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd167");
@@ -26638,22 +26638,27 @@ var SP157={
  water:{name:"アクアリス",spr:"sp154water",color:"#6ec6ff",skill:"sp_water154",row:2},
  fire:{name:"ホムラ",spr:"sp154fire",color:"#ffb347",skill:"sp_fire154",row:3}
 };
-/* V171: approved 4x6 spirit skill frame sheet (original, unflipped).
-   Rows earth/wind/water/fire; frames idle/gather/charge/release/
-   follow-through/return. White background removed, alpha preserved. */
-var SPFR171=new Image();
-SPFR171.src="assets/v167/spirit-frames-v171.webp?v=v171-20261222";
-function frame171(el){
-  if(el<0.25) return 0;
-  if(el<0.50) return 1;
-  if(el<0.80) return 2;
-  if(el<1.15) return 3;
-  if(el<1.45) return 4;
-  return 5;
+/* V172: approved contained 12-frame action sheet per spirit.
+   Each sheet is 4 columns x 3 rows of square cells, transparent,
+   with the action kept inside each cell. 12 frames over the
+   existing 1.8s summon; release frames peak with the effect. */
+var SPFR172={};
+Object.keys(SP157).forEach(function(k){
+  var im=new Image();
+  im.src="assets/v167/spirit-"+k+"-frames-v172.webp?v=v172-20261222";
+  SPFR172[k]=im;
+});
+function frame172(el){
+  return Math.max(0,Math.min(11,Math.floor(el/0.15)));
 }
-window.__V171={frameAt:frame171,
-  sheetReady:function(){ return !!(SPFR171.complete&&SPFR171.naturalWidth); },
-  rows:function(){ var o={}; Object.keys(SP157).forEach(function(k){ o[k]=SP157[k].row; }); return o; }};
+window.__V172={frameAt:frame172,
+  sheetReady:function(k){
+    if(k) return !!(SPFR172[k]&&SPFR172[k].complete&&SPFR172[k].naturalWidth);
+    return Object.keys(SPFR172).every(function(key){
+      return SPFR172[key].complete&&SPFR172[key].naturalWidth;
+    });
+  },
+  frames:12, cols:4, rows:3};
 Object.keys(SP157).forEach(function(k){
   try{ if(SKILLS[SP157[k].skill]) SKILLS[SP157[k].skill].name=SP157[k].name; }catch(_){}
 });
@@ -26803,9 +26808,10 @@ drawBattle=function(){
     var a=appear*vanish;
     if(a<=0) return r;
     /* full-screen elemental effect builds at charge, peaks on release */
-    var fxA=a*(el<0.5?0.25:el<0.8?0.55:1);
+    var fr172=frame172(el);
+    var fxA=a*(fr172<4?0.25:fr172<7?0.55:1);
     effect157(k,el,fxA);
-    var sheet=(SPFR171.complete&&SPFR171.naturalWidth)?SPFR171:null;
+    var sheet=(SPFR172[k]&&SPFR172[k].complete&&SPFR172[k].naturalWidth)?SPFR172[k]:null;
     var im=sheet||((typeof _eImgObjs!=="undefined")?_eImgObjs[sp.spr]:null);
     if(im&&im.complete&&im.naturalWidth){
       var h=VH*0.86, w=h;                 /* square frame cells */
@@ -26817,9 +26823,12 @@ drawBattle=function(){
       ctx.globalAlpha=a;
       ctx.shadowColor=sp.color; ctx.shadowBlur=30;
       if(sheet){
-        /* original unflipped frames already face the enemies (left) */
-        var fr=frame171(el), cw=sheet.naturalWidth/6, ch=sheet.naturalHeight/4;
-        ctx.drawImage(sheet,fr*cw,sp.row*ch,cw,ch,cx-w/2,cy,w,h);
+        /* 12 contained action frames; display box size unchanged from V171 */
+        var fr=fr172, cw=sheet.naturalWidth/4, ch=sheet.naturalHeight/3;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(cx-w/2,cy,w,h); ctx.clip();
+        ctx.drawImage(sheet,(fr%4)*cw,Math.floor(fr/4)*ch,cw,ch,cx-w/2,cy,w,h);
+        ctx.restore();
       }else{
         var ow=h*im.naturalWidth/im.naturalHeight;
         ctx.translate(cx,0); ctx.scale(-1,1);
