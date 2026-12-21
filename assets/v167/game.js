@@ -10479,8 +10479,8 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v169-20261221";
-  /* BUILD51="v169-20261221" BUILD52="v169-20261221" BUILD53="v169-20261221" BUILD54="v169-20261221" BUILD55="v169-20261221" BUILD56="v169-20261221" */
+  const BUILD131="v170-20261221";
+  /* BUILD51="v170-20261221" BUILD52="v170-20261221" BUILD53="v170-20261221" BUILD54="v170-20261221" BUILD55="v170-20261221" BUILD56="v170-20261221" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd167");
@@ -23434,7 +23434,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
             var partyAdj=Math.min(1,(m.n+1)/4);
             var groupAdj=(group133<=1)?1.5:(group133>=3?0.85:1);
             var hpF=clamp133(Math.sqrt(baseHp/110),0.5,1.35);
-            var hpT=m.avgDmg*hits*partyAdj*groupAdj*hpF;
+            var hpT=m.avgDmg*hits*partyAdj*groupAdj*hpF*clamp170(Math.pow(b.hp/500,0.25),0.85,1.2);
             if(hpT>u.maxhp){ u.maxhp=Math.round(hpT); u.hp=u.maxhp; }
             var pct=0.04+0.008*m.n;
             var atkF=clamp133(Math.sqrt(u.atk/18),0.55,1.25);
@@ -23443,7 +23443,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
             if(atkT>u.atk) u.atk=Math.round(atkT);
             if(u.mag>=8){
               var magF=clamp133(Math.sqrt(u.mag/14),0.4,1.25);
-              var magT=(0.07*m.avgHp-48+0.35*m.avgDef)/1.7*magF;
+              var magT=(0.07*m.avgHp-48+0.35*m.avgDef)/1.7*magF*clamp170(b.mag/40,0.8,1.3);
               if(magT>u.mag) u.mag=Math.round(magT);
             }
             var defF=clamp133(Math.sqrt(u.def/9),0.55,1.35);
@@ -27429,4 +27429,151 @@ window.__V169={recover:recover169,
       equipped:(typeof G!=="undefined"&&G&&G.chars&&G.chars.gear)?G.chars.gear.weapon:null,
       recovered:(typeof G!=="undefined"&&G&&G.flags)?(G.flags.v169Tool4Recovered||0):0};
   }};
+})();
+
+/* ===== V170: normal enemies fixed by area tier (not party scaling) =====
+   User approved 2026-12-21: bosses unchanged; trash strength is fixed
+   per area (Demon Castle Lv40 class, Abyss Lv60, True Abyss Lv70),
+   early areas keep base stats. This outermost wrapper resets normal
+   enemies to their ENEMIES base (undoing V133 party scaling and the
+   V160 party-level EXP/gold multipliers for trash) and re-scales from
+   a virtual party of the area's tier level. Actual party level/stats
+   never enter the calculation; only party size (solo arcs gentler)
+   and enemy group size adjust, as before. */
+(function(){
+  "use strict";
+  function clamp170(v,a,b){ return Math.max(a,Math.min(b,v)); }
+  function floorOf170(id){ var m=/_([0-9]+)$/.exec(id||""); return m?parseInt(m[1],10):1; }
+  function fieldTier170(){
+    try{
+      var x=G.x||0,y=G.y||0;
+      if(y<26&&x<72) return 34;          /* snow north / Ruta side */
+      if(x<46) return 22;                /* west */
+      if(y>56) return 24;                /* south */
+      if(x>96&&y>44) return 26;          /* east */
+      if(x>96) return 16;                /* Haruka side */
+      return 8;                          /* Minton / central */
+    }catch(_){ return 8; }
+  }
+  function tierFor170(zone,map){
+    var id=zone||map||"";
+    if(id==="shin") return 70;
+    if(/^ura_[1-5]$/.test(id)) return 60;
+    if(/^d5(_[0-9]+)?$/.test(id)) return 40;
+    if(/^sp156fire/.test(id)) return 50;
+    if(/^sp156water/.test(id)) return 46;
+    if(/^sp156wind/.test(id)) return 42;
+    if(/^sp156earth/.test(id)) return 40;
+    if(id==="isle4") return 45;
+    if(id==="mt112"||/^mt112/.test(id)) return 36;
+    if(/^nwcave86/.test(id)) return 36;
+    if(id==="snow") return 34;
+    if(/^drag83/.test(id)) return 34;
+    if(/^hd1/.test(id)) return 34;
+    if(/^d4(_[0-9]+)?$/.test(id)) return 18+floorOf170(id)*2;   /* magic furnace 20-28 */
+    if(/^d3(_[0-9]+)?$/.test(id)) return 18+floorOf170(id)*2;   /* seal temple 20-28 */
+    if(/^d2(_[0-9]+)?$/.test(id)) return 13+floorOf170(id);     /* shadow mountain 14-18 */
+    if(/^d1(_[0-9]+)?$/.test(id)) return 11+floorOf170(id);     /* fog forest 12-16 */
+    if(/^cave(_[0-9]+)?$/.test(id)) return 4+floorOf170(id);    /* first cave 5-9 */
+    if(/^w[12](_[0-9]+)?$/.test(id)) return 20+floorOf170(id)*2;/* west arc 22-30 */
+    if(/^s1(_[0-9]+)?$/.test(id)) return 20+floorOf170(id)*2;   /* south volcano 22-30 */
+    if(id==="fieldw") return 20;
+    if(id==="south") return 22;
+    if(id==="sea") return 28;
+    if(/^hd2/.test(id)) return 28;
+    if(id==="ruins_2") return 22;
+    if(id==="ruins") return 18;
+    if(id==="isle3") return 34;
+    if(id==="isle2") return 28;
+    if(id==="isle") return 30;
+    if(id==="field"||id==="field2") return fieldTier170();
+    if(/rush/.test(id)) return 45;
+    return 24;
+  }
+  function metrics170(tier){
+    var g=Math.min(tier,40)-1+Math.max(0,tier-40)*0.62;
+    var watk=Math.min(55,6+tier*1.15), wmag=Math.min(42,4+tier*0.8);
+    var adef=Math.min(42,4+tier*0.85), amdef=Math.min(14,tier*0.25);
+    var n=0,dmg=0,hp=0,df=0,at=0,sp=0;
+    for(var id in CHARS){
+      var d=CHARS[id]; n++;
+      var atk=d.base.atk+d.grow.atk*g+watk;
+      var mag=d.base.mag+d.grow.mag*g+wmag+amdef;
+      dmg+=Math.max(atk*2.3-18,38+mag*1.7);
+      hp+=d.base.hp+d.grow.hp*g;
+      df+=d.base.def+d.grow.def*g+adef;
+      at+=atk; sp+=d.base.spd+d.grow.spd*g;
+    }
+    return {avgDmg:dmg/n,avgHp:hp/n,avgDef:df/n,avgAtk:at/n,avgSpd:sp/n};
+  }
+  var ctx170={tier:8,group:2};
+  function excluded170(id,u){
+    if(!id||!u||u.boss) return true;
+    if(id.indexOf("b_")===0) return true;
+    if(id.indexOf("e_drag")===0) return true;
+    if(id.indexOf("trial_")===0) return true;
+    if(id==="v41_goldslime") return true;
+    return false;
+  }
+  var last170=[];
+  var _sb170=(typeof startBattle==="function")?startBattle:null;
+  if(_sb170){
+    startBattle=function(ids,opts){
+      try{
+        ctx170={tier:tierFor170(opts&&opts.zone,G&&G.map),
+                group:(ids&&ids.length)||1};
+      }catch(_){}
+      return _sb170(ids,opts);
+    };
+  }
+  var _mu170=(typeof makeUnit==="function")?makeUnit:null;
+  if(_mu170){
+    makeUnit=function(id,isEnemy,idx){
+      var u=_mu170(id,isEnemy,idx);
+      try{
+        if(isEnemy&&u&&!excluded170(id,u)&&ENEMIES[id]){
+          var b=ENEMIES[id], tier=ctx170.tier;
+          /* reset to base: removes V133 party scaling + V160 multipliers */
+          u.maxhp=b.hp; u.hp=b.hp; u.atk=b.atk; u.def=b.def;
+          u.mag=b.mag||0; u.spd=b.spd; u.exp=b.exp||0; u.gold=b.gold||0;
+          if(tier>10){
+            var m=metrics170(tier);
+            var partyN=5;
+            try{ partyN=Math.max(1,(G.party||[]).filter(function(p){return G.chars[p]&&G.chars[p].hp>0;}).length||5); }catch(_){}
+            var hits=Math.min(2.45,0.95+0.05*tier);
+            var partyAdj=Math.min(1,(partyN+1)/4);
+            var groupAdj=(ctx170.group<=1)?1.5:(ctx170.group>=3?0.85:1);
+            var hpF=clamp170(Math.sqrt(b.hp/110),0.5,1.35);
+            var hpT=m.avgDmg*hits*partyAdj*groupAdj*hpF*clamp170(Math.pow(b.hp/500,0.25),0.85,1.2);
+            if(hpT>u.maxhp){ u.maxhp=Math.round(hpT); u.hp=u.maxhp; }
+            var pct=0.04+0.008*partyN;
+            var atkF=clamp170(Math.sqrt(b.atk/18),0.55,1.6);
+            var atkT=Math.min(26+1.9*tier,(pct*m.avgHp+1.05*m.avgDef)/2.3*atkF)*clamp170(b.atk/50,0.75,1.25);
+            if(atkT>u.atk) u.atk=Math.round(atkT);
+            if(b.mag>=8){
+              var magF=clamp170(Math.sqrt(b.mag/14),0.4,1.7);
+              var magT=(0.07*m.avgHp-48+0.35*m.avgDef)/1.7*magF*clamp170(b.mag/40,0.8,1.3);
+              if(magT>u.mag) u.mag=Math.round(magT);
+            }
+            var defF=clamp170(Math.sqrt(b.def/9),0.55,1.35);
+            var defT=Math.min(48,0.34*m.avgAtk*defF);
+            if(defT>u.def) u.def=Math.round(defT);
+            var spdF=clamp170(Math.sqrt(b.spd/12),0.6,1.3);
+            var spdT=0.74*m.avgSpd*spdF;
+            if(spdT>u.spd) u.spd=Math.round(spdT);
+          }
+          var expM=1+Math.max(0,tier-10)*0.09;
+          var goldM=1+Math.max(0,tier-10)*0.045;
+          u.exp=Math.round(u.exp*expM);
+          u.gold=Math.round(u.gold*goldM);
+          last170.push({id:id,tier:tier,hp:u.maxhp,atk:u.atk,mag:u.mag,
+                        def:u.def,spd:u.spd,exp:u.exp,gold:u.gold});
+          if(last170.length>24) last170.shift();
+        }
+      }catch(_){}
+      return u;
+    };
+  }
+  window.__V170={tierFor:tierFor170,metrics:metrics170,
+                 last:function(){ return last170.slice(); }};
 })();
