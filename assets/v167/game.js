@@ -23434,7 +23434,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
             var partyAdj=Math.min(1,(m.n+1)/4);
             var groupAdj=(group133<=1)?1.5:(group133>=3?0.85:1);
             var hpF=clamp133(Math.sqrt(baseHp/110),0.5,1.35);
-            var hpT=m.avgDmg*hits*partyAdj*groupAdj*hpF*clamp170(Math.pow(b.hp/500,0.25),0.85,1.2);
+            var hpT=m.avgDmg*hits*partyAdj*groupAdj*hpF;
             if(hpT>u.maxhp){ u.maxhp=Math.round(hpT); u.hp=u.maxhp; }
             var pct=0.04+0.008*m.n;
             var atkF=clamp133(Math.sqrt(u.atk/18),0.55,1.25);
@@ -23443,7 +23443,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
             if(atkT>u.atk) u.atk=Math.round(atkT);
             if(u.mag>=8){
               var magF=clamp133(Math.sqrt(u.mag/14),0.4,1.25);
-              var magT=(0.07*m.avgHp-48+0.35*m.avgDef)/1.7*magF*clamp170(b.mag/40,0.8,1.3);
+              var magT=(0.07*m.avgHp-48+0.35*m.avgDef)/1.7*magF;
               if(magT>u.mag) u.mag=Math.round(magT);
             }
             var defF=clamp133(Math.sqrt(u.def/9),0.55,1.35);
