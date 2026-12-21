@@ -10479,7 +10479,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v173-20261222";
+  const BUILD131="v174-20261222";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -27626,7 +27626,7 @@ var AW173={
 var SHEET173={};
 Object.keys(AW173).forEach(function(sid){
   var im=new Image();
-  im.src="assets/v167/"+AW173[sid].key+"-awaken-frames-v173.webp?v=v173-20261222";
+  im.src="assets/v167/"+AW173[sid].key+"-awaken-frames-v173.webp?v=v174-20261222";
   SHEET173[AW173[sid].key]=im;
 });
 function frame173(el){
@@ -27762,7 +27762,7 @@ drawBattle=function(){
     ctx.save();
     ctx.fillStyle="rgba(4,4,18,"+(0.62*a)+")"; ctx.fillRect(0,0,VW,VH);
     /* spotlight */
-    var sx=VW*0.56, sy=VH*0.46;
+    var sx=(st.ux!=null?st.ux+24:VW*0.56), sy=(st.uy!=null?st.uy+27:VH*0.46);
     var spot=ctx.createRadialGradient(sx,sy,20,sx,sy,VH*0.62);
     spot.addColorStop(0,"rgba(255,246,220,"+(0.34*a)+")");
     spot.addColorStop(0.55,"rgba(255,240,200,"+(0.12*a)+")");
@@ -27776,10 +27776,10 @@ drawBattle=function(){
     effect173(st.key,el,fxA,st.target);
     var sheet=SHEET173[st.key];
     if(sheet&&sheet.complete&&sheet.naturalWidth){
-      var h=VH*0.88, w=h;
-      if(w>VW*0.92){ w=VW*0.92; h=w; }
+      var CELL174={yu:109,shion:95,gard:118}; /* body height = normal battle (Yu50/Shion48/Gard52) */
+      var h=CELL174[st.key]||109, w=h;
       var slide=(1-appear)*80;
-      var cx=VW*0.56+slide, cy=(VH-h)/2-6-(1-vanish)*22;
+      var cx=(st.ux!=null?st.ux+24:VW*0.56)+slide, cy=(st.uy!=null?st.uy+54:VH*0.72)-h*0.871-(1-vanish)*22;
       var cw=sheet.naturalWidth/4, ch=sheet.naturalHeight/3;
       /* afterimages of previous frames */
       for(var back=2;back>=1;back--){
@@ -27828,7 +27828,7 @@ useSkill=async function(u,sid){
   u.gauge=0; B.animating=true; B.menuFor=null;
   bmsg(u.name+"の "+sk.name+"！");
   try{ AU.se("magic"); }catch(_){}
-  B.aw173={key:info.key,name:info.name,color:info.color,t0:Date.now(),target:tgt};
+  B.aw173={key:info.key,name:info.name,color:info.color,t0:Date.now(),target:tgt,ux:u.x,uy:u.y};
   drawBStatus();
   await wait(1500);                    /* frames + freeze at release */
   if(sk.kind==="phys"){
