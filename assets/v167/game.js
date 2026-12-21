@@ -27611,3 +27611,243 @@ window.__V169={recover:recover169,
   window.__V170={tierFor:tierFor170,metrics:metrics170,
                  last:function(){ return last170.slice(); }};
 })();
+
+/* ===== V173: ユウ/シオン/ガルド覚醒特技カットイン演出 =====
+   暗転＋スポットライト、12コマ、残像、放出時の静止（スローモーション）、
+   全画面リアルエフェクト。効果・MP・ダメージ・セーブ形式は不変。
+   ソラ（オルドの真咆哮）・ノア（精霊）は無変更。 */
+(function(){
+"use strict";
+var AW173={
+ aw_jin:{key:"yu",name:"星屑の連撃",color:"#ffd76e"},
+ aw_sera:{key:"shion",name:"星の鎮魂歌",color:"#bfe3ff"},
+ aw_orban:{key:"gard",name:"守護神の剣",color:"#ffb86e"}
+};
+var SHEET173={};
+Object.keys(AW173).forEach(function(sid){
+  var im=new Image();
+  im.src="assets/v167/"+AW173[sid].key+"-awaken-frames-v173.webp?v=v173-20261222";
+  SHEET173[AW173[sid].key]=im;
+});
+function frame173(el){
+  if(el<1.05) return Math.min(6,Math.floor(el/0.15));
+  if(el<1.5) return 7;                 /* freeze / slow-mo at release */
+  return Math.min(11,8+Math.floor((el-1.5)/0.16));
+}
+function rnd173(i,n){ var x=Math.sin(i*127.1+n*311.7)*43758.5453; return x-Math.floor(x); }
+function effect173(key,el,a,tgt){
+  var t=el; ctx.save();
+  if(key==="yu"){
+    ctx.fillStyle="rgba(20,16,50,"+(0.35*a)+")"; ctx.fillRect(0,0,VW,VH);
+    /* starlight trails sweeping toward enemies (left) */
+    ctx.lineCap="round";
+    for(var i=0;i<46;i++){
+      var p=(t*0.9+rnd173(i,1))%1;
+      var x=VW-p*(VW*1.15), y=rnd173(i,2)*VH*0.8+VH*0.08+Math.sin(t*3+i)*8;
+      var len=50+rnd173(i,3)*130;
+      ctx.strokeStyle="rgba(255,230,160,"+((0.15+0.55*rnd173(i,4))*a)+")";
+      ctx.lineWidth=1.5+rnd173(i,5)*2.5;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+len,y-len*0.18); ctx.stroke();
+      ctx.fillStyle="rgba(255,250,220,"+(0.9*a)+")";
+      ctx.beginPath(); ctx.arc(x,y,2.2,0,7); ctx.fill();
+    }
+    /* hit flashes on target at release */
+    if(tgt&&el>1.05){
+      var fx=tgt.x+24, fy=tgt.y+22, fp=Math.min(1,(el-1.05)/0.45);
+      for(var h=0;h<5;h++){
+        var hx=fx+(rnd173(h,6)-0.5)*70, hy=fy+(rnd173(h,7)-0.5)*60;
+        var hr=(14+30*fp)*(1-h*0.12);
+        var g=ctx.createRadialGradient(hx,hy,1,hx,hy,hr);
+        g.addColorStop(0,"rgba(255,255,240,"+(0.95*a)+")");
+        g.addColorStop(0.4,"rgba(255,215,110,"+(0.6*a)+")");
+        g.addColorStop(1,"rgba(255,180,60,0)");
+        ctx.fillStyle=g; ctx.beginPath(); ctx.arc(hx,hy,hr,0,7); ctx.fill();
+        ctx.strokeStyle="rgba(255,240,190,"+(0.85*a)+")"; ctx.lineWidth=2.5;
+        ctx.beginPath(); ctx.moveTo(hx-hr,hy+hr*0.4); ctx.lineTo(hx+hr,hy-hr*0.4); ctx.stroke();
+      }
+    }
+  }else if(key==="shion"){
+    ctx.fillStyle="rgba(16,24,64,"+(0.32*a)+")"; ctx.fillRect(0,0,VW,VH);
+    /* light rings expanding over allies (right side) */
+    try{
+      aliveAllies().forEach(function(al,idx){
+        var cx=al.x+24, cy=al.y+26;
+        for(var r=0;r<3;r++){
+          var rp=((t*0.55+r/3+idx*0.17)%1);
+          ctx.strokeStyle="rgba(190,227,255,"+((1-rp)*0.75*a)+")";
+          ctx.lineWidth=3-rp*1.6;
+          ctx.beginPath(); ctx.ellipse(cx,cy+16,12+rp*52,(12+rp*52)*0.34,0,0,7); ctx.stroke();
+        }
+        var gg=ctx.createRadialGradient(cx,cy-30,2,cx,cy-30,64);
+        gg.addColorStop(0,"rgba(220,240,255,"+(0.4*a)+")");
+        gg.addColorStop(1,"rgba(160,200,255,0)");
+        ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(cx,cy-30,64,0,7); ctx.fill();
+      });
+    }catch(_){}
+    /* falling light feathers */
+    for(var f=0;f<44;f++){
+      var fp2=(t*0.32+rnd173(f,8))%1;
+      var fx2=rnd173(f,9)*VW+Math.sin(t*2+f)*16, fy2=fp2*(VH+40)-20;
+      ctx.save(); ctx.translate(fx2,fy2); ctx.rotate(Math.sin(t*2.4+f)*0.7);
+      ctx.globalAlpha=a*(0.35+0.6*Math.sin(fp2*Math.PI));
+      ctx.fillStyle=f%3?"#eaf6ff":"#ffe9f4";
+      ctx.beginPath(); ctx.ellipse(0,0,3.2,9,0.5,0,7); ctx.fill();
+      ctx.strokeStyle="rgba(190,220,255,.8)"; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(0,-9); ctx.lineTo(0,9); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
+  }else if(key==="gard"){
+    ctx.fillStyle="rgba(50,30,10,"+(0.34*a)+")"; ctx.fillRect(0,0,VW,VH);
+    var gp=Math.max(0,Math.min(1,(el-1.05)/0.5));
+    /* glowing ground cracks spreading from center-left */
+    ctx.lineCap="round";
+    for(var c=0;c<9;c++){
+      var cx0=VW*(0.08+c*0.1), spread=gp*(60+rnd173(c,10)*90);
+      ctx.strokeStyle="rgba(255,170,70,"+(0.85*a*gp)+")"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(cx0,VH-8);
+      ctx.lineTo(cx0-spread*0.4,VH-26-rnd173(c,11)*20);
+      ctx.lineTo(cx0-spread*0.15,VH-48-rnd173(c,12)*26);
+      ctx.lineTo(cx0-spread*0.55,VH-74-rnd173(c,13)*30); ctx.stroke();
+      ctx.strokeStyle="rgba(255,230,170,"+(0.7*a*gp)+")"; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.moveTo(cx0,VH-8); ctx.lineTo(cx0+spread*0.3,VH-34); ctx.stroke();
+    }
+    /* erupting rocks and light pillars */
+    for(var j=0;j<38;j++){
+      var pp=(t*0.6+rnd173(j,14))%1;
+      var rx=rnd173(j,15)*VW*0.85, ry=VH-pp*VH*0.85, rs=3+rnd173(j,16)*11;
+      ctx.save(); ctx.translate(rx,ry); ctx.rotate(t*2.4+j);
+      ctx.globalAlpha=a*gp*(1-pp*0.5);
+      ctx.fillStyle=j%3?"#8a7350":"#6e5a3c";
+      ctx.beginPath(); ctx.moveTo(-rs,rs*0.6); ctx.lineTo(-rs*0.3,-rs);
+      ctx.lineTo(rs,-rs*0.4); ctx.lineTo(rs*0.7,rs*0.8); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
+    if(gp>0){
+      var glow=ctx.createRadialGradient(VW*0.35,VH,20,VW*0.35,VH,VW*0.8);
+      glow.addColorStop(0,"rgba(255,170,70,"+(0.4*a*gp)+")");
+      glow.addColorStop(1,"rgba(255,120,40,0)");
+      ctx.fillStyle=glow; ctx.fillRect(0,0,VW,VH);
+    }
+  }
+  ctx.restore();
+}
+var _db173=drawBattle;
+drawBattle=function(){
+  var st=null;
+  try{ if(typeof B!=="undefined"&&B&&B.aw173) st=B.aw173; }catch(_){}
+  if(!st) return _db173();
+  /* Gard: enemy pushback visual (temporary offset, restored after draw) */
+  var pushed=null, oldX=0;
+  try{
+    if(st.key==="gard"&&st.target&&!st.target.dead){
+      var el0=(Date.now()-st.t0)/1000;
+      if(el0>1.05&&el0<2.1){
+        pushed=st.target; oldX=pushed.x;
+        pushed.x=oldX-Math.round(20*Math.sin(Math.min(1,(el0-1.05)/0.5)*Math.PI*0.5)*(el0>1.8?Math.max(0,1-(el0-1.8)/0.3):1));
+      }
+    }
+  }catch(_){}
+  var r=_db173();
+  if(pushed) pushed.x=oldX;
+  try{
+    var el=(Date.now()-st.t0)/1000;
+    var appear=Math.min(1,el/0.22);
+    var vanish=el>2.05?Math.max(0,1-(el-2.05)/0.3):1;
+    var a=appear*vanish; if(a<=0) return r;
+    var fr=frame173(el);
+    var fxA=a*(fr<4?0.3:fr<7?0.6:1);
+    /* darkened cut-in */
+    ctx.save();
+    ctx.fillStyle="rgba(4,4,18,"+(0.62*a)+")"; ctx.fillRect(0,0,VW,VH);
+    /* spotlight */
+    var sx=VW*0.56, sy=VH*0.46;
+    var spot=ctx.createRadialGradient(sx,sy,20,sx,sy,VH*0.62);
+    spot.addColorStop(0,"rgba(255,246,220,"+(0.34*a)+")");
+    spot.addColorStop(0.55,"rgba(255,240,200,"+(0.12*a)+")");
+    spot.addColorStop(1,"rgba(255,240,200,0)");
+    ctx.fillStyle=spot; ctx.fillRect(0,0,VW,VH);
+    /* diagonal cut-in bands */
+    ctx.fillStyle="rgba(10,10,34,"+(0.55*a)+")";
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(VW,0); ctx.lineTo(VW,VH*0.1); ctx.lineTo(0,VH*0.2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0,VH); ctx.lineTo(VW,VH); ctx.lineTo(VW,VH*0.9); ctx.lineTo(0,VH*0.8); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    effect173(st.key,el,fxA,st.target);
+    var sheet=SHEET173[st.key];
+    if(sheet&&sheet.complete&&sheet.naturalWidth){
+      var h=VH*0.88, w=h;
+      if(w>VW*0.92){ w=VW*0.92; h=w; }
+      var slide=(1-appear)*80;
+      var cx=VW*0.56+slide, cy=(VH-h)/2-6-(1-vanish)*22;
+      var cw=sheet.naturalWidth/4, ch=sheet.naturalHeight/3;
+      /* afterimages of previous frames */
+      for(var back=2;back>=1;back--){
+        var pf=fr-back; if(pf<0) continue;
+        ctx.save();
+        ctx.globalAlpha=a*0.22*(3-back);
+        ctx.beginPath(); ctx.rect(cx-w/2+back*16,cy,w,h); ctx.clip();
+        ctx.drawImage(sheet,(pf%4)*cw,Math.floor(pf/4)*ch,cw,ch,cx-w/2+back*16,cy,w,h);
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.globalAlpha=a;
+      ctx.shadowColor=st.color; ctx.shadowBlur=fr>=7?42:26;
+      ctx.beginPath(); ctx.rect(cx-w/2,cy,w,h); ctx.clip();
+      ctx.drawImage(sheet,(fr%4)*cw,Math.floor(fr/4)*ch,cw,ch,cx-w/2,cy,w,h);
+      ctx.restore();
+      /* release flash */
+      if(el>1.05&&el<1.5){
+        ctx.save();
+        ctx.fillStyle="rgba(255,252,235,"+(0.28*a*(1-(el-1.05)/0.45))+")";
+        ctx.fillRect(0,0,VW,VH); ctx.restore();
+      }
+      ctx.save();
+      ctx.globalAlpha=a;
+      ctx.font="bold 23px sans-serif"; ctx.textAlign="center";
+      ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,.85)";
+      ctx.strokeText(st.name,VW/2,VH-34);
+      ctx.fillStyle=st.color; ctx.fillText(st.name,VW/2,VH-34);
+      ctx.textAlign="left"; ctx.restore();
+    }
+  }catch(_){}
+  return r;
+};
+var _us173=useSkill;
+useSkill=async function(u,sid){
+  var info=AW173[sid];
+  if(!info) return _us173(u,sid);
+  var sk=SKILLS[sid];
+  if(sk.mp&&u.mp<sk.mp){ B.ready.unshift(u); return; }
+  var tgt=null;
+  if(sk.kind==="phys"){
+    tgt=await pickTarget(aliveEnemies(),"敵");
+    if(!tgt){ B.ready.unshift(u); return; }
+  }
+  if(sk.mp) u.mp-=sk.mp;
+  u.gauge=0; B.animating=true; B.menuFor=null;
+  bmsg(u.name+"の "+sk.name+"！");
+  try{ AU.se("magic"); }catch(_){}
+  B.aw173={key:info.key,name:info.name,color:info.color,t0:Date.now(),target:tgt};
+  drawBStatus();
+  await wait(1500);                    /* frames + freeze at release */
+  if(sk.kind==="phys"){
+    if(tgt&&!tgt.dead){ magicFx(tgt,sk.elem); physDamage(u,tgt,sk.pow); }
+    shake(info.key==="gard"?7:4);
+  }else if(sk.kind==="healAll"){
+    aliveAllies().forEach(function(t){ healUnit(t,sk.pow+u.mag*1.6); });
+    try{ AU.se("heal"); }catch(_){}
+  }
+  await wait(850);
+  B.aw173=null;
+  B.animating=false; drawBStatus(); checkEnd();
+};
+window.__V173={frameAt:frame173,
+  sheetReady:function(k){
+    if(k) return !!(SHEET173[k]&&SHEET173[k].complete&&SHEET173[k].naturalWidth);
+    return Object.keys(SHEET173).every(function(key){
+      return SHEET173[key].complete&&SHEET173[key].naturalWidth;
+    });
+  },
+  skills:Object.keys(AW173), frames:12, cols:4, rows:3};
+})();
