@@ -10800,8 +10800,8 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v164-20261220";
-  /* BUILD51="v164-20261220" BUILD52="v164-20261220" BUILD53="v164-20261220" BUILD54="v164-20261220" BUILD55="v164-20261220" BUILD56="v164-20261220" */
+  const BUILD131="v165-20261221";
+  /* BUILD51="v165-20261221" BUILD52="v165-20261221" BUILD53="v165-20261221" BUILD54="v165-20261221" BUILD55="v165-20261221" BUILD56="v165-20261221" */
   try{
     if(/^https?:$/.test(location.protocol)){
       const done=sessionStorage.getItem("upd131");
@@ -27580,6 +27580,72 @@ window.__V164={
   messages:MSG164,
   entrances:{earth:[75,27],wind:[68,56],water:[52,44],fire:[104,67]}
 };
+})();
+</script>
+
+<script>
+/* ===== V165: visit quest current-map completion / Noa awakening =====
+   Root cause: q7 target map was "ruta", but Ruta's actual map id is
+   "village", so onEnterMap could never complete it. Also, accepting a
+   visit quest while already standing on its map had no re-check.
+   Poll only in free field control (not battle/event/menu/title): complete
+   q7 in Ruta and q21 on Treasure Island, then run Noa's awakening once
+   its existing conditions are met. Save format/flags unchanged. */
+(function(){
+"use strict";
+var busy165=false;
+function flags165(){ return (typeof G!=="undefined"&&G&&G.flags)||null; }
+function free165(){
+  try{ return !!flags165()&&typeof mode!=="undefined"&&mode==="field"&&
+    (typeof menuOpen==="undefined"||!menuOpen); }catch(_){ return false; }
+}
+function completeVisit165(){
+  var f=flags165(); if(!f) return false;
+  var changed=false;
+  if(G.map==="village"&&f.qv41_q7===1){
+    f.qv41_q7=2; changed=true;
+    try{ toast("クエスト達成：ノアの星図（メニューで報告）"); }catch(_){}
+  }
+  if(G.map==="isle4"&&f.qv41_q21===1){
+    f.qv41_q21=2; changed=true;
+    try{ toast("クエスト達成：宝島の探索（メニューで報告）"); }catch(_){}
+  }
+  if(changed){ try{ if(typeof writeAuto==="function") writeAuto(); }catch(_){} }
+  return changed;
+}
+async function awakenNoa165(){
+  var f=flags165();
+  if(!f||busy165||!free165()) return false;
+  if(f.aw41_pino||!(f.qv41_q7>=2)||G.stage<9||!G.party||G.party.indexOf("pino")<0) return false;
+  busy165=true;
+  f.aw41_pino=1; /* set first: existing map-travel check cannot duplicate it */
+  var prevMode=mode;
+  try{
+    mode="event";
+    try{ if(typeof chapterCard==="function") await chapterCard("覚醒","― ノア ―"); }catch(_){}
+    await say([
+      ["ノア","星図が、僕の筆に集まってくる……！ 村のみんなの名前も、星も、全部描ける！"],
+      ["","ノアの筆に星屑が集まった！ ノアは覚醒した！"]
+    ]);
+    try{ AU.se("level"); }catch(_){}
+    try{ toast("ノアが覚醒した！ 新スキル習得！"); }catch(_){}
+  }catch(_){
+    /* Flag remains set, matching existing awakening behaviour; never softlock. */
+  }finally{
+    try{ mode="field"; render(); }catch(_){ try{ mode=prevMode; }catch(__){} }
+    try{ if(typeof writeAuto==="function") writeAuto(); }catch(_){}
+    busy165=false;
+  }
+  return true;
+}
+function tick165(){
+  if(busy165||!free165()) return;
+  completeVisit165();
+  awakenNoa165();
+}
+setInterval(tick165,500);
+window.__V165={tick:tick165,completeVisit:completeVisit165,awakenNoa:awakenNoa165,
+  state:function(){ var f=flags165(); return f?{map:G.map,stage:G.stage,q7:f.qv41_q7||0,q21:f.qv41_q21||0,awNoa:f.aw41_pino||0,mode:mode,menuOpen:!!menuOpen}:null; }};
 })();
 </script>
 </body>
