@@ -14,7 +14,7 @@
     <link rel="icon" href="data:," />
     <title>The Sealed Orb</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <style>
       :root{
         --ink:#e8e4d8; --dim:#9a94a6; --panel:#10101e; --panel2:#181830;
@@ -10800,16 +10800,25 @@ const SPR47={"down_walk": {"uri": "data:image/webp;base64,UklGRs4lAABXRUJQVlA4WA
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v165-20261221";
-  /* BUILD51="v165-20261221" BUILD52="v165-20261221" BUILD53="v165-20261221" BUILD54="v165-20261221" BUILD55="v165-20261221" BUILD56="v165-20261221" */
+  const BUILD131="v166-20261221";
+  /* BUILD51="v166-20261221" BUILD52="v166-20261221" BUILD53="v166-20261221" BUILD54="v166-20261221" BUILD55="v166-20261221" BUILD56="v166-20261221" */
   try{
     if(/^https?:$/.test(location.protocol)){
-      const done=sessionStorage.getItem("upd131");
-      if(!done){
-        fetch(location.href.split("?")[0]+"?u="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
-          const m=t.match(/BUILD\d+="([^"]+)"/);
-          if(m&&m[1]!==BUILD131){ sessionStorage.setItem("upd131","1"); location.replace(location.href.split("?")[0]+"?v="+m[1]); }
-        }).catch(()=>{});
+      const done=sessionStorage.getItem("upd166");
+      if(!done&&/\.github\.io$/.test(location.hostname)){
+        /* V166 startup fix: never download the whole ~70MB page again just
+           to check the build. version.txt is a few bytes; check it after
+           the title has had time to appear. */
+        setTimeout(()=>{
+          fetch(new URL("version.txt?u="+Date.now(),location.href),{cache:"no-store"})
+            .then(r=>r.ok?r.text():"").then(t=>{
+              const v=(t||"").trim();
+              if(/^v\d+-\d{8}$/.test(v)&&v!==BUILD131){
+                try{sessionStorage.setItem("upd166","1");}catch(_){}
+                location.replace(location.href.split("?")[0]+"?v="+v);
+              }
+            }).catch(()=>{});
+        },4000);
       }
     }
   }catch(_){}
@@ -27584,7 +27593,7 @@ window.__V164={
 </script>
 
 <script>
-/* ===== V165: visit quest current-map completion / Noa awakening =====
+/* ===== V165/V166: visit quest current-map completion / Noa awakening =====
    Root cause: q7 target map was "ruta", but Ruta's actual map id is
    "village", so onEnterMap could never complete it. Also, accepting a
    visit quest while already standing on its map had no re-check.
@@ -27643,7 +27652,7 @@ function tick165(){
   completeVisit165();
   awakenNoa165();
 }
-setInterval(tick165,500);
+setTimeout(function(){ setInterval(tick165,500); },2500);
 window.__V165={tick:tick165,completeVisit:completeVisit165,awakenNoa:awakenNoa165,
   state:function(){ var f=flags165(); return f?{map:G.map,stage:G.stage,q7:f.qv41_q7||0,q21:f.qv41_q21||0,awNoa:f.aw41_pino||0,mode:mode,menuOpen:!!menuOpen}:null; }};
 })();
