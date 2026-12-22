@@ -9669,7 +9669,7 @@ if(questStateV41(q)!==1) return;
 let done=false;
 if(q.type==="hunt") done=qget("qc_"+q.id)>=q.n;
 else if(q.type==="collect") done=(G.items[q.item]||0)>=q.n;
-else if(q.type==="boss") done=qget(q.flag)===1;
+else if(q.type==="boss") done=!!qget(q.flag); /* V175: uraBossDone is boolean true */
 else if(q.type==="execall") done=execCountV41()>=5;
 if(done){ qset("qv41_"+q.id,2); toast("クエスト達成："+q.name+"（メニューで報告）");}
 }
@@ -10479,7 +10479,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v174-20261222";
+  const BUILD131="v175-20261222";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -27626,7 +27626,7 @@ var AW173={
 var SHEET173={};
 Object.keys(AW173).forEach(function(sid){
   var im=new Image();
-  im.src="assets/v167/"+AW173[sid].key+"-awaken-frames-v173.webp?v=v174-20261222";
+  im.src="assets/v167/"+AW173[sid].key+"-awaken-frames-v173.webp?v=v175-20261222";
   SHEET173[AW173[sid].key]=im;
 });
 function frame173(el){
@@ -27850,4 +27850,17 @@ window.__V173={frameAt:frame173,
     });
   },
   skills:Object.keys(AW173), frames:12, cols:4, rows:3};
+})();
+
+/* V175: ura-boss quest recheck for existing saves (uraBossDone=true boolean) */
+(function(){
+  function recheck175(){
+    try{
+      if(typeof G==="undefined"||!G||!G.flags) return;
+      if(G.flags.qv41_q22===1&&G.flags.uraBossDone){ G.flags.qv41_q22=2; if(typeof toast==="function") toast("クエスト達成：深淵の古魔神討伐（メニューで報告）"); }
+      if(G.flags.qv41_q23===1&&G.flags.trueCleared){ G.flags.qv41_q23=2; if(typeof toast==="function") toast("クエスト達成：真の深淵への挑戦（メニューで報告）"); }
+    }catch(_){}
+  }
+  setInterval(recheck175,800);
+  window.__V175={recheck:recheck175};
 })();
