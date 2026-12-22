@@ -9807,8 +9807,6 @@ const lines=[
 ["ソラ","オルドも喜んでる！ これからは、空も海も、みんなのものだね！"],
 ["","霧は完全に晴れ、世界に本当の平和が戻った。"],
 ["ユウ","さあ、帰ろう。みんなの待つ街へ。……俺たちの冒険は、ここからも続いていく！"],
-["","― 真エンディング ―"],
-["","THE END"],
 ];
 await say(lines);
 AU.se("level");
@@ -10479,7 +10477,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v181-20261223";
+  const BUILD131="v182-20261223";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -20805,7 +20803,7 @@ function drawBanquet115(){
   }
   ctx.restore();
 }
-/* the existing end roll, reused verbatim (CAST, ending BGM, THE END last);
+/* the existing end roll, reused verbatim (CAST, ending BGM; V182: no THE END);
    afterwards play resumes in Minton instead of the main ending's wake-up */
 async function endRoll115(){
   AU.play("ending",true);
@@ -20818,9 +20816,7 @@ async function endRoll115(){
     "騎士グレン<br>魔導師エルド<br>船大工ガンゾ<br>"+
     "竜騎士アグニ<br>灯台守ガイ<br>長老オルフェ<br><br>"+
     "そして、この世界を旅してくれた<br>あなたへ<br><br><br>"+
-    "THANK YOU FOR PLAYING</div>"+
-    "<div style='height:55vh'></div>"+
-    "<div class='theend'>THE END</div>";
+    "THANK YOU FOR PLAYING</div>";
   el.style.display="block";
   pressQ.length=0;
   const total=sc.scrollHeight-innerHeight*0.5;
@@ -29056,4 +29052,29 @@ window.__V173={frameAt:frame173,
     prefetched:function(){ return prefetched181; },
     src:SRC181
   };
+})();
+
+
+/* ===== V182: true ura boss ending = ura boss ending, no THE END =====
+   User 2026-12-23: after the true ura boss third form, the movie
+   plays, then the ending should be the same as after the ura boss
+   (深淵の古魔神); the dialogue "the end" is not needed. Both movies
+   are unchanged (V140 ura / V181 shin). The shin victory already
+   flowed into the shared banquetEnding115 (exit dungeon -> dragon
+   flight to Minton -> banquet with walking NPCs and the whole party
+   -> end roll -> wake in Minton); the differences were the closing
+   "― 真エンディング ―" / "THE END" dialogue lines in trueEndingV41
+   and the "THE END" last line of the shared banquet end roll
+   (endRoll115). V182 removes those three lines in place above, so
+   shin is now: movie -> true-ending dialogue (no THE END) ->
+   真・勇者の短剣 reward -> the identical banquet ending as ura,
+   whose roll now ends on THANK YOU FOR PLAYING and holds for A
+   (waitEndingA118) exactly as before. The main (demon king) ending
+   roll is a separate flow and is untouched. trueCleared, q23,
+   shinKills scaling, rewards, repeat victories (movie + ending
+   replay) and the save format are unchanged. */
+(function(){
+  "use strict";
+  window.__V182={build:"v182-20261223",theEndRemoved:true,
+    sharedBanquetEnding:true};
 })();
