@@ -10477,7 +10477,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v183-20261223";
+  const BUILD131="v184-20261223";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -20929,7 +20929,9 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
           await banquetEnding115("shin");
           return;
         }
-        if(i>4&&after===before&&mode==="field"&&!dlgOpen) return; /* defeat / escape */
+        if(i>4&&after===before&&mode==="field"&&!dlgOpen&&
+           !(window.__V134&&window.__V134.playing&&window.__V134.playing())&&
+           !document.getElementById("endingMovieOv134")) return; /* defeat / escape (V184: never during the movie) */
       }
     })();
   };
@@ -28797,7 +28799,9 @@ window.__V173={frameAt:frame173,
       var fadeEl=document.getElementById("fade");
       var fading=fadeEl&&parseFloat(fadeEl.style.opacity||"0")>0.05;
       if(vis("dlg")||vis("cmdmenu")||vis("mainmenu")||vis("chapter")||
-         vis("title")||fading){ stuckSince178=0; return; }
+         vis("title")||vis("endingMovieOv134")||vis("movieOv")||fading||
+         (window.__V134&&window.__V134.playing&&window.__V134.playing())){
+        stuckSince178=0; return; } /* V184: movie overlay is UI, not stuck */
       if(!stuckSince178){ stuckSince178=Date.now(); return; }
       if(Date.now()-stuckSince178>2500){
         stuckSince178=0; watchdog178++;
@@ -29094,4 +29098,138 @@ window.__V173={frameAt:frame173,
   "use strict";
   window.__V183={build:"v183-20261223",theEndInRollRestored:true,
     theEndInTrueDialogueRemoved:true};
+})();
+
+
+/* ===== V184: true ura boss movie -> ending must always happen =====
+   User device report 2026-12-23: after defeating the true ura boss
+   third form, the movie plays, then the ending does not happen.
+   Root cause (reproduced headless on shipped V183 with real timers):
+   the V178 shin stuck-event watchdog did not count the ending-movie
+   overlay (#endingMovieOv134) as UI. The shin movie runs with
+   mode="event" on map "shin" and no dialogue/menu open, so 2.5s into
+   the 30s movie the watchdog forced mode="field". The V115 shin
+   banquet watcher (500ms poll) then saw shinKills unchanged +
+   mode="field" + no dialogue, took its defeat/escape exit, and
+   returned permanently. Dialogue/reward still ran after the movie,
+   then the player was simply back on the field in shin: no banquet
+   ending, no end roll. The ura boss was unaffected (map ura_5, the
+   watchdog only watches shin). Stub checks that ended the movie
+   quickly never crossed the 2.5s watchdog, so they missed it.
+   V184 fixes it in three layers (two in place above, this block is
+   the third):
+   1. V178 watchdog: movie overlay / __V134.playing() counts as UI.
+   2. V115 watcher: defeat/escape exit never fires during the movie.
+   3. Here: the shared movie player gets a convergence wrapper --
+      one in-flight play at a time (double-run returns the same
+      promise), mode="event" is re-asserted while the movie runs so
+      no watchdog can flip it to field mid-movie, and a hard 45s
+      timeout (30s movie + buffer; the player's own ended / skip /
+      error / stall / 40s-cap paths all finish sooner) resolves the
+      continuation exactly once even if the video element never
+      fires another event. Plus a stuck-state rescue: if a shin
+      victory somehow returns to field mode in shin with no banquet
+      (the exact V183 stuck state) for over 1.5s, run the banquet
+      ending once. Movies, dialogue, reward, save format unchanged. */
+(function(){
+  "use strict";
+  var stats184={wraps:0,converged:0,timeouts:0,modeReasserts:0,rescues:0};
+  function moviePlaying184(){
+    try{ return !!(window.__V134&&window.__V134.playing&&window.__V134.playing()); }
+    catch(_){ return false; }
+  }
+  if(window.__V134&&typeof window.__V134.play==="function"&&
+     !window.__V134.__v184){
+    var _play184=window.__V134.play;
+    var inflight184=null;
+    window.__V134.play=function(src){
+      if(inflight184) return inflight184; /* double-run guard */
+      stats184.wraps++;
+      inflight184=new Promise(function(resolve){
+        var done=false;
+        var iv=setInterval(function(){
+          if(done){ clearInterval(iv); return; }
+          try{
+            if(typeof mode!=="undefined"&&mode==="field"){
+              mode="event"; stats184.modeReasserts++;
+            }
+          }catch(_){}
+        },200);
+        var hard=setTimeout(function(){
+          /* last resort: the video element went silent entirely.
+             Tear the overlay down and converge on the same single
+             continuation as ended/skip/error. */
+          stats184.timeouts++;
+          try{
+            var ov=document.getElementById("endingMovieOv134");
+            if(ov&&ov.parentNode) ov.parentNode.removeChild(ov);
+            var v=window.__V134.video&&window.__V134.video();
+            if(v){ v.muted=true; v.volume=0; try{ v.pause(); }catch(_){}
+                   v.style.display="none"; }
+            pressQ.length=0;
+          }catch(_){}
+          finish184();
+        },45000);
+        function finish184(){
+          if(done) return; done=true;
+          clearInterval(iv); clearTimeout(hard);
+          inflight184=null;
+          stats184.converged++;
+          try{ if(typeof mode!=="undefined"&&mode==="field") mode="event"; }catch(_){}
+          resolve();
+        }
+        var p;
+        try{ p=_play184(src); }catch(_){ finish184(); return; }
+        if(p&&p.then) p.then(finish184,finish184);
+        else finish184();
+      });
+      return inflight184;
+    };
+    window.__V134.__v184=true;
+  }
+
+  /* stuck-state rescue for the shin banquet ending */
+  if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&
+     typeof BOSS_FLOORS.shin.scene==="function"&&window.__V115&&
+     typeof window.__V115.banquetEnding==="function"){
+    var _shinScene184=BOSS_FLOORS.shin.scene;
+    BOSS_FLOORS.shin.scene=function(){
+      var before=(typeof G!=="undefined"&&G&&G.flags&&G.flags.shinKills)||0;
+      var r=_shinScene184.apply(this,arguments);
+      var stuckSince=0, polls=0;
+      var iv=setInterval(function(){
+        polls++;
+        try{
+          var after=(G&&G.flags&&G.flags.shinKills)||0;
+          var stuck=after>before&&G&&G.map==="shin"&&
+            typeof mode!=="undefined"&&mode==="field"&&
+            !(typeof dlgOpen!=="undefined"&&dlgOpen)&&
+            !moviePlaying184()&&
+            !(window.__V115.banquetActive&&window.__V115.banquetActive());
+          if(stuck){
+            if(!stuckSince) stuckSince=Date.now();
+            else if(Date.now()-stuckSince>1500){
+              clearInterval(iv);
+              stats184.rescues++;
+              try{ G.flags.shinRunDone115=true; }catch(_){}
+              window.__V115.banquetEnding("shin");
+              return;
+            }
+          }else stuckSince=0;
+          /* scene settled without a shin victory (defeat/escape), or
+             the banquet already took the player out of shin: stop. */
+          if(polls>7200) clearInterval(iv);
+          if(after===before&&polls>10&&typeof mode!=="undefined"&&
+             mode==="field"&&!(typeof dlgOpen!=="undefined"&&dlgOpen)&&
+             !moviePlaying184()) clearInterval(iv);
+          if(after>before&&G&&G.map!=="shin") clearInterval(iv);
+        }catch(_){ clearInterval(iv); }
+      },500);
+      return r;
+    };
+  }
+  window.__V184={build:"v184-20261223",
+    state:function(){ return {wraps:stats184.wraps,
+      converged:stats184.converged,timeouts:stats184.timeouts,
+      modeReasserts:stats184.modeReasserts,rescues:stats184.rescues}; }};
 })();
