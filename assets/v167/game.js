@@ -27864,3 +27864,146 @@ window.__V173={frameAt:frame173,
   setInterval(recheck175,800);
   window.__V175={recheck:recheck175};
 })();
+
+/* V176: true-abyss stairs in ura_5 boss room.
+   Root cause: addPortalV41("ura_5","shin",9,10) searched for a "." floor
+   tile, but ura floors are "v"/"*"/"d", so no portal was ever added and
+   shin was unreachable. Now a glowing stair tile appears two tiles before
+   the boss (on the approach path, outside the boss trigger radius) once
+   uraBossDone is set -- including existing saves. Stepping on it asks
+   before descending, so the ura-boss rematch (one step further) stays
+   reachable. Before the first victory the stairs are invisible/inactive. */
+(function(){
+  var stair176=null;
+  try{
+    var map=(typeof MAPS!=="undefined")?MAPS.ura_5:null;
+    if(map&&map.bossTile){
+      var rows=map.rows,H=rows.length,W=rows[0].length;
+      var bfs=function(sx,sy){ var d={},q=[[sx,sy]]; d[sx+","+sy]=0;
+        while(q.length){ var cur=q.shift(),cx=cur[0],cy=cur[1];
+          var ns=[[1,0],[-1,0],[0,1],[0,-1]];
+          for(var i=0;i<4;i++){ var nx=cx+ns[i][0],ny=cy+ns[i][1];
+            if(nx<0||ny<0||nx>=W||ny>=H||rows[ny][nx]==="#") continue;
+            var k=nx+","+ny; if(k in d) continue;
+            d[k]=d[cx+","+cy]+1; q.push([nx,ny]); } }
+        return d; };
+      var boss=map.bossTile, dBoss=bfs(boss.x,boss.y), dStart=bfs(1,1);
+      var total=dStart[boss.x+","+boss.y];
+      var blocked={};
+      (map.chests||[]).forEach(function(c){ blocked[c.x+","+c.y]=1; });
+      (map.portals||[]).forEach(function(p){ blocked[p.x+","+p.y]=1; });
+      (map.npcs||[]).forEach(function(n){ blocked[n.x+","+n.y]=1; });
+      if(typeof SAVEPOINTS!=="undefined")
+        (SAVEPOINTS.ura_5||[]).forEach(function(s){ blocked[s.x+","+s.y]=1; });
+      blocked[boss.x+","+boss.y]=1; blocked["1,1"]=1;
+      var best=null;
+      for(var y=1;y<H-1;y++) for(var x=1;x<W-1;x++){
+        var k=x+","+y;
+        if(blocked[k]||dBoss[k]!==2||!(k in dStart)) continue;
+        if(total!=null&&dStart[k]+dBoss[k]!==total) continue; /* on approach path */
+        if(!best) best={x:x,y:y};
+      }
+      stair176=best;
+      if(stair176&&!map.portals.some(function(p){ return p.to==="shin"; }))
+        map.portals.push({x:stair176.x,y:stair176.y,to:"shin",tx:9,ty:10,shin176:true});
+      /* shin exit used to land on a wall tile (2,2); land beside the stairs */
+      if(stair176&&typeof MAPS!=="undefined"&&MAPS.shin)
+        (MAPS.shin.portals||[]).forEach(function(p){
+          if(p.to==="ura_5"){ p.tx=stair176.x; p.ty=stair176.y-1; } });
+    }
+  }catch(_){}
+
+  function open176(){
+    try{ return !!(typeof G!=="undefined"&&G&&G.flags&&G.flags.uraBossDone); }
+    catch(_){ return false; }
+  }
+
+  /* gate + confirm before descending; rematch stays one step beyond */
+  try{
+    var _tt176=travelTo;
+    travelTo=async function(mid,tx,ty){
+      try{
+        if(mid==="ura_5"&&tx===2&&ty===2&&stair176&&
+           typeof G!=="undefined"&&G&&G.map==="shin"){
+          tx=stair176.x; ty=stair176.y-1;
+        }
+        if(mid==="shin"&&typeof G!=="undefined"&&G&&G.map==="ura_5"){
+          if(!open176()){
+            if(typeof toast==="function")
+              toast("深淵の古魔神を倒すまでは、この先へ進めない");
+            mode="field"; render(); return;
+          }
+          mode="event";
+          var sel=await listMenu($("cmdmenu"),[
+            {label:"真・深淵へ降りる"},
+            {label:"まだ降りない（古魔神との再戦はこの先）"}
+          ],{head:"真・深淵への階段"});
+          if(sel!==0){ mode="field"; render(); return; }
+        }
+      }catch(_){ try{ mode="field"; }catch(__){} return; }
+      return _tt176(mid,tx,ty);
+    };
+  }catch(_){}
+
+  /* obvious glowing stairs + label, only after the first victory */
+  try{
+    var _render176=render;
+    render=function(){
+      var r=_render176();
+      try{
+        if(!stair176||typeof G==="undefined"||!G||G.map!=="ura_5"||!open176()) return r;
+        if(typeof mode!=="undefined"&&mode==="battle") return r;
+        var sx=stair176.x*TILE-camX, sy=stair176.y*TILE-camY;
+        if(sx<-64||sy<-64||sx>VW+32||sy>VH+32) return r;
+        var pulse=0.65+Math.sin(Date.now()/380)*0.3;
+        ctx.save();
+        var grad=ctx.createRadialGradient(sx+16,sy+16,4,sx+16,sy+16,44);
+        grad.addColorStop(0,"rgba(255,90,80,"+(0.5*pulse)+")");
+        grad.addColorStop(1,"rgba(255,90,80,0)");
+        ctx.fillStyle=grad; ctx.fillRect(sx-28,sy-28,88,88);
+        /* descending steps */
+        ctx.fillStyle="#1a0f1e"; ctx.fillRect(sx+2,sy+4,28,26);
+        var cols=["#8a7ab8","#6a5a98","#4a3a78","#2c2050"];
+        for(var i=0;i<4;i++){
+          ctx.fillStyle=cols[i];
+          ctx.fillRect(sx+4+i*2,sy+6+i*6,24-i*4,4);
+        }
+        ctx.strokeStyle="rgba(255,180,90,"+(0.55+0.4*pulse)+")";
+        ctx.lineWidth=2; ctx.strokeRect(sx+2,sy+4,28,26);
+        /* label */
+        ctx.font="bold 12px sans-serif"; ctx.textAlign="center";
+        var label="真・深淵へ ▼";
+        var tw=ctx.measureText(label).width+14;
+        ctx.fillStyle="rgba(10,6,20,.82)";
+        ctx.fillRect(sx+16-tw/2,sy-22,tw,17);
+        ctx.strokeStyle="rgba(255,180,90,.8)"; ctx.lineWidth=1;
+        ctx.strokeRect(sx+16-tw/2,sy-22,tw,17);
+        ctx.fillStyle="#ffd98a"; ctx.fillText(label,sx+16,sy-9);
+        ctx.restore();
+      }catch(_){}
+      return r;
+    };
+  }catch(_){}
+
+  /* tell the player on entering B5F after the first victory */
+  try{
+    var _oem176=onEnterMap;
+    onEnterMap=function(mid){
+      _oem176(mid);
+      if(mid==="ura_5"&&open176())
+        setTimeout(function(){
+          if(typeof toast==="function")
+            toast("古魔神の手前に、真・深淵へ降りる階段が開いている");
+        },350);
+    };
+  }catch(_){}
+
+  window.__V176={
+    stair:function(){ return stair176; },
+    open:open176,
+    portal:function(){
+      try{ return (MAPS.ura_5.portals||[]).find(function(p){ return p.to==="shin"; })||null; }
+      catch(_){ return null; }
+    }
+  };
+})();
