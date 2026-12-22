@@ -10477,7 +10477,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v184-20261223";
+  const BUILD131="v185-20261223";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -25751,10 +25751,10 @@ function setF154(k,v){ if(typeof G!=="undefined"&&G&&G.flags) G.flags["sp154_"+k
 function hasNoa154(){ return typeof G!=="undefined"&&G&&G.party&&G.party.indexOf("pino")>=0; }
 
 /* ---------- 特技の定義と習得 ---------- */
-SKILLS.sp_earth154={name:"ドローム",kind:"spirit154",mp:12,elem:"earth",desc:"ドローム召喚：味方全員の守備アップ＋敵全体に土ダメージ"};
-SKILLS.sp_wind154={name:"カゼル",kind:"spirit154",mp:16,elem:"none",desc:"カゼル召喚：味方全員の行動速度・回避アップ＋敵全体に風ダメージ"};
-SKILLS.sp_water154={name:"アクアリス",kind:"spirit154",mp:24,elem:"water",desc:"アクアリス召喚：味方全員のHPを大きく回復し、状態異常を治す"};
-SKILLS.sp_fire154={name:"ホムラ",kind:"spirit154",mp:32,elem:"fire",desc:"ホムラ召喚：敵全体に大ダメージ＋炎上させる"};
+SKILLS.sp_earth154={name:"ドローム",kind:"spirit154",mp:12,elem:"earth",desc:"ドローム召喚：味方全員の守備アップ（3ターン）＋敵全体に土ダメージ"};
+SKILLS.sp_wind154={name:"カゼル",kind:"spirit154",mp:16,elem:"none",desc:"カゼル召喚：味方全員の行動速度・回避アップ（3ターン）＋敵全体に風ダメージ"};
+SKILLS.sp_water154={name:"アクアリス",kind:"spirit154",mp:24,elem:"water",desc:"アクアリス召喚：味方全員のHP回復＋状態異常回復＋魔法防御アップ（3ターン）"};
+SKILLS.sp_fire154={name:"ホムラ",kind:"spirit154",mp:32,elem:"fire",desc:"ホムラ召喚：敵全体に大ダメージ＋炎上＋味方全員の攻撃アップ（3ターン）"};
 var _spec154=specialsOf;
 specialsOf=function(id){
   var list=_spec154(id);
@@ -26173,19 +26173,22 @@ useSkill=async function(u,sid){
   drawBStatus();
   await wait(1150);
   if(key==="earth"){
-    aliveAllies().forEach(function(t){ buffStat154(t,"def",1.3,30000); addDmgNum(t,"守備アップ！","#a8e063"); });
+    aliveAllies().forEach(function(t){ applySpiritBuff185(t,"def",1.3); addDmgNum(t,"守備アップ！","#a8e063"); }); bmsg("味方全員の守備が上がった！（3ターン）");
     aliveEnemies().slice().forEach(function(t){ magicFx(t,"earth"); magicDamage(u,t,55,"earth"); });
     shake(4);
   }else if(key==="wind"){
-    aliveAllies().forEach(function(t){ buffStat154(t,"spd",1.35,25000); t._sp154evade=Date.now()+25000; t.gauge=Math.min(1000,(t.gauge||0)+350); addDmgNum(t,"速度アップ！","#8ef0d2"); });
+    aliveAllies().forEach(function(t){ applySpiritBuff185(t,"spd",1.35); t._sp154evade=Date.now()+3600000; t.gauge=Math.min(1000,(t.gauge||0)+350); addDmgNum(t,"速度アップ！","#8ef0d2"); }); bmsg("味方全員の速さと回避が上がった！（3ターン）");
     aliveEnemies().slice().forEach(function(t){ magicFx(t,"none"); magicDamage(u,t,70,"none"); });
     shake(3);
   }else if(key==="water"){
     aliveAllies().forEach(function(t){
       t.poison=false; t.silence=false; t.blind=false;
       healUnit(t,150+u.mag*2.2); magicFx(t,"water");
-    });
+      applySpiritBuff185(t,"mdef",0.7); addDmgNum(t,"魔法防御アップ！","#6ec6ff");
+    }); bmsg("味方全員の魔法防御が上がった！（3ターン）");
   }else if(key==="fire"){
+    aliveAllies().forEach(function(t){ applySpiritBuff185(t,"atk",1.3); addDmgNum(t,"攻撃アップ！","#ffb347"); });
+    bmsg("味方全員の攻撃が上がった！（3ターン）");
     aliveEnemies().slice().forEach(function(t){ magicFx(t,"fire"); magicDamage(u,t,150,"fire");
       if(!t.dead){ t._sp154burn=Date.now()+12000; t._sp154burnNext=Date.now()+2500; addDmgNum(t,"炎上！","#ffb347"); } });
     shake(6);
@@ -29232,4 +29235,81 @@ window.__V173={frameAt:frame173,
     state:function(){ return {wraps:stats184.wraps,
       converged:stats184.converged,timeouts:stats184.timeouts,
       modeReasserts:stats184.modeReasserts,rescues:stats184.rescues}; }};
+})();
+
+/* ===== V185: ノア4大精霊バージョンアップ（3ターン制バフ） =====
+   ドローム=守備+30% / カゼル=速さ+35%・回避 / アクアリス=魔法ダメージ-30% /
+   ホムラ=攻撃+30%。各キャラが3回行動するまで有効。再使用は上書き・残り3ターンに更新（重ねがけなし）。 */
+function applySpiritBuff185(u,kind,mul){
+  if(!u._v185buffs) u._v185buffs={};
+  if(!u._v185base) u._v185base={};
+  if(kind!=="mdef"){
+    if(!u._v185buffs[kind]) u._v185base[kind]=u[kind];
+    u[kind]=Math.round(u._v185base[kind]*mul);
+  }
+  u._v185buffs[kind]={turns:3,mul:mul};
+  try{ drawBStatus(); }catch(_){}
+}
+function expireSpiritBuff185(u,kind){
+  var labels={atk:"攻撃アップ",def:"守備アップ",spd:"速度アップ",mdef:"魔法防御アップ"};
+  if(kind!=="mdef"&&u._v185base&&u._v185base[kind]!=null) u[kind]=u._v185base[kind];
+  if(kind==="spd") u._sp154evade=0;
+  if(u._v185buffs) delete u._v185buffs[kind];
+  try{ addDmgNum(u,(labels[kind]||kind)+"が切れた","#c8c8d8"); drawBStatus(); }catch(_){}
+}
+function tickSpiritBuffs185(u,beforeKeys){
+  if(!u||u.isEnemy||!u._v185buffs) return;
+  beforeKeys.forEach(function(kind){
+    var b=u._v185buffs[kind]; if(!b) return;
+    b.turns--;
+    if(b.turns<=0) expireSpiritBuff185(u,kind);
+  });
+  try{ drawBStatus(); }catch(_){}
+}
+(function(){
+  /* 魔法防御アップ: 魔法ダメージを30%軽減 */
+  var _md185=magicDamage, _hurt185=hurtUnit, guard185=false;
+  magicDamage=function(att,tgt,pow,elem){
+    var prev=guard185; guard185=true;
+    try{ return _md185(att,tgt,pow,elem); } finally{ guard185=prev; }
+  };
+  hurtUnit=function(u,dmg,label,noAnim){
+    if(guard185&&u&&!u.isEnemy&&u._v185buffs&&u._v185buffs.mdef) dmg*=0.7;
+    return _hurt185(u,dmg,label,noAnim);
+  };
+  /* 行動ごとに残りターンを減らす（使用した行動自体は数えない） */
+  function wrap185(orig){
+    return async function(u){
+      var before=(u&&!u.isEnemy&&u._v185buffs)?Object.keys(u._v185buffs):[];
+      var r=await orig.apply(this,arguments);
+      tickSpiritBuffs185(u,before);
+      return r;
+    };
+  }
+  if(typeof doAction==="function") doAction=wrap185(doAction);
+  if(typeof useSkill==="function") useSkill=wrap185(useSkill);
+  /* ステータス欄にバフ残りターンを表示 */
+  var _dbs185=drawBStatus;
+  drawBStatus=function(){
+    _dbs185();
+    try{
+      if(!B) return;
+      var el=document.getElementById("bstatus"); if(!el) return;
+      var icons={atk:"攻↑",def:"守↑",spd:"速↑",mdef:"魔防↑"};
+      var rows=el.querySelectorAll(".bm");
+      B.party.forEach(function(u,i){
+        if(!rows[i]||!u._v185buffs) return;
+        var txt=Object.keys(u._v185buffs).map(function(k){
+          return icons[k]+u._v185buffs[k].turns;
+        }).join(" ");
+        if(txt){
+          var sp=document.createElement("span");
+          sp.style.cssText="color:#ffe9a8;font-size:10px;display:block";
+          sp.textContent=txt;
+          rows[i].appendChild(sp);
+        }
+      });
+    }catch(_){}
+  };
+  window.__V185={build:"v185-20261223",apply:applySpiritBuff185};
 })();
