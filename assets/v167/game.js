@@ -10479,7 +10479,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v177-20261222";
+  const BUILD131="v178-20261222";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -28529,7 +28529,7 @@ window.__V173={frameAt:frame173,
           var cvv=(typeof enemyCanvas==="function")
             ? enemyCanvas("shin1map177") : null;
           if(cvv&&cvv.width){
-            var w=128, h=Math.round(w*cvv.height/Math.max(1,cvv.width));
+            var w=168, h=Math.round(w*cvv.height/Math.max(1,cvv.width));
             ctx.drawImage(cvv,bx+16-w/2,
               by+36-h+Math.sin(Date.now()/600)*1.5,w,h);
           }
@@ -28648,6 +28648,174 @@ window.__V173={frameAt:frame173,
                   _eImgObjs.shin3pow177.naturalWidth),
                 shin3Spr:ENEMIES.b_shin3.spr};
       }catch(e){ return {error:String(e)}; }
+    }
+  };
+})();
+
+;
+
+/* ===== V178: 真・深淵突入フリーズ修正 =====
+   Root cause (reproduced headless): descending while the stick/key is
+   still held down. (1) The held direction auto-repeats inside the
+   confirm menu, cycling the selection, so an A-tap can pick
+   「まだ降りない」 and leave the player standing on the stair tile
+   (portal only fires on arrival, down is a wall: looks frozen,
+   map unchanged). (2) Picking 「降りる」 by tap while still holding
+   down auto-walks south on arrival in shin, straight onto the exit
+   portal, back to ura_5, south onto the stairs again and into the
+   confirm menu with the selection cycling: map unchanged (ura_5),
+   cannot move. Also the shin room still used plain grass tiles and
+   the distortion was centred on the boss tile 8 tiles north, off
+   camera at entry, so the map looked unchanged.
+   Fix: flush held/stick/buffered input around the shin<->ura_5
+   transition (before the confirm menu and after arrival), land
+   farther from the return portals, a 1s portal grace after arrival,
+   abyss floor tiles, distortion centred on screen, boss figure
+   larger and one tile south so it is visible at entry, and a
+   watchdog that returns a UI-less stuck "event" mode in shin to
+   field control. Save format unchanged. */
+(function(){
+  "use strict";
+  var graceUntil178=0, flushes178=0, watchdog178=0;
+
+  function flush178(){
+    flushes178++;
+    try{ for(var k in held) held[k]=false; }catch(_){}
+    try{ heldOrder.length=0; }catch(_){}
+    try{ pressQ.length=0; }catch(_){}
+    try{ bufDir=null; }catch(_){}
+    try{ stickDir=null; }catch(_){}
+  }
+
+  /* --- map look: abyss floor instead of grass, boss visible --- */
+  try{
+    var m178=(typeof MAPS!=="undefined")?MAPS.shin:null;
+    if(m178){
+      m178.rows=m178.rows.map(function(row,y){
+        return row.split("").map(function(c,x){
+          if(c!==".") return c;
+          return ((x*7+y*13)%9===0)?"*":"v";
+        }).join("");
+      });
+      if(m178.bossTile) m178.bossTile={x:9,y:3};
+      (m178.portals||[]).forEach(function(p){
+        if(p.to==="ura_5"){ p.tx=17; p.ty=15; } /* land 2 tiles from stairs */
+      });
+    }
+    var u178=(typeof MAPS!=="undefined")?MAPS.ura_5:null;
+    if(u178) (u178.portals||[]).forEach(function(p){
+      if(p.to==="shin"){ p.tx=9; p.ty=8; } /* land 3 tiles from exit portal */
+    });
+  }catch(_){}
+
+  /* --- input flush + portal grace around the transition --- */
+  if(typeof travelTo==="function"){
+    var _tt178=travelTo;
+    travelTo=async function(mid,tx,ty){
+      var from=(typeof G!=="undefined"&&G)?G.map:null;
+      var cross=(mid==="shin"&&from==="ura_5")||
+                (mid==="ura_5"&&from==="shin");
+      if(!cross) return _tt178(mid,tx,ty);
+      flush178(); /* held direction must not cycle the confirm menu */
+      var r;
+      try{ r=await _tt178(mid,tx,ty); }
+      finally{
+        flush178(); /* nor auto-walk onto the return portal */
+        graceUntil178=Date.now()+1000;
+        try{ if(typeof render==="function") render(); }catch(_){}
+      }
+      return r;
+    };
+  }
+  if(typeof onArrive==="function"){
+    var _oa178=onArrive;
+    onArrive=function(){
+      try{
+        if(Date.now()<graceUntil178&&typeof G!=="undefined"&&G&&
+           (G.map==="shin"||G.map==="ura_5")){
+          var map=curMap();
+          var portal=map&&(map.portals||[]).find(function(p){
+            return p.x===G.x&&p.y===G.y&&
+              (p.to==="shin"||p.to==="ura_5");
+          });
+          if(portal) return; /* bounce guard: step off and back on */
+        }
+      }catch(_){}
+      return _oa178();
+    };
+  }
+
+  /* --- distortion: centre on screen so it is visible at entry --- */
+  if(typeof render==="function"){
+    var _render178=render;
+    render=function(){
+      var r=_render178();
+      try{
+        if(typeof G!=="undefined"&&G&&G.map==="shin"&&
+           (typeof mode==="undefined"||mode!=="battle")){
+          /* V177 already drew it centred on the (off-camera) boss;
+             draw a second, screen-centred pass via the same canvas
+             state by re-invoking the field render is wasteful, so
+             instead overlay a light screen-centred ring set here. */
+          var t=Date.now()/1000, cx=VW/2, cy=VH/2;
+          ctx.save();
+          ctx.fillStyle="rgba(52,14,86,.10)";
+          ctx.fillRect(0,0,VW,VH);
+          for(var i=0;i<4;i++){
+            var ph=(t*0.13+i/4)%1;
+            var rx=40+ph*330, ry=rx*0.60;
+            var a=(1-ph)*0.20, off=2+ph*6;
+            ctx.lineWidth=1.6;
+            ctx.strokeStyle="rgba(255,60,80,"+(a*0.75).toFixed(3)+")";
+            ctx.beginPath(); ctx.ellipse(cx-off,cy,rx,ry,0,0,7); ctx.stroke();
+            ctx.strokeStyle="rgba(70,220,255,"+(a*0.75).toFixed(3)+")";
+            ctx.beginPath(); ctx.ellipse(cx+off,cy,rx,ry,0,0,7); ctx.stroke();
+            ctx.strokeStyle="rgba(190,120,255,"+a.toFixed(3)+")";
+            ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,7); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }catch(_){}
+      return r;
+    };
+  }
+
+  /* --- watchdog: never stay in UI-less event mode inside shin --- */
+  var stuckSince178=0;
+  setInterval(function(){
+    try{
+      if(typeof G==="undefined"||!G||G.map!=="shin"||
+         typeof mode==="undefined"||mode!=="event"){
+        stuckSince178=0; return;
+      }
+      var vis=function(id){
+        var el=document.getElementById(id);
+        return !!(el&&getComputedStyle(el).display!=="none");
+      };
+      var fadeEl=document.getElementById("fade");
+      var fading=fadeEl&&parseFloat(fadeEl.style.opacity||"0")>0.05;
+      if(vis("dlg")||vis("cmdmenu")||vis("mainmenu")||vis("chapter")||
+         vis("title")||fading){ stuckSince178=0; return; }
+      if(!stuckSince178){ stuckSince178=Date.now(); return; }
+      if(Date.now()-stuckSince178>2500){
+        stuckSince178=0; watchdog178++;
+        flush178();
+        mode="field";
+        try{ menuOpen=false; dlgOpen=false; }catch(_){}
+        try{ render(); }catch(_){}
+      }
+    }catch(_){}
+  },400);
+
+  window.__V178={
+    flush:flush178,
+    state:function(){
+      return {flushes:flushes178,watchdog:watchdog178,
+              graceLeft:Math.max(0,graceUntil178-Date.now()),
+              bossTile:(typeof MAPS!=="undefined"&&MAPS.shin)
+                ?MAPS.shin.bossTile:null,
+              shinRows:(typeof MAPS!=="undefined"&&MAPS.shin)
+                ?MAPS.shin.rows.slice():null};
     }
   };
 })();
