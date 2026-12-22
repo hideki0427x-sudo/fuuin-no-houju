@@ -10479,7 +10479,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v178-20261222";
+  const BUILD131="v179-20261223";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -28491,6 +28491,7 @@ window.__V173={frameAt:frame173,
       var r=_render177();
       try{
         if(typeof G!=="undefined"&&G&&G.map==="shin"&&
+           !window.__shinSheet179&&
            (typeof mode==="undefined"||mode!=="battle")){
           var cx=VW/2, cy=VH/2;
           var m=(typeof curMap==="function")?curMap():null;
@@ -28752,6 +28753,7 @@ window.__V173={frameAt:frame173,
       var r=_render178();
       try{
         if(typeof G!=="undefined"&&G&&G.map==="shin"&&
+           !window.__shinSheet179&&
            (typeof mode==="undefined"||mode!=="battle")){
           /* V177 already drew it centred on the (off-camera) boss;
              draw a second, screen-centred pass via the same canvas
@@ -28816,6 +28818,106 @@ window.__V173={frameAt:frame173,
                 ?MAPS.shin.bossTile:null,
               shinRows:(typeof MAPS!=="undefined"&&MAPS.shin)
                 ?MAPS.shin.rows.slice():null};
+    }
+  };
+})();
+
+/* ===== V179: 真・深淵マップ背景を12コマシートに差し替え =====
+   Pre-rendered 12-frame distortion sheet (4x3) cycles at ~7fps as the
+   shin map background, replacing the heavy per-frame procedural
+   distortion overlay on the map (V177/V178 map passes are skipped
+   once the sheet loads; they remain as fallback until then).
+   One drawImage per frame. Collision, portals, boss trigger and
+   save format unchanged. The first-form boss and stairs are baked
+   into the sheet, so the duplicate field-boss figure and tile layer
+   are skipped in shin while the sheet is ready; a glowing marker
+   shows the exact exit portal tile. Third-form battle distortion
+   (V177, dark pass) is unchanged. */
+(function(){
+  "use strict";
+  var img179=new Image();
+  var ready179=false, frames179=0, lastFrame179=-1;
+  img179.onload=function(){
+    ready179=!!(img179.naturalWidth&&img179.naturalHeight);
+    if(ready179) window.__shinSheet179=true;
+    try{ if(typeof render==="function") render(); }catch(_){}
+  };
+  img179.src="assets/v167/shin-distort-frames-v179.webp";
+  function active179(){
+    return ready179&&typeof G!=="undefined"&&G&&G.map==="shin"&&
+      (typeof mode==="undefined"||mode!=="battle");
+  }
+  function frame179(){
+    return Math.floor(Date.now()/140)%12; /* ~7fps */
+  }
+  function drawBg179(){
+    var f=frame179(); lastFrame179=f; frames179++;
+    var fw=img179.naturalWidth/4, fh=img179.naturalHeight/3;
+    var sx=(f%4)*fw, sy=Math.floor(f/4)*fh;
+    /* map is 19x13 tiles = 608x416; align sheet to map bounds */
+    ctx.drawImage(img179,sx,sy,fw,fh,-camX,-camY,608,416);
+  }
+  if(typeof drawTile==="function"){
+    var _dt179=drawTile;
+    drawTile=function(){
+      if(active179()) return; /* sheet is the floor/walls */
+      return _dt179.apply(this,arguments);
+    };
+  }
+  if(typeof drawFieldBoss==="function"){
+    var _dfb179=drawFieldBoss;
+    drawFieldBoss=function(){
+      if(active179()) return; /* first form is baked into the sheet */
+      return _dfb179.apply(this,arguments);
+    };
+  }
+  if(typeof render==="function"){
+    var _render179=render;
+    render=function(){
+      if(!active179()) return _render179();
+      var done=false;
+      var _fr179=ctx.fillRect;
+      ctx.fillRect=function(x,y,w,h){
+        if(!done&&x===0&&y===0&&w===VW&&h===VH&&ctx.fillStyle==="#0a0a14"){
+          done=true;
+          try{ drawBg179(); return; }catch(_){}
+        }
+        return _fr179.apply(ctx,arguments);
+      };
+      try{
+        var r=_render179();
+        if(!done){ try{ drawBg179(); }catch(_){} }
+        /* exact exit portal marker (stairs are baked near bottom) */
+        try{
+          var m=curMap();
+          var portal=m&&(m.portals||[]).find(function(p){
+            return p.to==="ura_5";
+          });
+          if(portal){
+            var ex=portal.x*TILE-camX+16, ey=portal.y*TILE-camY+16;
+            var pulse=0.55+Math.sin(Date.now()/350)*0.25;
+            ctx.save();
+            ctx.strokeStyle="rgba(255,90,120,"+pulse.toFixed(3)+")";
+            ctx.lineWidth=2;
+            ctx.beginPath(); ctx.ellipse(ex,ey+8,20,8,0,0,7); ctx.stroke();
+            ctx.fillStyle="rgba(255,200,220,.95)";
+            ctx.font="bold 13px sans-serif";
+            ctx.textAlign="center";
+            ctx.fillText("▼",ex,ey-6+Math.sin(Date.now()/350)*2);
+            ctx.restore();
+          }
+        }catch(_){}
+        return r;
+      }finally{
+        ctx.fillRect=_fr179;
+      }
+    };
+  }
+  window.__V179={
+    state:function(){
+      return {ready:ready179,frame:lastFrame179,draws:frames179,
+              active:active179(),
+              img:img179.naturalWidth+"x"+img179.naturalHeight};
     }
   };
 })();
