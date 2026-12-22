@@ -10477,7 +10477,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v182-20261223";
+  const BUILD131="v183-20261223";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -20803,7 +20803,7 @@ function drawBanquet115(){
   }
   ctx.restore();
 }
-/* the existing end roll, reused verbatim (CAST, ending BGM; V182: no THE END);
+/* the existing end roll, reused verbatim (CAST, ending BGM, THE END last; V183 restored);
    afterwards play resumes in Minton instead of the main ending's wake-up */
 async function endRoll115(){
   AU.play("ending",true);
@@ -20816,7 +20816,9 @@ async function endRoll115(){
     "騎士グレン<br>魔導師エルド<br>船大工ガンゾ<br>"+
     "竜騎士アグニ<br>灯台守ガイ<br>長老オルフェ<br><br>"+
     "そして、この世界を旅してくれた<br>あなたへ<br><br><br>"+
-    "THANK YOU FOR PLAYING</div>";
+    "THANK YOU FOR PLAYING</div>"+
+    "<div style='height:55vh'></div>"+
+    "<div class='theend'>THE END</div>";
   el.style.display="block";
   pressQ.length=0;
   const total=sc.scrollHeight-innerHeight*0.5;
@@ -29077,4 +29079,19 @@ window.__V173={frameAt:frame173,
   "use strict";
   window.__V182={build:"v182-20261223",theEndRemoved:true,
     sharedBanquetEnding:true};
+})();
+
+
+ /* ===== V183: restore THE END in ending roll only =====
+   User clarified 2026-12-23: do not remove THE END from the ending;
+   only the THE END in the dialogue after defeating the true ura boss
+   is unneeded, because it can be seen in the ending's THE END.
+   V183 restores the shared banquet end roll (endRoll115, ura/true
+   common) final THE END line exactly as before V182. The true-ending
+   dialogue lines "― 真エンディング ―" / "THE END" removed in V182
+   stay removed. Movies, rewards, save format unchanged. */
+(function(){
+  "use strict";
+  window.__V183={build:"v183-20261223",theEndInRollRestored:true,
+    theEndInTrueDialogueRemoved:true};
 })();
