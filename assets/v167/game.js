@@ -10479,7 +10479,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v179-20261223";
+  const BUILD131="v180-20261223";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -28569,7 +28569,7 @@ window.__V173={frameAt:frame173,
           if(!done&&arguments.length>=3&&dx===0&&dy===0&&
              (dw===VW||img.width===VW)&&(dh===VH||img.height===VH)){
             done=true;
-            drawDistort177(boss.x+80,boss.y+96,true);
+            if(!window.__shinBg180) drawDistort177(boss.x+80,boss.y+96,true);
           }
         }catch(_){}
         return r;
@@ -28592,7 +28592,7 @@ window.__V173={frameAt:frame173,
       };
       try{
         var r2=_db177();
-        if(!done) drawDistort177(boss.x+80,boss.y+96,true);
+        if(!done&&!window.__shinBg180) drawDistort177(boss.x+80,boss.y+96,true);
         return r2;
       }finally{
         ctx.drawImage=_di177; ctx.fillRect=_fr177; ctx.ellipse=_el177;
@@ -28918,6 +28918,93 @@ window.__V173={frameAt:frame173,
       return {ready:ready179,frame:lastFrame179,draws:frames179,
               active:active179(),
               img:img179.naturalWidth+"x"+img179.naturalHeight};
+    }
+  };
+})();
+
+
+/* ===== V180: 真の裏ボス戦背景を風景イラストに差し替え =====
+   All three true-abyss forms (b_shin1/2/3) fight in front of the
+   approved scenery illustration (spacetime vortex arena, no
+   characters), pre-rendered cover-fit to 480x320 once. The heavy
+   V177 procedural distortion pass in form-3 battle is skipped once
+   this background is ready (the distortion is baked into the art);
+   a very light vignette + slow ring pulse keeps it alive cheaply.
+   Until the image loads, the previous background/distortion remain.
+   Battle logic, summons, save format unchanged. */
+(function(){
+  "use strict";
+  var img180=new Image();
+  var cv180=null, draws180=0, lastBoss180=null;
+  img180.onload=function(){
+    try{
+      if(!img180.naturalWidth) return;
+      var c=document.createElement("canvas"); c.width=VW; c.height=VH;
+      var g=c.getContext("2d");
+      var sc=Math.max(VW/img180.naturalWidth,VH/img180.naturalHeight);
+      var w=Math.round(img180.naturalWidth*sc),
+          h=Math.round(img180.naturalHeight*sc);
+      g.drawImage(img180,Math.round((VW-w)/2),Math.round((VH-h)/2),w,h);
+      /* slight darkening so sprites/HP bars stay readable */
+      g.fillStyle="rgba(10,4,24,.18)"; g.fillRect(0,0,VW,VH);
+      var gv=g.createRadialGradient(VW/2,VH/2,VH*0.42,VW/2,VH/2,VH*0.98);
+      gv.addColorStop(0,"rgba(16,0,36,0)");
+      gv.addColorStop(1,"rgba(16,0,36,.38)");
+      g.fillStyle=gv; g.fillRect(0,0,VW,VH);
+      cv180=c; window.__shinBg180=true;
+    }catch(_){}
+  };
+  img180.src="assets/v167/shin-battle-bg-v180.webp";
+  function shinBoss180(){
+    try{
+      if(typeof B==="undefined"||!B||!B.enemies) return null;
+      for(var i=0;i<B.enemies.length;i++){
+        var id=B.enemies[i]&&B.enemies[i].id;
+        if(id==="b_shin1"||id==="b_shin2"||id==="b_shin3") return id;
+      }
+    }catch(_){}
+    return null;
+  }
+  if(typeof drawBattle==="function"){
+    var _db180=drawBattle;
+    drawBattle=function(){
+      var bossId=shinBoss180();
+      if(!bossId||!cv180||typeof ctx==="undefined"||!ctx)
+        return _db180();
+      lastBoss180=bossId;
+      var done=false;
+      var _di180=ctx.drawImage;
+      ctx.drawImage=function(img,dx,dy,dw,dh){
+        if(!done&&dx===0&&dy===0&&img&&img.width===VW&&img.height===VH&&
+           (arguments.length===3||(dw===VW&&dh===VH))){
+          done=true; draws180++;
+          var r=_di180.call(ctx,cv180,0,0);
+          /* cheap life: one slow expanding ring, no particle field */
+          try{
+            var t=Date.now()/1000;
+            var ph=(t*0.10)%1;
+            ctx.save();
+            ctx.lineWidth=1.6;
+            ctx.strokeStyle="rgba(200,140,255,"+
+              ((1-ph)*0.16).toFixed(3)+")";
+            ctx.beginPath();
+            ctx.ellipse(VW/2,VH*0.46,60+ph*300,(60+ph*300)*0.58,0,0,7);
+            ctx.stroke();
+            ctx.restore();
+          }catch(_){}
+          return r;
+        }
+        return _di180.apply(ctx,arguments);
+      };
+      try{ return _db180(); }
+      finally{ ctx.drawImage=_di180; }
+    };
+  }
+  window.__V180={
+    state:function(){
+      return {ready:!!cv180,draws:draws180,lastBoss:lastBoss180,
+              boss:shinBoss180(),
+              img:img180.naturalWidth+"x"+img180.naturalHeight};
     }
   };
 })();
