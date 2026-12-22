@@ -10479,7 +10479,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v180-20261223";
+  const BUILD131="v181-20261223";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -23495,6 +23495,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
   "use strict";
   var B64_134="assets/v167/2f02b0ecc592dbe0a585f9ef47f98da6.mp4";
   var blob134=null, playing134=false, plays134=0;
+  var currentSrc134=B64_134, loadedSrc134=null; /* V181: shared player, per-movie src */
   var video134=null, primed134=false, priming134=false;
   var stats162={primes:0,primeRejects:0,unmutedPlays:0,mutedFallbacks:0,tapUnmutes:0,silenced163:0};
   function silence134(v,reset){
@@ -23532,7 +23533,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     if(primed134||priming134||playing134||document.hidden) return;
     try{
       var v=ensureVideo134();
-      if(!v.src) v.src=blobUrl134();
+      if(loadedSrc134!==blobUrl134()){ v.src=blobUrl134(); loadedSrc134=blobUrl134(); }
       priming134=true;
       /* Silent unlock only: muted AND volume 0, and stay that way.
          Never unmute here; unmuting happens solely in the movie. */
@@ -23559,10 +23560,11 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
     if(video134&&!playing134) silence134(video134,true);
   });
 
-  function blobUrl134(){ return B64_134; }
+  function blobUrl134(){ return currentSrc134; }
 
-  function playEndingMovie134(){
+  function playEndingMovie134(src181){
     if(playing134) return Promise.resolve();
+    currentSrc134=src181||B64_134;
     playing134=true; plays134++;
     return new Promise(function(resolve){
       var done=false, watchdog=null, ov=null, v=null, soundBtn=null;
@@ -23664,7 +23666,7 @@ if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin&&typeof BOSS_FLOORS.shin.s
         document.addEventListener("keydown",onKey,true);
         ov.appendChild(v); ov.appendChild(skip); ov.appendChild(soundBtn);
         document.body.appendChild(ov);
-        if(!v.src) v.src=blobUrl134();
+        if(loadedSrc134!==blobUrl134()){ v.src=blobUrl134(); loadedSrc134=blobUrl134(); try{ v.load(); }catch(_){} }
         syncSoundBtn();
         var startedAt=Date.now(), lastT=-1, stallSince=0;
         watchdog=setInterval(function(){
@@ -29006,5 +29008,52 @@ window.__V173={frameAt:frame173,
               boss:shinBoss180(),
               img:img180.naturalWidth+"x"+img180.naturalHeight};
     }
+  };
+})();
+
+
+/* ===== V181: 30s movie after true ura boss third form =====
+   User 2026-12-23: 「真の裏ボス第三形態倒した後に入れてください。」
+   Only a victorious b_shin3 (真・深淵の古魔神, third form) battle
+   plays the new 30s movie, immediately after the battle and before
+   sceneShinV41() sets trueCleared / runs the existing true ending
+   (dialogue, 真・勇者の短剣 reward) unchanged. Form 1/2 victories,
+   defeat/escape and the ura boss never trigger it (the ura boss
+   keeps its separate V140 movie). Repeat victories play it again.
+   Playback reuses the V134/V162/V163 player with a different src:
+   same gesture-unlocked element, skip button / tap / key skip,
+   tap-for-sound fallback, watchdog, and the hard silence guard so
+   the element is muted+volume0+paused+reset outside official
+   playback (no title/field audio bleed). The derivative is an
+   external 960x540 asset; its bytes are prefetched (fetch only,
+   never played) when the third-form battle starts so the movie
+   can start promptly after victory. Save format unchanged. */
+(function(){
+  "use strict";
+  var SRC181="assets/v167/shin-movie-v181.mp4";
+  var plays181=0, prefetched181=false;
+  function prefetch181(){
+    if(prefetched181) return; prefetched181=true;
+    try{ fetch(SRC181).then(function(r){ return r.blob(); }).catch(function(){}); }catch(_){}
+  }
+  if(typeof storyBattle==="function"&&window.__V134&&
+     typeof window.__V134.play==="function"){
+    var _storyBattle181=storyBattle;
+    storyBattle=async function(ids,opts){
+      var isShin3=Array.isArray(ids)&&ids.indexOf("b_shin3")>=0;
+      if(isShin3) prefetch181();
+      var ok=await _storyBattle181(ids,opts);
+      if(ok&&isShin3){
+        plays181++;
+        try{ await window.__V134.play(SRC181); }catch(_){}
+        try{ mode="event"; }catch(_){}
+      }
+      return ok;
+    };
+  }
+  window.__V181={
+    plays:function(){ return plays181; },
+    prefetched:function(){ return prefetched181; },
+    src:SRC181
   };
 })();
