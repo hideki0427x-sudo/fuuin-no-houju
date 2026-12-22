@@ -9782,7 +9782,7 @@ await say([
 ["ユウ","みんな、少し回復して次に備えるぞ！"],
 ]);
 G.party.forEach(id=>{ const c=G.chars[id]; c.hp=Math.min(maxHp(id),c.hp+Math.round(maxHp(id)*0.4)); c.mp=Math.min(maxMp(id),c.mp+Math.round(maxMp(id)*0.4));});
-ok=await storyBattle(["b_shin2","mage"],{boss:true,bg:"moon"});
+ok=await storyBattle(["b_shin2"],{boss:true,bg:"moon"});
 if(!ok){ mode="field"; return;}
 await say([
 ["","瘴気の化身が崩れ、深淵の底から真の姿が現れた！"],
@@ -10479,7 +10479,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v176-20261222";
+  const BUILD131="v177-20261222";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -28004,6 +28004,650 @@ window.__V173={frameAt:frame173,
     portal:function(){
       try{ return (MAPS.ura_5.portals||[]).find(function(p){ return p.to==="shin"; })||null; }
       catch(_){ return null; }
+    }
+  };
+})();
+
+;
+
+/* ===== V177: 真・深淵の古魔神 3形態の仕上げ =====
+   1) 第三形態 b_shin3 の戦闘スプライトを強化イラスト
+      (shin3-powered-v177.webp、背景は透明化済み) に差し替え。
+      ボス枠 218x196 のまま 161x196 で従来 (130x196) より大きく表示。
+   2) 真・深淵マップのボスNPCは第一形態「深淵の真核」の正面姿
+      (shin1-map-v177.webp、背景透明化済み) を大きく表示。
+   3) 第二形態 b_shin2 / 第三形態 b_shin3 は HP半分以下で深淵の眷属
+      (深淵の騎士 / 虚無の魔導士 / 混沌キマイラ) を2体召喚する。
+      倒れた眷属は各自ランダム3〜5ボスターン後に1体ずつ再召喚
+      (V151 ドラゴン方式、予告・カウント表示なし)。
+      ボス撃破で眷属は霧散し勝利が進む。眷属のEXP/ゴールドは0。
+      眷属の強さは深淵エリア帯 (V170 Lv60級) に固定。
+      ボス・眷属とも元の大きさのまま重ね、下の眷属が手前。
+      第一形態 b_shin1 は召喚しない。
+   4) 真・深淵マップは常時、時空の歪み (リング/色収差/粒子/縁の波)
+      を全画面に重ねる。移動・視認性を妨げない薄さで軽量描画。
+   5) 第三形態の戦闘は常時、背景に時空の歪みを表示する。
+   セーブ形式は不変。 */
+(function(){
+  "use strict";
+
+  /* ---------- 1) sprites ---------- */
+  var ART177={
+    shin3pow177:"assets/v167/shin3-powered-v177.webp",
+    shin1map177:"assets/v167/shin1-map-v177.webp"
+  };
+  try{
+    Object.keys(ART177).forEach(function(k){
+      if(typeof ESPR_IMG!=="undefined") ESPR_IMG[k]=ART177[k];
+      if(typeof _eImgObjs!=="undefined"){
+        var im=new Image(); im.src=ART177[k]; _eImgObjs[k]=im;
+      }
+    });
+    if(typeof ENEMIES!=="undefined"&&ENEMIES.b_shin3)
+      ENEMIES.b_shin3.spr="shin3pow177";
+    if(typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin){
+      BOSS_FLOORS.shin.spr="shin1map177";
+      BOSS_FLOORS.shin.label="深淵の真核";
+      BOSS_FLOORS.shin.ring="255,80,80";
+    }
+  }catch(_){}
+
+  /* ---------- 3) abyss-minion summons for form2 / form3 ---------- */
+  var TARGET177={b_shin2:1,b_shin3:1};
+  /* reuse the abyss-dungeon enemy ids themselves (no new dex entries);
+     EXP/gold are zeroed on the summoned units in scale177 */
+  var TYPES177=[
+    {id:"u_knight",base:"u_knight"},
+    {id:"u_mage",base:"u_mage"},
+    {id:"u_chimera",base:"u_chimera"}
+  ];
+
+  var stats177={summons:0,resummons:0,dissipated:0,activations:0,
+                waits:0,delays:[]};
+
+  function boss177(){
+    if(typeof B==="undefined"||!B||!B.enemies) return null;
+    for(var i=0;i<B.enemies.length;i++){
+      var e=B.enemies[i];
+      if(e&&TARGET177[e.id]) return e;
+    }
+    return null;
+  }
+  function summons177(){
+    if(typeof B==="undefined"||!B||!B.enemies) return [];
+    return B.enemies.filter(function(e){ return e&&e._sum177; });
+  }
+  function aliveSummons177(){
+    return summons177().filter(function(e){ return !e.dead&&e.hp>0; });
+  }
+  function active177(boss){
+    return !!(boss&&B&&B._sum177Boss===boss&&B._sum177Active);
+  }
+
+  /* Formation: boss keeps its solo size/anchor, minions keep their
+     normal-enemy size; the lower minion is drawn last (in front). */
+  function layout177(){
+    if(typeof B==="undefined"||!B||!B.enemies) return false;
+    var boss=boss177(); if(!boss) return false;
+    if(boss.id==="b_shin3"){ boss.x=34; boss.y=42; }
+    else { boss.x=16; boss.y=64; }
+    var slots=[{x:204,y:34},{x:168,y:126}];
+    summons177().forEach(function(d,i){
+      var s=slots[Math.min(i,1)]; d.x=s.x; d.y=s.y;
+    });
+    return true;
+  }
+
+  /* Abyss area tier (V170 Lv60 class), group of 3, regardless of the
+     shin map's Lv70 tier that makeUnit applied. Same formula as V170. */
+  function scale177(u,baseId){
+    try{
+      var b=ENEMIES[baseId]; if(!b) return;
+      u.maxhp=b.hp; u.hp=b.hp; u.atk=b.atk; u.def=b.def;
+      u.mag=b.mag||0; u.spd=b.spd;
+      var m=(window.__V170&&__V170.metrics)?__V170.metrics(60):null;
+      if(m){
+        var clamp=function(v,a,c){ return Math.max(a,Math.min(c,v)); };
+        var partyN=5;
+        try{
+          partyN=Math.max(1,(B.party||[]).filter(function(p){
+            return p&&!p.dead&&p.hp>0;
+          }).length||5);
+        }catch(_){}
+        var tier=60;
+        var hits=Math.min(2.45,0.95+0.05*tier);
+        var partyAdj=Math.min(1,(partyN+1)/4);
+        var groupAdj=0.85; /* boss + 2 minions */
+        var hpF=clamp(Math.sqrt(b.hp/110),0.5,1.35);
+        var hpT=m.avgDmg*hits*partyAdj*groupAdj*hpF*
+                clamp(Math.pow(b.hp/500,0.25),0.85,1.2);
+        if(hpT>u.maxhp){ u.maxhp=Math.round(hpT); u.hp=u.maxhp; }
+        var pct=0.04+0.008*partyN;
+        var atkF=clamp(Math.sqrt(b.atk/18),0.55,1.6);
+        var atkT=Math.min(26+1.9*tier,
+          (pct*m.avgHp+1.05*m.avgDef)/2.3*atkF)*
+          clamp(b.atk/50,0.75,1.25);
+        if(atkT>u.atk) u.atk=Math.round(atkT);
+        if(b.mag>=8){
+          var magF=clamp(Math.sqrt(b.mag/14),0.4,1.7);
+          var magT=(0.07*m.avgHp-48+0.35*m.avgDef)/1.7*magF*
+                   clamp(b.mag/40,0.8,1.3);
+          if(magT>u.mag) u.mag=Math.round(magT);
+        }
+        var defF=clamp(Math.sqrt(b.def/9),0.55,1.35);
+        var defT=Math.min(48,0.34*m.avgAtk*defF);
+        if(defT>u.def) u.def=Math.round(defT);
+        var spdF=clamp(Math.sqrt(b.spd/12),0.6,1.3);
+        var spdT=0.74*m.avgSpd*spdF;
+        if(spdT>u.spd) u.spd=Math.round(spdT);
+      }
+    }catch(_){}
+    u.exp=0; u.gold=0;
+  }
+
+  function makeMinion177(boss,slot){
+    var t=TYPES177[Math.floor(Math.random()*TYPES177.length)];
+    var u=null;
+    var dead=summons177().filter(function(d){ return d.dead||d.hp<=0; });
+    if(slot===0||slot===1){
+      var same=dead.filter(function(d){ return d.idx===slot+1; });
+      if(same.length) dead=same;
+    }
+    if(dead.length){
+      u=dead[0];
+      var fresh=makeUnit(t.id,true,u.idx);
+      Object.keys(u).forEach(function(k){ delete u[k]; });
+      Object.keys(fresh).forEach(function(k){ u[k]=fresh[k]; });
+    }else{
+      u=makeUnit(t.id,true,B.enemies.length);
+      B.enemies.push(u);
+    }
+    u._sum177=1;
+    u._base177=t.base;
+    u.summoned=true;
+    u.name=u.name+(u.idx<=1?"・上":"・下");
+    u.gauge=0;
+    u.alpha=1;
+    scale177(u,t.base);
+    stats177.summons++;
+    return u;
+  }
+
+  function present177(boss,added,first){
+    try{
+      if(typeof AU!=="undefined"&&AU.se) AU.se("roar");
+      if(typeof shake==="function") shake(5);
+      if(typeof flash==="function") flash();
+      added.forEach(function(d){
+        if(typeof burst==="function") burst(d.x+60,d.y+50,"#b04ae0",18);
+        if(typeof addDmgNum==="function")
+          addDmgNum(d,"召喚！","#ffe9a8");
+      });
+      if(typeof bmsg==="function"){
+        bmsg(first
+          ? boss.name+"は 深淵の眷属を2体呼び出した！"
+          : added.length>=2
+            ? boss.name+"は 再び深淵の眷属を2体呼び出した！"
+            : boss.name+"は "+added[0].name.replace(/・[上下]$/,"")+
+              "を呼び出した！");
+      }
+    }catch(_){}
+  }
+
+  function timers177(){
+    if(!B._sum177Timers) B._sum177Timers=[null,null];
+    return B._sum177Timers;
+  }
+  function summonDue177(boss){
+    try{
+      if(typeof B==="undefined"||!B||B.over||!boss||boss.dead||
+         boss.hp<=0) return 0;
+      var timers=timers177(), added=[];
+      for(var slot=0;slot<2;slot++){
+        var t=timers[slot];
+        if(t&&t.due){
+          timers[slot]=null;
+          added.push(makeMinion177(boss,slot));
+        }
+      }
+      if(!added.length) return 0;
+      layout177();
+      present177(boss,added,false);
+      stats177.resummons+=added.length;
+      return added.length;
+    }catch(_){ return 0; }
+  }
+  function schedule177(boss){
+    if(B._sum177Sched) return;
+    B._sum177Sched=1;
+    var battle=B, turns0=boss.turns||0;
+    var iv=setInterval(function(){
+      try{
+        if(typeof B==="undefined"||B!==battle||B.over||
+           boss.dead||boss.hp<=0){
+          clearInterval(iv);
+          if(typeof B!=="undefined"&&B===battle) B._sum177Sched=0;
+          return;
+        }
+        if(!timers177().some(function(t){ return t&&t.due; })){
+          clearInterval(iv); B._sum177Sched=0; return;
+        }
+        if((boss.turns||0)>=turns0+2&&!B.animating){
+          clearInterval(iv); B._sum177Sched=0;
+          summonDue177(boss);
+        }
+      }catch(_){ clearInterval(iv); }
+    },100);
+  }
+
+  function ensure177(){
+    try{
+      if(typeof B==="undefined"||!B||B.over||!B.enemies) return 0;
+      var boss=boss177();
+      if(!boss||boss.dead||boss.hp<=0) return 0;
+      var first=false;
+      if(!active177(boss)){
+        if(boss.hp>boss.maxhp/2) return 0;
+        B._sum177Boss=boss;
+        B._sum177Active=1;
+        first=true;
+        stats177.activations++;
+      }
+      if(first){
+        B._sum177Timers=[null,null]; B._sum177Sched=0;
+        var added=[makeMinion177(boss),makeMinion177(boss)];
+        layout177();
+        present177(boss,added,true);
+        return added.length;
+      }
+      var timers=timers177(), scheduled=0, fallen=null;
+      summons177().forEach(function(d,slot){
+        if(slot>1) return;
+        if(!d.dead&&d.hp>0){ timers[slot]=null; return; }
+        if(!timers[slot]){
+          var delay=3+Math.floor(Math.random()*3); /* 3, 4 or 5 */
+          timers[slot]={left:delay,total:delay,due:0};
+          stats177.waits++;
+          stats177.delays.push(delay);
+          scheduled++;
+          fallen=d;
+        }
+      });
+      if(scheduled&&fallen&&typeof bmsg==="function")
+        bmsg(fallen.name+"を倒した！");
+      layout177();
+      return 0;
+    }catch(_){ return 0; }
+  }
+
+  function dissipate177(boss){
+    try{
+      if(!B||B._sum177Boss!==boss) return;
+      var gone=0;
+      summons177().forEach(function(d){
+        if(!d.dead&&d.hp>0){
+          d.hp=0; d.dead=true; d.alpha=Math.min(d.alpha||1,0.7);
+          d.exp=0; d.gold=0; gone++;
+          if(typeof burst==="function") burst(d.x+60,d.y+50,"#9a7ad0",16);
+          if(typeof addDmgNum==="function")
+            addDmgNum(d,"霧散した","#b48ae0");
+        }
+      });
+      if(gone){
+        stats177.dissipated+=gone;
+        if(typeof bmsg==="function") bmsg("深淵の眷属は 霧散した！");
+      }
+      B._sum177Active=0;
+      B._sum177Timers=[null,null]; B._sum177Sched=0;
+    }catch(_){}
+  }
+
+  if(typeof hurtUnit==="function"){
+    var _hu177=hurtUnit;
+    hurtUnit=function(u,dmg,label,noAnim){
+      var r=_hu177(u,dmg,label,noAnim);
+      try{
+        if(typeof B!=="undefined"&&B&&!B.over&&u&&u.isEnemy){
+          var boss=boss177();
+          if(boss&&boss.dead){
+            dissipate177(boss);
+            if(!B.animating&&typeof checkEnd==="function") checkEnd();
+          }else{
+            ensure177();
+          }
+        }
+      }catch(_){}
+      return r;
+    };
+  }
+  if(typeof healUnit==="function"){
+    var _heal177=healUnit;
+    healUnit=function(u,amt){
+      var r=_heal177(u,amt);
+      try{ ensure177(); }catch(_){}
+      return r;
+    };
+  }
+  if(typeof enemyAct==="function"){
+    var _ea177=enemyAct;
+    enemyAct=function(e){
+      try{
+        var boss=boss177();
+        if(e&&boss&&e===boss&&!e.dead&&e.hp>0&&
+           typeof B!=="undefined"&&B&&!B.over&&!B.animating){
+          ensure177();
+          if(active177(boss)){
+            var timers=timers177(), due=false;
+            timers.forEach(function(t){
+              if(t&&!t.due){
+                t.left--;
+                if(t.left<=0){ t.left=0; t.due=1; due=true; }
+              }
+            });
+            if(due) schedule177(boss);
+          }
+        }else{
+          ensure177();
+        }
+      }catch(_){}
+      return _ea177(e);
+    };
+  }
+  if(typeof checkEnd==="function"){
+    var _ce177=checkEnd;
+    checkEnd=function(){
+      try{
+        var boss=boss177();
+        if(boss&&boss.dead) dissipate177(boss);
+        else ensure177();
+      }catch(_){}
+      return _ce177();
+    };
+  }
+  setInterval(function(){
+    try{
+      if(typeof B==="undefined"||!B||B.over||B.animating||B.menuFor)
+        return;
+      ensure177();
+    }catch(_){}
+  },250);
+  if(typeof layoutEnemies==="function"){
+    var _layout177=layoutEnemies;
+    layoutEnemies=function(){
+      var r=_layout177();
+      try{ layout177(); }catch(_){}
+      return r;
+    };
+  }
+
+  /* ---------- 4/5) spacetime distortion ---------- */
+  function hash177(i,s){
+    var x=Math.sin(i*127.1+s*311.7)*43758.5453;
+    return x-Math.floor(x);
+  }
+  var distortFrames177=0;
+  function drawDistort177(cx,cy,dark){
+    if(typeof ctx==="undefined"||!ctx) return;
+    distortFrames177++;
+    var t=Date.now()/1000;
+    ctx.save();
+    try{
+      if(dark){
+        ctx.fillStyle="rgba(12,4,28,.46)";
+        ctx.fillRect(0,0,VW,VH);
+        var g0=ctx.createRadialGradient(cx,cy,10,cx,cy,300);
+        g0.addColorStop(0,"rgba(150,40,220,.30)");
+        g0.addColorStop(0.55,"rgba(90,20,160,.14)");
+        g0.addColorStop(1,"rgba(40,0,80,0)");
+        ctx.fillStyle=g0; ctx.fillRect(0,0,VW,VH);
+      }else{
+        ctx.fillStyle="rgba(52,14,86,.13)";
+        ctx.fillRect(0,0,VW,VH);
+      }
+      /* expanding elliptical rings with chromatic offsets */
+      for(var i=0;i<5;i++){
+        var ph=(t*0.13+i/5)%1;
+        var rx=36+ph*360, ry=rx*0.60;
+        var a=(1-ph)*(dark?0.30:0.22);
+        var off=2+ph*6;
+        ctx.lineWidth=1.6;
+        ctx.strokeStyle="rgba(255,60,80,"+(a*0.75).toFixed(3)+")";
+        ctx.beginPath(); ctx.ellipse(cx-off,cy,rx,ry,0,0,7); ctx.stroke();
+        ctx.strokeStyle="rgba(70,220,255,"+(a*0.75).toFixed(3)+")";
+        ctx.beginPath(); ctx.ellipse(cx+off,cy,rx,ry,0,0,7); ctx.stroke();
+        ctx.strokeStyle="rgba(190,120,255,"+a.toFixed(3)+")";
+        ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,7); ctx.stroke();
+      }
+      /* rotating dashed swirl arcs */
+      if(ctx.setLineDash){
+        ctx.setLineDash([16,24]);
+        for(var j=0;j<3;j++){
+          var rr=86+j*66+Math.sin(t*0.9+j*2.1)*7;
+          ctx.lineDashOffset=-t*(26+j*14)*(j%2?-1:1);
+          ctx.lineWidth=2;
+          ctx.strokeStyle="rgba("+(j===1?"255,90,120":"170,110,255")+
+            ","+(dark?0.26:0.18)+")";
+          ctx.beginPath();
+          ctx.ellipse(cx,cy,rr,rr*0.60,Math.sin(t*0.4+j)*0.08,0,7);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+      /* swirling particles */
+      var cols=["190,130,255","255,110,140","120,225,255","255,240,200"];
+      for(var p=0;p<42;p++){
+        var h1=hash177(p,1), h2=hash177(p,2), h3=hash177(p,3);
+        var ang=h1*6.283+t*(0.05+h2*0.10)*(p%2?1:-1);
+        var rad=24+((h3*330+t*(9+h2*15))%330);
+        var px2=cx+Math.cos(ang)*rad;
+        var py2=cy+Math.sin(ang)*rad*0.62;
+        if(px2<-4||px2>VW+4||py2<-4||py2>VH+4) continue;
+        var tw=0.35+0.65*Math.abs(Math.sin(t*1.7+p*1.3));
+        ctx.fillStyle="rgba("+cols[p%4]+","+
+          ((dark?0.75:0.55)*tw).toFixed(3)+")";
+        var sz=h2>0.8?2.6:1.6;
+        ctx.fillRect(px2,py2,sz,sz);
+      }
+      /* wavy chromatic bands along the screen edges (warp feel) */
+      var edges=[
+        {x0:0,y0:7,dx:1,dy:0,len:VW},
+        {x0:0,y0:VH-7,dx:1,dy:0,len:VW},
+        {x0:7,y0:0,dx:0,dy:1,len:VH},
+        {x0:VW-7,y0:0,dx:0,dy:1,len:VH}
+      ];
+      var ecol=["255,60,80","120,225,255","190,120,255"];
+      for(var e2=0;e2<edges.length;e2++){
+        var ed=edges[e2];
+        for(var c2=0;c2<3;c2++){
+          ctx.strokeStyle="rgba("+ecol[c2]+","+
+            (dark?0.20:0.15)+")";
+          ctx.lineWidth=1.4;
+          ctx.beginPath();
+          for(var s2=0;s2<=24;s2++){
+            var d=s2/24*ed.len;
+            var wob=Math.sin(d*0.045+t*2.2+e2*1.7+c2*0.9)*4.5+
+                    (c2-1)*2.4;
+            var wx=ed.x0+ed.dx*d+(ed.dy?wob:0);
+            var wy=ed.y0+ed.dy*d+(ed.dx?wob:0);
+            if(s2===0) ctx.moveTo(wx,wy); else ctx.lineTo(wx,wy);
+          }
+          ctx.stroke();
+        }
+      }
+      /* purple vignette */
+      var gv=ctx.createRadialGradient(VW/2,VH/2,VH*0.36,
+                                      VW/2,VH/2,VH*0.95);
+      gv.addColorStop(0,"rgba(30,0,60,0)");
+      gv.addColorStop(1,"rgba(30,0,60,"+(dark?0.42:0.30)+")");
+      ctx.fillStyle=gv; ctx.fillRect(0,0,VW,VH);
+    }catch(_){}
+    ctx.restore();
+  }
+
+  /* shin map: constant distortion over the field */
+  if(typeof render==="function"){
+    var _render177=render;
+    render=function(){
+      var r=_render177();
+      try{
+        if(typeof G!=="undefined"&&G&&G.map==="shin"&&
+           (typeof mode==="undefined"||mode!=="battle")){
+          var cx=VW/2, cy=VH/2;
+          var m=(typeof curMap==="function")?curMap():null;
+          if(m&&m.bossTile&&typeof TILE!=="undefined"){
+            cx=m.bossTile.x*TILE-camX+16;
+            cy=m.bossTile.y*TILE-camY+16;
+          }
+          drawDistort177(cx,cy,false);
+        }
+      }catch(_){}
+      return r;
+    };
+  }
+
+  /* map boss figure: front-facing first form, large */
+  if(typeof drawFieldBoss==="function"){
+    var _dfb177=drawFieldBoss;
+    drawFieldBoss=function(){
+      try{
+        if(typeof G!=="undefined"&&G&&G.map==="shin"&&
+           typeof BOSS_FLOORS!=="undefined"&&BOSS_FLOORS.shin){
+          var info=BOSS_FLOORS.shin;
+          if(!(G.stage>=info.stage&&!G.flags[info.done])) return;
+          var m=curMap(); if(!m||!m.bossTile) return;
+          var bx=m.bossTile.x*TILE-camX, by=m.bossTile.y*TILE-camY;
+          if(bx<-140||by<-120||bx>VW+40||by>VH+40) return;
+          var pulse=0.6+Math.sin(Date.now()/420)*0.25;
+          ctx.fillStyle="rgba(255,80,80,"+(0.16*pulse+0.08).toFixed(3)+")";
+          ctx.beginPath(); ctx.ellipse(bx+16,by+22,52,30,0,0,7); ctx.fill();
+          ctx.strokeStyle="rgba(255,80,80,.60)"; ctx.lineWidth=1.8;
+          ctx.beginPath(); ctx.ellipse(bx+16,by+22,52,30,0,0,7); ctx.stroke();
+          ctx.strokeStyle="rgba(255,80,80,.35)"; ctx.lineWidth=1.4;
+          ctx.beginPath(); ctx.ellipse(bx+16,by+22,40,22,0,0,7); ctx.stroke();
+          ctx.fillStyle="rgba(0,0,0,.32)";
+          ctx.beginPath(); ctx.ellipse(bx+16,by+34,34,6,0,0,7); ctx.fill();
+          var cvv=(typeof enemyCanvas==="function")
+            ? enemyCanvas("shin1map177") : null;
+          if(cvv&&cvv.width){
+            var w=128, h=Math.round(w*cvv.height/Math.max(1,cvv.width));
+            ctx.drawImage(cvv,bx+16-w/2,
+              by+36-h+Math.sin(Date.now()/600)*1.5,w,h);
+          }
+          return;
+        }
+      }catch(_){}
+      return _dfb177();
+    };
+  }
+
+  /* form3 battle: distortion behind the sprites, all battle long */
+  if(typeof drawBattle==="function"){
+    var _db177=drawBattle;
+    drawBattle=function(){
+      var boss=boss177();
+      try{ layout177(); }catch(_){}
+      if(!boss||boss.id!=="b_shin3"||
+         typeof ctx==="undefined"||!ctx) return _db177();
+      var done=false;
+      var bossCv=null,bossCvF=null;
+      try{ bossCv=enemyCanvas("shin3pow177",null); }catch(_){}
+      try{ bossCvF=enemyCanvas("shin3pow177","#ffffff"); }catch(_){}
+      var _di177=ctx.drawImage;
+      var _fr177=ctx.fillRect;
+      var _el177=ctx.ellipse;
+      /* The powered illustration is drawn larger than the old boss
+         sprite (198x240 vs 130x196): the boss body, wings and red
+         circle all stay big; minions overlap it in front. */
+      ctx.drawImage=function(img,dx,dy,dw,dh){
+        if(arguments.length===5&&(img===bossCv||img===bossCvF)&&
+           dw===161&&dh===196){
+          return _di177.call(ctx,img,dx-18,dy-24,198,240);
+        }
+        var r=_di177.apply(ctx,arguments);
+        try{
+          if(!done&&arguments.length>=3&&dx===0&&dy===0&&
+             (dw===VW||img.width===VW)&&(dh===VH||img.height===VH)){
+            done=true;
+            drawDistort177(boss.x+80,boss.y+96,true);
+          }
+        }catch(_){}
+        return r;
+      };
+      /* boss HP bar + ground shadow follow the enlarged sprite */
+      ctx.fillRect=function(x,y,w,h){
+        if(h===5&&Math.abs(x-(boss.x+4))<=1&&
+           Math.abs(y-(boss.y+199))<=1&&w<=154){
+          return _fr177.call(ctx,boss.x-14,boss.y+219,w+36,5);
+        }
+        return _fr177.apply(ctx,arguments);
+      };
+      ctx.ellipse=function(x,y,rx,ry,rot,a0,a1,ccw){
+        if(ry===6&&Math.abs(x-(boss.x+80))<=2&&
+           Math.abs(y-(boss.y+194))<=2){
+          return _el177.call(ctx,boss.x+80,boss.y+216,rx*1.2,6,
+                             rot,a0,a1,ccw);
+        }
+        return _el177.apply(ctx,arguments);
+      };
+      try{
+        var r2=_db177();
+        if(!done) drawDistort177(boss.x+80,boss.y+96,true);
+        return r2;
+      }finally{
+        ctx.drawImage=_di177; ctx.fillRect=_fr177; ctx.ellipse=_el177;
+        try{ layout177(); }catch(_){}
+      }
+    };
+  }
+
+  window.__V177={
+    ensure:ensure177,
+    bossId:function(){ var b=boss177(); return b?b.id:null; },
+    state:function(){
+      var boss=boss177();
+      var timers=(typeof B!=="undefined"&&B&&B._sum177Timers)
+        ? B._sum177Timers : [null,null];
+      return {
+        bossId:boss?boss.id:null,
+        bossHp:boss?boss.hp:null,
+        bossMaxhp:boss?boss.maxhp:null,
+        bossSpr:boss?boss.spr:null,
+        bossPos:boss?{x:boss.x,y:boss.y}:null,
+        active:active177(boss),
+        aliveSummons:aliveSummons177().length,
+        summons:summons177().map(function(d){
+          return {id:d.id,base:d._base177||null,name:d.name,
+                  hp:d.hp,maxhp:d.maxhp,atk:d.atk,def:d.def,
+                  mag:d.mag,spd:d.spd,exp:d.exp,gold:d.gold,
+                  dead:!!d.dead,x:d.x,y:d.y,spr:d.spr};
+        }),
+        timers:timers.map(function(t){
+          return t?{left:t.left,total:t.total,due:!!t.due}:null;
+        }),
+        enemyCount:(typeof B!=="undefined"&&B&&B.enemies)
+          ? B.enemies.length : 0,
+        distortFrames:distortFrames177,
+        stats:{summons:stats177.summons,resummons:stats177.resummons,
+               dissipated:stats177.dissipated,
+               activations:stats177.activations,waits:stats177.waits,
+               delays:stats177.delays.slice()}
+      };
+    },
+    mapBoss:function(){
+      try{
+        var info=BOSS_FLOORS.shin;
+        return {spr:info.spr,label:info.label,done:info.done,
+                stage:info.stage,
+                visible:!!(typeof G!=="undefined"&&G&&
+                  G.stage>=info.stage&&!G.flags[info.done]),
+                imgReady:!!(_eImgObjs.shin1map177&&
+                  _eImgObjs.shin1map177.complete&&
+                  _eImgObjs.shin1map177.naturalWidth),
+                shin3ImgReady:!!(_eImgObjs.shin3pow177&&
+                  _eImgObjs.shin3pow177.complete&&
+                  _eImgObjs.shin3pow177.naturalWidth),
+                shin3Spr:ENEMIES.b_shin3.spr};
+      }catch(e){ return {error:String(e)}; }
     }
   };
 })();
