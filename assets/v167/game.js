@@ -10477,7 +10477,7 @@ const SPR47={"down_walk": {"uri": "assets/v167/d7067798613d3a754b45e2d01a524cb3.
 /* ===== V52: strides only (no pass/standing-like frame), DOM build label, strong self-update ===== */
 (function(){
   "use strict";
-  const BUILD131="v185-20261223";
+  const BUILD131="trial-v185-20261223";
   /* BUILD51="v172-20261222" BUILD52="v172-20261222" BUILD53="v172-20261222" BUILD54="v172-20261222" BUILD55="v172-20261222" BUILD56="v172-20261222" */
   try{
     if(/^https?:$/.test(location.protocol)){
@@ -29311,5 +29311,180 @@ function tickSpiritBuffs185(u,beforeKeys){
       });
     }catch(_){}
   };
-  window.__V185={build:"v185-20261223",apply:applySpiritBuff185};
+  window.__V185={build:"trial-v185-20261223",apply:applySpiritBuff185};
+})();
+
+;
+
+/* ================= TRIAL VERSION (体験版) =================
+   Separate copy only; the full game is untouched.
+   Scope: opening -> Haruka, obtaining the fast ship Silpheed
+   (stage 7 -> 8). Boarding the ship is the cut point: the trial
+   ends there with a "続きは製品版で" screen. Save format, slots
+   and the FUIN1 transfer code are identical to the full version,
+   so a trial save carries over unchanged. */
+(function(){
+  "use strict";
+  var TRIAL_END_ID="trialEnd";
+  var endOpen=false, endBeyond=false, prevMode=null;
+
+  function beyondCut(){
+    try{
+      if(!G||!G.flags) return false;
+      var f=G.flags;
+      return !!(G.sailing||G.flying||(G.stage>=9)||f.westArrived||f.southArrived||
+        f.kraken63||f.arc63||f.westDone||f.southDone||f.ship||f.dragonV14||f.cleared);
+    }catch(e){ return false; }
+  }
+  function atBoatTile(x,y){
+    try{
+      return !!(G&&G.flags&&G.flags.boat&&G.boatPos&&!G.sailing&&!G.flying&&
+        G.map==="field"&&x===G.boatPos.x&&y===G.boatPos.y);
+    }catch(e){ return false; }
+  }
+
+  function buildEnd(){
+    if(document.getElementById(TRIAL_END_ID)) return;
+    var stage=document.getElementById("stage")||document.body;
+    var el=document.createElement("div");
+    el.id=TRIAL_END_ID;
+    el.setAttribute("role","dialog");
+    el.setAttribute("aria-label","体験版終了");
+    el.style.cssText="position:absolute;inset:0;z-index:80;display:none;"+
+      "background:radial-gradient(120% 90% at 50% 0%,#2a2148 0%,#0a0818 62%);"+
+      "color:#f4ecd8;text-align:center;padding:3.5% 7% 3%;overflow-y:auto;touch-action:pan-y;";
+    el.innerHTML=
+      '<div style="font-size:clamp(11px,2.4vw,14px);letter-spacing:.45em;color:#e8b34b;">THE SEALED ORB 体験版</div>'+
+      '<div style="margin-top:2.5%;font-size:clamp(24px,6vw,40px);letter-spacing:.14em;color:#fdf3da;'+
+        'text-shadow:0 0 18px rgba(240,185,90,.55),0 3px 0 #4a2c14;">続きは製品版で</div>'+
+      '<p id="trialEndMsg" style="margin:3.5% auto 0;max-width:34em;line-height:1.75;'+
+        'font-size:clamp(13px,2.8vw,17px);"></p>'+
+      '<p style="margin:2% auto 0;max-width:34em;line-height:1.75;color:#cfc7e8;'+
+        'font-size:clamp(12px,2.5vw,15px);">セーブデータは製品版へそのまま引き継げます。'+
+        'タイトル画面の「セーブ引き継ぎ」でコードを書き出し、製品版のタイトル画面で読み込んでください。</p>'+
+      '<div style="margin-top:4%;display:flex;flex-direction:column;gap:9px;align-items:center;">'+
+        '<button type="button" id="trialSaveTitle" style="font-family:inherit;cursor:pointer;'+
+          'min-width:min(78%,340px);padding:10px 20px;font-size:clamp(15px,3.2vw,19px);'+
+          'color:#fff;background:linear-gradient(180deg,#33549f,#1d3672);'+
+          'border:3px solid #f4f6ff;border-radius:8px;">セーブしてタイトルへ</button>'+
+        '<button type="button" id="trialBackField" style="font-family:inherit;cursor:pointer;'+
+          'min-width:min(78%,340px);padding:10px 20px;font-size:clamp(15px,3.2vw,19px);'+
+          'color:#f4ecd8;background:#1b1b30;border:1px solid #8a84b8;border-radius:8px;">'+
+          '港に戻る（買い物・レベル上げ）</button>'+
+      '</div>'+
+      '<div style="margin-top:2%;color:#8f89a8;font-size:12px;letter-spacing:.2em;">Kai Works</div>';
+    stage.appendChild(el);
+    document.getElementById("trialSaveTitle").addEventListener("click",function(){
+      try{ writeAuto(); }catch(e){}
+      try{ if(typeof AU!=="undefined"&&AU.se) AU.se("save"); }catch(e){}
+      closeEnd();
+      try{ showTitle(); }catch(e){}
+    });
+    document.getElementById("trialBackField").addEventListener("click",function(){
+      if(endBeyond){ /* a save from past the cut point: never drop the
+                        player back into full-version territory */
+        closeEnd();
+        try{ showTitle(); }catch(e){}
+        return;
+      }
+      closeEnd();
+      try{ mode="field"; render(); }catch(e){}
+    });
+  }
+  function closeEnd(){
+    endOpen=false;
+    var el=document.getElementById(TRIAL_END_ID);
+    if(el) el.style.display="none";
+    if(prevMode!==null){ try{ mode=prevMode; }catch(e){} prevMode=null; }
+  }
+  function showTrialEnd(reason){
+    buildEnd();
+    if(endOpen) return;
+    endOpen=true;
+    endBeyond=(reason==="beyond")||beyondCut();
+    var msg=document.getElementById("trialEndMsg");
+    if(msg){
+      msg.textContent=endBeyond
+        ? "このセーブデータは体験版の範囲（船に乗る前まで）を越えています。続きは製品版でお楽しみください。"
+        : "快速船シルフィード号を手に入れ、一行は西の海へ――。体験版はここまでです。船に乗った先の物語は、製品版でお楽しみください。";
+    }
+    var back=document.getElementById("trialBackField");
+    if(back) back.textContent=endBeyond?"タイトルへ戻る":"港に戻る（買い物・レベル上げ）";
+    try{ if(typeof AU!=="undefined"&&AU.se) AU.se("level"); }catch(e){}
+    try{ writeAuto(); }catch(e){}   /* autosave at the cut point */
+    prevMode=(typeof mode!=="undefined")?mode:null;
+    try{ mode="event"; }catch(e){}  /* freeze field input behind the screen */
+    document.getElementById(TRIAL_END_ID).style.display="block";
+  }
+
+  /* 1) obtaining the ship in Haruka ends the trial (stage 7 -> 8) */
+  if(typeof sceneShipV14==="function"){
+    var _shipTrial=sceneShipV14;
+    sceneShipV14=async function(){
+      var r=await _shipTrial.apply(this,arguments);
+      try{ if(G&&G.flags&&G.flags.boat) showTrialEnd("ship"); }catch(e){}
+      return r;
+    };
+  }
+  /* 2) walking onto the boat tile never boards */
+  if(typeof startStep==="function"){
+    var _stepTrial=startStep;
+    startStep=function(map,d){
+      try{
+        if(map&&map.field&&G&&mode==="field"){
+          var dd=DIRS8[d];
+          if(dd&&atBoatTile(G.x+dd[0],G.y+dd[1])){
+            G.dir=faceOf(d); moving=null;
+            showTrialEnd("board");
+            return false;
+          }
+        }
+      }catch(e){}
+      return _stepTrial.apply(this,arguments);
+    };
+  }
+  /* 3) deciding / interacting toward the boat never boards */
+  if(typeof tryInteract==="function"){
+    var _tiTrial=tryInteract;
+    tryInteract=function(){
+      try{
+        if(G&&mode==="field"&&curMap()&&curMap().field){
+          var d=DIRS[G.dir];
+          if(d&&atBoatTile(G.x+d[0],G.y+d[1])){ showTrialEnd("board"); return; }
+        }
+      }catch(e){}
+      return _tiTrial.apply(this,arguments);
+    };
+  }
+  /* 4) dragon flight is far past the cut point */
+  if(typeof boardShip==="function"){
+    boardShip=async function(){ showTrialEnd("beyond"); };
+  }
+  /* 5) safety net: a save imported from past the cut point, or any
+        other route into sailing/flying, stops at the end screen
+        instead of soft-locking or leaking full-version content */
+  setInterval(function(){
+    try{
+      if(endOpen||!G||mode==="title"||mode==="battle") return;
+      if(G.sailing||G.flying){ G.sailing=false; G.flying=false; showTrialEnd("beyond"); }
+      else if(beyondCut()&&mode==="field") showTrialEnd("beyond");
+    }catch(e){}
+  },600);
+
+  /* title screen: 体験版 badge (index.html also carries it) */
+  function markTitle(){
+    try{
+      var t=document.querySelector("#title .subt");
+      if(t&&t.textContent.indexOf("体験版")<0) t.textContent="― 魔王討伐の旅 ―　体験版";
+      var f=document.querySelector("#title .foot");
+      if(f&&f.textContent.indexOf("体験版")<0) f.textContent="ORIGINAL STORY RPG　体験版";
+    }catch(e){}
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",markTitle);
+  else markTitle();
+  setInterval(markTitle,2000);
+
+  window.__TRIAL__={build:"trial-v185-20261223",showEnd:showTrialEnd,
+    beyondCut:beyondCut,atBoatTile:atBoatTile,
+    isEndOpen:function(){ return endOpen; }};
 })();
